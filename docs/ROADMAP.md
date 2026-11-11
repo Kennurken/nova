@@ -5,7 +5,7 @@
 ## Фаза 0 — фундамент (всё начинается здесь)
 
 - [x] **P0** Документы, правила, стек, бюджет
-- [ ] **P1** Ответы основателя на открытые вопросы ([OPEN_QUESTIONS.md](OPEN_QUESTIONS.md))
+- [~] **P1** Ответы основателя на открытые вопросы ([OPEN_QUESTIONS.md](OPEN_QUESTIONS.md))
 - [ ] **P2** Три варианта дизайна (главная, вход, карта) и выбор одного
 - [ ] **S0** Монорепо: pnpm + Turborepo, `packages/ui-tokens`, `packages/api-client`, `packages/types`
 - [ ] **D0** Docker Compose локально: Postgres, Redis, API, worker; CI на GitHub Actions

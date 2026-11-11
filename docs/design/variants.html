@@ -1,0 +1,531 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Zofu: три варианта</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600;700;800&family=Geologica:wght@300;400;500;600;700&family=Unbounded:wght@500;600;700&family=Onest:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{background:#fff;-webkit-font-smoothing:antialiased}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--focus,#1F5BD8);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+/* ---------- review chrome (not part of the design) ---------- */
+.review{position:sticky;top:0;z-index:50;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding:8px 16px;background:#2b2f33;color:#e9ecef;font:500 13px/1.2 system-ui,sans-serif}
+.review .grp{display:flex;gap:4px;flex-wrap:wrap}
+.review button{border:0;background:transparent;color:#c5cad0;padding:6px 10px;border-radius:6px}
+.review button[aria-pressed="true"]{background:#e9ecef;color:#1d2125}
+.review .note{color:#9aa1a8}
+#app{min-height:calc(100vh - 44px)}
+
+/* ---------- shared map ---------- */
+.plan{width:100%;height:auto;display:block}
+.plan text{pointer-events:none}
+.plan .room{cursor:pointer}
+
+/* =========================================================
+   A — УКАЗАТЕЛЬ (wayfinding signage)
+   ========================================================= */
+.va{--paper:#F5F7F8;--ink:#17212B;--sub:#56636F;--line:#D9DFE4;--signal:#1F5BD8;--free:#17845A;--busy:#B4232C;--soon:#A86400;--white:#fff;--focus:#1F5BD8;
+  font-family:"Golos Text",system-ui,sans-serif;color:var(--ink);background:var(--paper);min-height:inherit;font-size:15px;line-height:1.5}
+.va .shell{display:grid;grid-template-columns:232px 1fr;min-height:inherit}
+.va .rail{background:var(--ink);color:#DCE3E9;padding:20px 14px;display:flex;flex-direction:column;gap:4px}
+.va .brand{font-weight:800;font-size:22px;letter-spacing:-.02em;color:#fff;padding:4px 10px 20px;display:flex;align-items:center;gap:10px}
+.va .brand i{width:26px;height:26px;border-radius:6px;background:var(--signal);display:grid;place-items:center;font-style:normal;font-size:15px}
+.va .rail a{color:inherit;text-decoration:none;padding:9px 10px;border-radius:6px;display:flex;justify-content:space-between}
+.va .rail a[aria-current]{background:#26323E;color:#fff;box-shadow:inset 3px 0 0 var(--signal)}
+.va .rail a:hover{background:#212C37}
+.va .rail .badge{background:var(--signal);color:#fff;border-radius:10px;padding:0 7px;font-size:12px;font-weight:600;line-height:20px}
+.va .rail .me{margin-top:auto;padding:12px 10px;border-top:1px solid #2C3946;font-size:13px;color:#9FB0BF}
+.va .rail .me b{display:block;color:#fff;font-weight:600;font-size:14px}
+.va main{padding:28px 32px;min-width:0}
+.va h1{font-size:28px;line-height:1.15;font-weight:700;letter-spacing:-.02em}
+.va .lede{color:var(--sub);margin-top:4px}
+.va .top{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:24px}
+.va .btn{background:var(--signal);color:#fff;border:0;border-radius:8px;padding:10px 16px;font-weight:600}
+.va .btn:hover{background:#174BB5}
+.va .btn.ghost{background:var(--white);color:var(--ink);box-shadow:inset 0 0 0 1px var(--line)}
+.va .cols{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:24px}
+.va section h2{font-size:15px;font-weight:700;margin-bottom:10px;display:flex;justify-content:space-between;align-items:baseline}
+.va section h2 a{font-weight:500;font-size:14px;color:var(--signal);text-decoration:none}
+.va .panel{background:var(--white);border:1px solid var(--line);border-radius:10px}
+.va .sched li{list-style:none;display:grid;grid-template-columns:82px 1fr auto;gap:16px;align-items:center;padding:14px 16px;border-bottom:1px solid var(--line)}
+.va .sched li:last-child{border-bottom:0}
+.va .plaque{background:var(--ink);color:#fff;border-radius:6px;padding:6px 0 7px;text-align:center;font-weight:800;font-size:26px;line-height:1;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.va .plaque small{display:block;font-size:10px;font-weight:500;color:#9FB0BF;letter-spacing:0;margin-top:4px}
+.va .sched .now .plaque{background:var(--signal)}
+.va .sched b{font-weight:600}
+.va .sched .meta{color:var(--sub);font-size:13px}
+.va .time{font-variant-numeric:tabular-nums;font-weight:600;text-align:right}
+.va .time span{display:block;font-weight:400;color:var(--sub);font-size:13px}
+.va table{width:100%;border-collapse:collapse;font-size:14px}
+.va th{font-weight:500;color:var(--sub);text-align:left;padding:10px 16px;border-bottom:1px solid var(--line)}
+.va td{padding:11px 16px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+.va tr:last-child td{border-bottom:0}
+.va .low{color:var(--busy);font-weight:600}
+.va .compose{padding:16px;margin-top:24px}
+.va .chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.va .chip{border:1px solid var(--line);border-radius:6px;padding:3px 9px;font-size:13px;background:var(--paper)}
+.va .chip.on{border-color:var(--signal);color:var(--signal);background:#EEF3FD}
+.va textarea{width:100%;min-height:76px;border:1px solid var(--line);border-radius:8px;padding:10px 12px;resize:vertical;background:var(--white)}
+.va .row{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:10px;flex-wrap:wrap}
+.va .muted{color:var(--sub);font-size:13px}
+.va .sent{padding:12px 16px;border-top:1px solid var(--line);display:flex;justify-content:space-between;gap:12px;font-size:14px}
+.va .bar{height:6px;border-radius:3px;background:var(--line);width:120px;overflow:hidden;margin-top:6px}
+.va .bar i{display:block;height:100%;background:var(--free)}
+/* A login */
+.va.login{display:grid;grid-template-columns:minmax(0,440px) 1fr}
+.va .lform{padding:48px 48px;display:flex;flex-direction:column;justify-content:center;gap:20px;background:var(--white)}
+.va .lform .brand{color:var(--ink);padding:0}
+.va .lang{display:flex;gap:4px}
+.va .lang button{border:1px solid var(--line);background:var(--white);border-radius:6px;padding:4px 10px;font-size:13px}
+.va .lang button[aria-pressed="true"]{background:var(--ink);color:#fff;border-color:var(--ink)}
+.va label{display:block;font-size:14px;font-weight:500;margin-bottom:6px}
+.va input{width:100%;border:1px solid #C3CCD4;border-radius:8px;padding:11px 12px;background:var(--white)}
+.va input:focus{border-color:var(--signal);outline:none;box-shadow:0 0 0 3px #D6E2FA}
+.va .lside{background:var(--ink);color:#fff;padding:48px;display:flex;flex-direction:column;justify-content:center;gap:24px}
+.va .lside h2{font-size:34px;line-height:1.1;font-weight:700;letter-spacing:-.02em;max-width:16ch}
+.va .lside p{color:#9FB0BF;max-width:44ch}
+.va .lside .planbox{background:#1F2B37;border-radius:10px;padding:12px}
+/* A map */
+.va .mapwrap{display:grid;grid-template-columns:300px 1fr 64px;gap:20px;align-items:start}
+.va .search{position:relative}
+.va .search input{padding-left:36px}
+.va .search svg{position:absolute;left:11px;top:12px}
+.va .results li{list-style:none;display:grid;grid-template-columns:58px 1fr;gap:12px;align-items:center;padding:10px 12px;border-bottom:1px solid var(--line);cursor:pointer}
+.va .results li[aria-selected="true"]{background:#EEF3FD}
+.va .results .plaque{font-size:18px;padding:5px 0}
+.va .dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;vertical-align:1px}
+.va .floors{display:flex;flex-direction:column;gap:6px}
+.va .floors button{width:48px;height:48px;border-radius:50%;border:1px solid var(--line);background:var(--white);font-weight:700;font-size:16px}
+.va .floors button[aria-pressed="true"]{background:var(--ink);color:#fff;border-color:var(--ink)}
+.va .floors span{font-size:12px;color:var(--sub);text-align:center;width:48px}
+.va .roomcard{padding:16px;margin-top:16px}
+.va .roomcard .big{font-size:44px;font-weight:800;letter-spacing:-.03em;line-height:1}
+.va .legend{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--sub);margin-top:10px}
+/* A plan styles */
+.va .plan .corr{fill:#ECEFF2}
+.va .plan .room rect{fill:#fff;stroke:#9AA6B1;stroke-width:1.5}
+.va .plan .room .st{stroke:none}
+.va .plan .free .st{fill:var(--free)} .va .plan .busy .st{fill:var(--busy)} .va .plan .soon .st{fill:var(--soon)} .va .plan .svc .st{fill:#9AA6B1}
+.va .plan .room.sel rect.box{stroke:var(--signal);stroke-width:3;fill:#EEF3FD}
+.va .plan .code{font:800 22px "Golos Text";fill:var(--ink)}
+.va .plan .nm{font:500 11px "Golos Text";fill:var(--sub)}
+.va .plan .route{stroke:var(--signal);stroke-width:5;fill:none;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:2 10}
+.va .plan .you{fill:var(--signal)}
+.va .lside .plan .room rect{fill:#26323E;stroke:#3A4856} .va .lside .plan .corr{fill:#1F2B37} .va .lside .plan .code{fill:#fff} .va .lside .plan .nm{fill:#8C9BA8}
+.va .lside .plan .room.sel rect.box{fill:#1F5BD8;stroke:#1F5BD8}
+
+/* =========================================================
+   B — ЧЕРТЁЖ (blueprint)
+   ========================================================= */
+.vb{--bg:#0F2740;--bg2:#143152;--grid:rgba(143,179,217,.09);--line:#8FB3D9;--text:#E8F0F8;--sub:#9DB5CE;--sun:#F2C230;--free:#5FD3A0;--busy:#FF7A6B;--soon:#F2C230;--focus:#F2C230;
+  font-family:"Geologica",system-ui,sans-serif;color:var(--text);min-height:inherit;font-size:15px;line-height:1.5;font-weight:300;
+  background-color:var(--bg);background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:24px 24px}
+.vb b,.vb strong{font-weight:500}
+.vb .bar{display:flex;align-items:center;gap:28px;padding:16px 28px;border-bottom:1px solid rgba(143,179,217,.25)}
+.vb .brand{font-weight:600;font-size:20px;letter-spacing:.01em}
+.vb .brand span{color:var(--sun)}
+.vb nav{display:flex;gap:4px;flex-wrap:wrap}
+.vb nav a{color:var(--sub);text-decoration:none;padding:6px 12px;border-radius:4px}
+.vb nav a[aria-current]{color:var(--text);background:rgba(143,179,217,.14)}
+.vb .who{margin-left:auto;font-size:13px;color:var(--sub);text-align:right}
+.vb .who b{display:block;color:var(--text)}
+.vb main{padding:28px;max-width:1240px;margin:0 auto}
+.vb .hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);gap:28px;align-items:center;margin-bottom:32px}
+.vb .hero h1{font-size:40px;line-height:1.08;font-weight:500;letter-spacing:-.02em}
+.vb .hero p{color:var(--sub);margin-top:12px;max-width:38ch}
+.vb .hero .acts{display:flex;gap:10px;margin-top:20px;flex-wrap:wrap}
+.vb .btn{background:var(--sun);color:#132235;border:0;border-radius:4px;padding:10px 16px;font-weight:500}
+.vb .btn.ghost{background:transparent;color:var(--text);box-shadow:inset 0 0 0 1px var(--line)}
+.vb .sheet{border:1px solid rgba(143,179,217,.45);border-radius:4px;padding:14px;position:relative;background:rgba(15,39,64,.6)}
+.vb .sheet .stamp{position:absolute;right:12px;bottom:10px;font-size:11px;color:var(--sub);border:1px solid rgba(143,179,217,.4);padding:4px 8px;border-radius:2px;background:var(--bg)}
+.vb .cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+.vb h2{font-size:14px;font-weight:500;color:var(--sub);margin-bottom:10px}
+.vb .list li{list-style:none;padding:12px 0;border-top:1px solid rgba(143,179,217,.2);display:flex;justify-content:space-between;gap:12px}
+.vb .list .k{font-variant-numeric:tabular-nums;color:var(--sun);font-weight:500}
+.vb .list small{display:block;color:var(--sub);font-size:13px}
+.vb .low{color:var(--busy)}
+.vb textarea{width:100%;min-height:84px;background:rgba(10,28,48,.7);border:1px solid rgba(143,179,217,.45);border-radius:4px;padding:10px;color:var(--text);resize:vertical}
+.vb .chip{display:inline-block;border:1px dashed var(--line);border-radius:3px;padding:2px 8px;font-size:13px;margin:0 4px 8px 0;color:var(--text)}
+.vb .row{display:flex;justify-content:space-between;align-items:center;margin-top:10px;gap:10px;flex-wrap:wrap}
+.vb .muted{color:var(--sub);font-size:13px}
+/* B login */
+.vb.login{display:grid;place-items:center;padding:32px 16px;position:relative;overflow:hidden}
+.vb .ghostplan{position:absolute;inset:auto -80px -60px auto;width:min(900px,120vw);opacity:.22;pointer-events:none}
+.vb .lcard{position:relative;width:100%;max-width:400px;border:1px solid rgba(143,179,217,.5);background:rgba(15,39,64,.88);border-radius:4px;padding:32px}
+.vb .lcard h1{font-size:26px;font-weight:500;margin:18px 0 4px}
+.vb label{display:block;font-size:13px;color:var(--sub);margin:16px 0 6px}
+.vb input{width:100%;background:transparent;border:0;border-bottom:1px solid var(--line);padding:8px 0;color:var(--text);font-size:16px}
+.vb input:focus{outline:none;border-bottom:2px solid var(--sun)}
+.vb .lang{display:flex;gap:2px;font-size:13px}
+.vb .lang button{background:transparent;border:0;color:var(--sub);padding:2px 8px}
+.vb .lang button[aria-pressed="true"]{color:var(--sun)}
+.vb .lcard .btn{width:100%;margin-top:24px;padding:12px}
+.vb .lcard a{color:var(--sub);font-size:13px}
+/* B map */
+.vb.mapv{position:relative}
+.vb .mapfull{padding:20px 28px}
+.vb .mapsheet{max-width:calc(100% - 340px)}
+.vb .float{position:absolute;right:40px;top:96px;width:300px;border:1px solid rgba(143,179,217,.5);background:rgba(12,32,54,.94);border-radius:4px;padding:18px}
+.vb .float .big{font-size:52px;font-weight:600;line-height:1;color:var(--sun);letter-spacing:-.02em}
+.vb .float dl{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;font-size:14px;margin:14px 0}
+.vb .float dt{color:var(--sub)}
+.vb .search{display:flex;gap:10px;align-items:center;margin-bottom:14px;flex-wrap:wrap}
+.vb .search input{max-width:360px;border:1px solid rgba(143,179,217,.5);border-radius:4px;padding:9px 12px;background:rgba(10,28,48,.7);font-size:15px}
+.vb .floors{display:flex;gap:4px}
+.vb .floors button{background:transparent;border:1px solid rgba(143,179,217,.4);color:var(--sub);width:38px;height:38px;border-radius:4px}
+.vb .floors button[aria-pressed="true"]{background:var(--sun);color:#132235;border-color:var(--sun);font-weight:600}
+.vb .legend{display:flex;gap:16px;font-size:13px;color:var(--sub);margin-top:12px;flex-wrap:wrap}
+.vb .dot{display:inline-block;width:10px;height:10px;margin-right:6px;vertical-align:-1px;border-radius:2px}
+/* B plan */
+.vb .plan .corr{fill:none}
+.vb .plan .room rect.box{fill:rgba(143,179,217,.04);stroke:var(--line);stroke-width:1.4}
+.vb .plan .room .st{stroke:none;opacity:.9}
+.vb .plan .free .st{fill:var(--free)} .vb .plan .busy .st{fill:var(--busy)} .vb .plan .soon .st{fill:var(--soon)} .vb .plan .svc .st{fill:transparent}
+.vb .plan .room.sel rect.box{stroke:var(--sun);stroke-width:2.5;fill:rgba(242,194,48,.12)}
+.vb .plan .code{font:500 20px "Geologica";fill:var(--text)}
+.vb .plan .nm{font:300 11px "Geologica";fill:var(--sub)}
+.vb .plan .route{stroke:var(--sun);stroke-width:3;fill:none;stroke-linejoin:round}
+.vb .plan .you{fill:var(--sun)}
+.vb .plan .dim{stroke:rgba(143,179,217,.5);stroke-width:1;fill:none}
+.vb .plan .dimt{font:300 10px "Geologica";fill:var(--sub)}
+
+/* =========================================================
+   C — ДАЛА (steppe)
+   ========================================================= */
+.vc{--bg:#F3F8FB;--card:#fff;--ink:#14324A;--sub:#5B7487;--sky:#0596BE;--skyl:#DDF1F8;--gold:#E7A900;--goldl:#FFF3CF;--line:#DCE7EE;--free:#13875E;--busy:#C8372D;--soon:#B07800;--focus:#0596BE;
+  font-family:"Onest",system-ui,sans-serif;color:var(--ink);background:var(--bg);min-height:inherit;font-size:16px;line-height:1.55}
+.vc h1,.vc h2,.vc .brand,.vc .big{font-family:"Unbounded",sans-serif;letter-spacing:-.01em}
+.vc .top{display:flex;align-items:center;gap:24px;padding:14px 28px;background:var(--card);border-bottom:1px solid var(--line);flex-wrap:wrap}
+.vc .brand{font-weight:700;font-size:20px;color:var(--sky)}
+.vc nav{display:flex;gap:4px;flex-wrap:wrap}
+.vc nav a{color:var(--sub);text-decoration:none;padding:8px 14px;border-radius:999px;font-weight:500;font-size:15px}
+.vc nav a[aria-current]{background:var(--skyl);color:var(--ink)}
+.vc .avatar{margin-left:auto;width:36px;height:36px;border-radius:50%;background:var(--goldl);color:#7A5A00;display:grid;place-items:center;font-weight:600}
+.vc main{max-width:1160px;margin:0 auto;padding:32px 28px}
+.vc h1{font-size:30px;font-weight:600;line-height:1.2}
+.vc .lede{color:var(--sub);margin:6px 0 24px}
+.vc .grid{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:20px}
+.vc .card{background:var(--card);border-radius:20px;padding:22px;border:1px solid var(--line)}
+.vc .card.hero{background:var(--ink);color:#fff;border:0}
+.vc .card.hero h2{font-size:20px;font-weight:600;margin-bottom:12px}
+.vc .card.hero textarea{width:100%;min-height:96px;border-radius:14px;border:0;padding:14px;background:#1E4563;color:#fff;resize:vertical}
+.vc .card.hero textarea::placeholder{color:#9DBBD0}
+.vc .to{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.vc .to button{border:0;border-radius:999px;padding:6px 14px;font-size:14px;background:#1E4563;color:#CFE3F0}
+.vc .to button[aria-pressed="true"]{background:var(--gold);color:#2A1F00;font-weight:600}
+.vc .row{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:14px;flex-wrap:wrap}
+.vc .btn{background:var(--sky);color:#fff;border:0;border-radius:999px;padding:11px 20px;font-weight:600}
+.vc .card.hero .btn{background:var(--gold);color:#2A1F00}
+.vc .btn.ghost{background:var(--skyl);color:var(--ink)}
+.vc .hint{font-size:14px;color:#9DBBD0}
+.vc .card h2{font-size:16px;font-weight:600;margin-bottom:14px}
+.vc .grp{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;margin-top:20px}
+.vc .stu li{list-style:none;display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line)}
+.vc .stu li:first-child{border-top:0}
+.vc .ini{width:34px;height:34px;border-radius:50%;background:var(--skyl);display:grid;place-items:center;font-weight:600;font-size:13px;flex:none}
+.vc .stu .v{margin-left:auto;font-weight:600;font-variant-numeric:tabular-nums}
+.vc .low{color:var(--busy)}
+.vc .sub{color:var(--sub);font-size:14px}
+.vc .meter{height:10px;border-radius:5px;background:var(--line);overflow:hidden;margin:8px 0 4px}
+.vc .meter i{display:block;height:100%;background:var(--sky);border-radius:5px}
+.vc .next{display:flex;gap:16px;align-items:center}
+.vc .roomtag{background:var(--goldl);color:#5C4300;border-radius:16px;padding:10px 14px;text-align:center;font-family:"Unbounded";font-weight:600;font-size:24px;line-height:1}
+.vc .roomtag small{display:block;font-family:"Onest";font-weight:500;font-size:12px;margin-top:4px}
+/* C login */
+.vc.login{display:grid;grid-template-rows:auto 1fr;overflow-x:hidden}
+.vc .sky{height:180px;background:var(--sky);position:relative}
+.vc .orn{position:absolute;left:0;bottom:-1px;width:100%;height:26px;color:var(--bg)}
+.vc .lwrap{display:grid;place-items:start center;padding:0 16px 40px}
+.vc .lcard{width:100%;max-width:420px;margin-top:-96px;position:relative;background:var(--card);border-radius:24px;padding:32px;box-shadow:0 24px 48px -24px rgba(20,50,74,.35)}
+.vc .lcard h1{font-size:24px;margin:16px 0 4px}
+.vc label{display:block;font-size:14px;font-weight:500;margin:16px 0 6px}
+.vc input{width:100%;border:1.5px solid var(--line);border-radius:14px;padding:12px 14px;background:#FAFDFE}
+.vc input:focus{outline:none;border-color:var(--sky);box-shadow:0 0 0 4px var(--skyl)}
+.vc .lang{display:inline-flex;background:var(--bg);border-radius:999px;padding:3px}
+.vc .lang button{border:0;background:transparent;border-radius:999px;padding:5px 12px;font-size:14px;color:var(--sub)}
+.vc .lang button[aria-pressed="true"]{background:var(--card);color:var(--ink);font-weight:600;box-shadow:0 1px 3px rgba(20,50,74,.15)}
+.vc .lcard .btn{width:100%;margin-top:22px;padding:13px}
+.vc .lcard a{color:var(--sky);font-size:14px;font-weight:500}
+/* C map */
+.vc .mapsearch{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-bottom:16px}
+.vc .mapsearch input{flex:1 1 280px;font-size:17px;padding:14px 18px;border-radius:999px}
+.vc .floors{display:flex;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:4px;gap:2px}
+.vc .floors button{border:0;background:transparent;border-radius:999px;width:40px;height:36px;font-weight:600;color:var(--sub)}
+.vc .floors button[aria-pressed="true"]{background:var(--ink);color:#fff}
+.vc .mapgrid{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:20px;align-items:start}
+.vc .sheet .big{font-size:40px;font-weight:700;color:var(--ink)}
+.vc .pill{display:inline-block;border-radius:999px;padding:4px 12px;font-size:14px;font-weight:600}
+.vc .pill.free{background:#DDF4EA;color:var(--free)}
+.vc dl{display:grid;grid-template-columns:auto 1fr;gap:8px 14px;font-size:15px;margin:16px 0}
+.vc dt{color:var(--sub)}
+.vc .legend{display:flex;gap:16px;font-size:14px;color:var(--sub);margin-top:12px;flex-wrap:wrap}
+.vc .dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
+/* C plan */
+.vc .plan .corr{fill:#EAF3F8}
+.vc .plan .room rect.box{stroke:#fff;stroke-width:4}
+.vc .plan .room .st{display:none}
+.vc .plan .free rect.box{fill:#DDF4EA} .vc .plan .busy rect.box{fill:#F9E0DD} .vc .plan .soon rect.box{fill:#FFF0C7} .vc .plan .svc rect.box{fill:#E6EDF2}
+.vc .plan .room.sel rect.box{fill:var(--gold);stroke:#fff}
+.vc .plan .code{font:600 19px "Unbounded";fill:var(--ink)}
+.vc .plan .nm{font:500 11px "Onest";fill:var(--sub)}
+.vc .plan .route{stroke:var(--sky);stroke-width:6;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.vc .plan .you{fill:var(--sky)}
+
+/* ---------- responsive ---------- */
+@media (max-width:900px){
+  .va .shell{grid-template-columns:1fr}
+  .va .rail{flex-direction:row;overflow-x:auto;padding:10px 12px;gap:2px;align-items:center}
+  .va .rail .brand{padding:0 8px 0 0;font-size:18px}
+  .va .rail a{white-space:nowrap;padding:7px 10px}
+  .va .rail .me{display:none}
+  .va main{padding:20px 16px}
+  .va .cols,.va .mapwrap{grid-template-columns:1fr}
+  .va .floors{flex-direction:row;flex-wrap:wrap}
+  .va.login{grid-template-columns:1fr}
+  .va .lform,.va .lside{padding:32px 20px}
+  .va .lside h2{font-size:26px}
+  .vb .bar{padding:12px 16px;gap:12px;flex-wrap:wrap}
+  .vb .who{display:none}
+  .vb main,.vb .mapfull{padding:20px 16px}
+  .vb .hero,.vb .cols{grid-template-columns:1fr}
+  .vb .hero h1{font-size:30px}
+  .vb .float{position:static;width:auto;margin:0 16px 20px}
+  .vb .mapsheet{max-width:none}
+  .vc .top{padding:12px 16px;gap:10px}
+  .vc main{padding:24px 16px}
+  .vc .grid,.vc .grp,.vc .mapgrid{grid-template-columns:1fr}
+  .vc h1{font-size:24px}
+  .vc .lcard{padding:24px 20px}
+}
+@media (max-width:480px){
+  .va .sched li{grid-template-columns:64px 1fr;}
+  .va .sched .time{grid-column:2;text-align:left}
+  .va .plaque{font-size:21px}
+  .va th:nth-child(3),.va td:nth-child(3){display:none}
+}
+</style>
+</head>
+<body>
+<div class="review" role="toolbar" aria-label="Переключатель макетов">
+  <div class="grp" id="vsw"></div>
+  <div class="grp" id="ssw"></div>
+  <span class="note">Макет. Данные вымышленные.</span>
+</div>
+<div id="app"></div>
+
+<script>
+const V={a:'A · Указатель',b:'B · Чертёж',c:'C · Дала'};
+const S={login:'Вход',home:'Главная',map:'Карта'};
+let st={v:'a',s:'home',room:'305'};
+
+/* ---------- data ---------- */
+const rooms=[
+ {id:'301',r:0,i:0,t:'Аудитория',st:'busy',nm:'Лекционная',cap:120},
+ {id:'302',r:0,i:1,t:'Аудитория',st:'free',nm:'Семинарская',cap:30},
+ {id:'303',r:0,i:2,t:'Лаборатория',st:'busy',nm:'Компьютерный класс',cap:24},
+ {id:'304',r:0,i:3,t:'Аудитория',st:'soon',nm:'Семинарская',cap:30},
+ {id:'305',r:0,i:4,t:'Аудитория',st:'free',nm:'Семинарская',cap:40},
+ {id:'306',r:0,i:5,t:'Лаборатория',st:'busy',nm:'Сети',cap:20},
+ {id:'307',r:0,i:6,t:'Кафедра',st:'svc',nm:'Каф. инф. систем',cap:0},
+ {id:'308',r:0,i:7,t:'Кабинет',st:'svc',nm:'Ахметов Б.К.',cap:0},
+ {id:'ЛС',r:1,i:0,t:'Лестница',st:'svc',nm:'Лестница',cap:0,svc:1},
+ {id:'309',r:1,i:1,t:'Аудитория',st:'free',nm:'Семинарская',cap:30},
+ {id:'310',r:1,i:2,t:'Аудитория',st:'busy',nm:'Семинарская',cap:30},
+ {id:'311',r:1,i:3,t:'Аудитория',st:'free',nm:'Семинарская',cap:28},
+ {id:'312',r:1,i:4,t:'Лаборатория',st:'soon',nm:'Электроника',cap:18},
+ {id:'313',r:1,i:5,t:'Деканат',st:'svc',nm:'Деканат ФИТ',cap:0},
+ {id:'WC',r:1,i:6,t:'Санузел',st:'svc',nm:'Санузел',cap:0,svc:1},
+ {id:'Л',r:1,i:7,t:'Лифт',st:'svc',nm:'Лифт',cap:0,svc:1},
+];
+const stText={free:'Свободна',busy:'Занята',soon:'Освободится через 15 мин',svc:''};
+const roomInfo={
+ '305':{until:'до 13:00',next:'13:00 Алгоритмы, ИС-21, Нурланов Е.',way:'Лестница → направо → 4-я дверь слева'},
+};
+const sched=[
+ {room:'214',fl:'2 этаж',t:'09:00',e:'10:20',sub:'Базы данных',g:'ИС-21',who:'Ким С.А.',done:1},
+ {room:'305',fl:'3 этаж',t:'10:40',e:'12:00',sub:'Алгоритмы и структуры данных',g:'ИС-21',who:'Нурланов Е.',now:1},
+ {room:'118',fl:'1 этаж',t:'13:00',e:'14:20',sub:'Час куратора',g:'ИС-22',who:'Вы'},
+];
+const attention=[
+ {n:'Бекова Дана',g:'ИС-21',avg:41,abs:6},
+ {n:'Оспанов Ерлан',g:'ИС-21',avg:47,abs:9},
+ {n:'Ли Виктория',g:'ИС-22',avg:49,abs:2},
+ {n:'Тулегенов Арман',g:'ИС-22',avg:52,abs:11},
+];
+
+/* ---------- shared plan ---------- */
+function planSVG(opts={}){
+  const W=1000,H=520,top=30,rh=180,cy=top+rh,ch=80,x0=30,w=117.5;
+  let s=`<svg class="plan" viewBox="0 0 ${W} ${H}" role="img" aria-label="План 3 этажа главного корпуса">`;
+  s+=`<rect class="corr" x="${x0}" y="${cy}" width="${w*8}" height="${ch}"/>`;
+  for(const r of rooms){
+    const x=x0+r.i*w, y=r.r?cy+ch:top, sel=r.id===st.room;
+    s+=`<g class="room ${r.st}${sel?' sel':''}" data-room="${r.id}" tabindex="${r.svc?-1:0}" role="button" aria-label="${r.t} ${r.id} ${stText[r.st]}">`;
+    s+=`<rect class="box" x="${x+3}" y="${y+3}" width="${w-6}" height="${rh-6}" rx="${opts.rx||2}"/>`;
+    s+=`<rect class="st" x="${x+3}" y="${r.r?y+rh-9:y+3}" width="${w-6}" height="6"/>`;
+    s+=`<text class="code" x="${x+16}" y="${y+(r.r?50:52)}">${r.id}</text>`;
+    s+=`<text class="nm" x="${x+16}" y="${y+(r.r?72:74)}">${r.nm.length>18?r.nm.slice(0,17)+'…':r.nm}</text>`;
+    s+=`</g>`;
+  }
+  if(opts.route){
+    const sx=x0+w/2, tx=x0+4*w+w/2;
+    s+=`<polyline class="route" points="${sx},${cy+ch} ${sx},${cy+ch/2} ${tx},${cy+ch/2} ${tx},${cy}"/>`;
+    s+=`<circle class="you" cx="${sx}" cy="${cy+ch+14}" r="9"/>`;
+  }
+  if(opts.dims){
+    s+=`<line class="dim" x1="${x0}" y1="${H-10}" x2="${x0+w*8}" y2="${H-10}"/><text class="dimt" x="${x0+w*4-30}" y="${H-14}">Главный корпус, этаж 3</text>`;
+  }
+  return s+`</svg>`;
+}
+const legend=(cls)=>`<div class="legend"><span><i class="dot" style="background:var(--free)"></i>Свободна</span><span><i class="dot" style="background:var(--soon)"></i>Скоро освободится</span><span><i class="dot" style="background:var(--busy)"></i>Занята</span></div>`;
+const R=()=>rooms.find(r=>r.id===st.room)||rooms[4];
+const info=()=>roomInfo[st.room]||{until:'',next:'Нет пар до конца дня',way:'Маршрут от лестницы'};
+
+/* =================== A =================== */
+const A={
+ rail(cur){return `<aside class="rail"><div class="brand"><i>Z</i>Zofu</div>
+  ${[['home','Главная'],['g','Мои группы'],['msg','Сообщения',3],['map','Карта'],['grades','Успеваемость']].map(([k,l,b])=>`<a href="#" data-go="${k}" ${k===cur?'aria-current="page"':''}>${l}${b?`<span class="badge">${b}</span>`:''}</a>`).join('')}
+  <div class="me"><b>Сапарова Айгерим</b>Куратор, ИС-21 и ИС-22</div></aside>`},
+ login(){return `<div class="va login">
+  <div class="lform">
+   <div style="display:flex;justify-content:space-between;align-items:center"><div class="brand"><i style="color:#fff">Z</i>Zofu</div>
+   <div class="lang" role="group" aria-label="Язык"><button aria-pressed="false">Қаз</button><button aria-pressed="true">Рус</button><button aria-pressed="false">Eng</button></div></div>
+   <div><h1>Вход в кабинет</h1><p class="lede">Логин и пароль выдаёт деканат.</p></div>
+   <div><label for="la">Логин или ИИН</label><input id="la" autocomplete="username" placeholder="210140012345"></div>
+   <div><label for="lb">Пароль</label><input id="lb" type="password" autocomplete="current-password"></div>
+   <button class="btn" style="padding:12px">Войти</button>
+   <a href="#" style="color:var(--signal);font-size:14px">Забыли пароль?</a>
+  </div>
+  <div class="lside"><h2>Аудитория 305 — третий этаж, четвёртая дверь слева</h2><p>Zofu показывает, где пара, свободен ли кабинет и что написал куратор. Сразу после входа.</p><div class="planbox">${planSVG({route:1})}</div></div>
+ </div>`},
+ home(){return `<div class="va"><div class="shell">${A.rail('home')}<main>
+  <div class="top"><div><h1>Среда, 11 ноября</h1><p class="lede">У ваших групп 3 пары сегодня. 4 студента требуют внимания.</p></div>
+   <div style="display:flex;gap:8px"><button class="btn ghost">Найти студента</button><button class="btn" data-focus="compose">Написать группе</button></div></div>
+  <div class="cols">
+   <div>
+    <section><h2>Расписание групп <a href="#">Вся неделя</a></h2><ul class="panel sched">
+     ${sched.map(c=>`<li class="${c.now?'now':''}" ${c.done?'style="opacity:.55"':''}><div class="plaque">${c.room}<small>${c.fl}</small></div><div><b>${c.sub}</b><div class="meta">${c.g}, ${c.who}${c.now?', идёт сейчас':''}</div></div><div class="time">${c.t}<span>до ${c.e}</span></div></li>`).join('')}
+    </ul></section>
+    <section class="panel compose" id="compose"><h2>Сообщение</h2>
+     <div class="chips"><span class="chip on">ИС-21, 26 студентов</span><span class="chip">ИС-22</span><span class="chip">Средний ниже 50</span><span class="chip">Пропуски больше 5</span></div>
+     <textarea aria-label="Текст сообщения" placeholder="Например: завтра пара по алгоритмам переносится в 305"></textarea>
+     <div class="row"><span class="muted">Придёт push-уведомлением и в чат группы</span><button class="btn">Отправить 26 студентам</button></div>
+    </section>
+   </div>
+   <div>
+    <section><h2>Требуют внимания <a href="#">Все фильтры</a></h2><div class="panel"><table>
+     <thead><tr><th>Студент</th><th>Средний</th><th>Пропуски</th></tr></thead>
+     <tbody>${attention.map(s=>`<tr><td>${s.n}<div class="muted">${s.g}</div></td><td class="${s.avg<50?'low':''}">${s.avg}</td><td>${s.abs}</td></tr>`).join('')}</tbody></table></div></section>
+    <section style="margin-top:24px"><h2>Последние рассылки</h2><div class="panel">
+     <div class="sent" style="border-top:0"><div><b>Перенос пары по алгоритмам</b><div class="muted">Вчера, 18:40, ИС-21</div></div><div style="text-align:right">23 из 26<div class="bar"><i style="width:88%"></i></div></div></div>
+     <div class="sent"><div><b>Справки для военкомата</b><div class="muted">8 ноября, ИС-21 и ИС-22</div></div><div style="text-align:right">49 из 52<div class="bar"><i style="width:94%"></i></div></div></div>
+    </div></section>
+   </div>
+  </div></main></div></div>`},
+ map(){const r=R(),i=info();return `<div class="va"><div class="shell">${A.rail('map')}<main>
+  <div class="top"><div><h1>Главный корпус</h1><p class="lede">Этаж 3. Статус обновляется по расписанию и отметкам старост.</p></div></div>
+  <div class="mapwrap">
+   <div>
+    <div class="search"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="#56636F" stroke-width="1.8"><circle cx="7" cy="7" r="5"/><path d="M11 11l4 4"/></svg><input aria-label="Поиск" value="30" placeholder="Аудитория, преподаватель, кафедра"></div>
+    <ul class="panel results" style="margin-top:10px">${rooms.filter(x=>!x.svc&&x.st!=='svc').slice(0,5).map(x=>`<li data-room="${x.id}" aria-selected="${x.id===st.room}"><div class="plaque">${x.id}</div><div>${x.nm}<div class="muted"><i class="dot" style="background:var(--${x.st})"></i>${stText[x.st]}</div></div></li>`).join('')}</ul>
+    <div class="panel roomcard"><div class="big">${r.id}</div><div style="margin:6px 0 10px"><b>${r.t}</b>${r.cap?`, ${r.cap} мест`:''}</div>
+     <div class="muted">${stText[r.st]} ${i.until}</div><div style="margin-top:8px;font-size:14px">Дальше: ${i.next}</div>
+     <button class="btn" style="width:100%;margin-top:14px">Проложить маршрут</button></div>
+   </div>
+   <div><div class="panel" style="padding:12px">${planSVG({route:st.room==='305'})}</div>${legend()}</div>
+   <div class="floors" role="group" aria-label="Этаж"><span>Этаж</span>${[5,4,3,2,1].map(f=>`<button aria-pressed="${f===3}">${f}</button>`).join('')}</div>
+  </div></main></div></div>`},
+};
+
+/* =================== B =================== */
+const B={
+ bar(cur){return `<header class="bar"><div class="brand">zofu<span>.</span></div><nav>${[['home','Сегодня'],['g','Группы'],['msg','Сообщения'],['map','Карта'],['grades','Журнал']].map(([k,l])=>`<a href="#" data-go="${k}" ${k===cur?'aria-current="page"':''}>${l}</a>`).join('')}</nav><div class="who"><b>Сапарова А.</b>куратор ИС-21, ИС-22</div></header>`},
+ login(){return `<div class="vb login"><div class="ghostplan">${planSVG({route:1,dims:1})}</div>
+  <form class="lcard" onsubmit="return false"><div style="display:flex;justify-content:space-between;align-items:center"><div class="brand" style="font-size:22px;font-weight:600">zofu<span style="color:var(--sun)">.</span></div>
+   <div class="lang" role="group" aria-label="Язык"><button type="button" aria-pressed="false">қаз</button><button type="button" aria-pressed="true">рус</button><button type="button" aria-pressed="false">eng</button></div></div>
+   <h1>Войти</h1><p style="color:var(--sub);font-size:14px">Логин и пароль выдаёт деканат.</p>
+   <label for="lb1">Логин или ИИН</label><input id="lb1" autocomplete="username">
+   <label for="lb2">Пароль</label><input id="lb2" type="password" autocomplete="current-password">
+   <button class="btn">Войти</button><p style="margin-top:14px;text-align:center"><a href="#">Забыли пароль?</a></p></form></div>`},
+ home(){return `<div class="vb">${B.bar('home')}<main>
+  <div class="hero"><div><h1>Пара ИС-21 через 25 минут в аудитории 305</h1><p>Алгоритмы, Нурланов Е. Третий этаж, от лестницы направо, четвёртая дверь слева. Аудитория сейчас свободна.</p>
+   <div class="acts"><button class="btn">Написать группе</button><button class="btn ghost" data-go="map">Открыть карту</button></div></div>
+   <div class="sheet">${planSVG({route:1})}<span class="stamp">корпус А, этаж 3, 10:15</span></div></div>
+  <div class="cols">
+   <section><h2>Сегодня у групп</h2><ul class="list">${sched.map(c=>`<li><div>${c.sub}<small>${c.g}, ${c.who}</small></div><div style="text-align:right"><span class="k">${c.room}</span><small>${c.t}</small></div></li>`).join('')}</ul></section>
+   <section><h2>Требуют внимания</h2><ul class="list">${attention.map(s=>`<li><div>${s.n}<small>${s.g}, пропусков ${s.abs}</small></div><span class="k ${s.avg<50?'low':''}">${s.avg}</span></li>`).join('')}</ul></section>
+   <section><h2>Сообщение группе</h2><span class="chip">ИС-21</span><span class="chip">средний &lt; 50</span><textarea aria-label="Текст сообщения" placeholder="Текст сообщения"></textarea><div class="row"><span class="muted">3 получателя</span><button class="btn">Отправить</button></div></section>
+  </div></main></div>`},
+ map(){const r=R(),i=info();return `<div class="vb mapv">${B.bar('map')}<div class="mapfull">
+  <div class="search"><input aria-label="Поиск" placeholder="Аудитория, преподаватель, кафедра" value="305"><div class="floors" role="group" aria-label="Этаж">${[1,2,3,4,5].map(f=>`<button aria-pressed="${f===3}">${f}</button>`).join('')}</div></div>
+  <div class="sheet mapsheet">${planSVG({route:st.room==='305',dims:1})}</div>${legend()}
+  </div>
+  <aside class="float"><div class="big">${r.id}</div><div style="margin-top:6px">${r.t}${r.cap?`, ${r.cap} мест`:''}</div>
+   <dl><dt>Статус</dt><dd>${stText[r.st]||'—'} ${i.until}</dd><dt>Дальше</dt><dd>${i.next}</dd><dt>Путь</dt><dd>${i.way}</dd></dl>
+   <button class="btn" style="width:100%">Проложить маршрут</button>
+   <button class="btn ghost" style="width:100%;margin-top:8px">Отметить: занята</button></aside></div>`},
+};
+
+/* =================== C =================== */
+const orn=`<svg class="orn" viewBox="0 0 1200 26" preserveAspectRatio="none" aria-hidden="true"><path fill="currentColor" d="M0 26V14h40c6 0 8-10 14-10s8 10 14 10h40c6 0 8-10 14-10s8 10 14 10h40c6 0 8-10 14-10s8 10 14 10h40c6 0 8-10 14-10s8 10 14 10h40c6 0 8-10 14-10s8 10 14 10h40c6 0 8-10 14-10s8 10 14 10h40c6 0 8-10 14-10s8 10 14 10h40c6 0 8-10 14-10s8 10 14 10h40c6 0 8-10 14-10s8 10 14 10h40c6 0 8-10 14-10s8 10 14 10h40c6 0 8-10 14-10s8 10 14 10h40c6 0 8-10 14-10s8 10 14 10h40c6 0 8-10 14-10s8 10 14 10h40c6 0 8-10 14-10s8 10 14 10h40c6 0 8-10 14-10s8 10 14 10h40c6 0 8-10 14-10s8 10 14 10H1200v12z"/></svg>`;
+const C={
+ top(cur){return `<header class="top"><div class="brand">Zofu</div><nav>${[['home','Главная'],['g','Группы'],['msg','Чаты'],['map','Карта'],['grades','Оценки']].map(([k,l])=>`<a href="#" data-go="${k}" ${k===cur?'aria-current="page"':''}>${l}</a>`).join('')}</nav><div class="avatar" title="Сапарова Айгерим">АС</div></header>`},
+ login(){return `<div class="vc login"><div class="sky">${orn}</div><div class="lwrap"><form class="lcard" onsubmit="return false">
+  <div style="display:flex;justify-content:space-between;align-items:center"><div class="brand">Zofu</div><div class="lang" role="group" aria-label="Язык"><button type="button" aria-pressed="false">Қаз</button><button type="button" aria-pressed="true">Рус</button><button type="button" aria-pressed="false">Eng</button></div></div>
+  <h1>Добро пожаловать</h1><p class="sub">Войдите логином, который выдал деканат.</p>
+  <label for="lc1">Логин или ИИН</label><input id="lc1" autocomplete="username">
+  <label for="lc2">Пароль</label><input id="lc2" type="password" autocomplete="current-password">
+  <button class="btn">Войти</button><p style="margin-top:16px;text-align:center"><a href="#">Забыли пароль?</a></p></form></div></div>`},
+ home(){return `<div class="vc">${C.top('home')}<main>
+  <h1>Добрый день, Айгерим</h1><p class="lede">Среда, 11 ноября. В ИС-21 пара через 25 минут.</p>
+  <div class="grid">
+   <section class="card hero"><h2>Сообщение группам</h2>
+    <div class="to" role="group" aria-label="Кому"><button aria-pressed="true">ИС-21</button><button aria-pressed="true">ИС-22</button><button aria-pressed="false">Только старосты</button><button aria-pressed="false">Средний ниже 50</button></div>
+    <textarea aria-label="Текст сообщения" placeholder="Напишите одно сообщение, его получат все выбранные студенты"></textarea>
+    <div class="row"><span class="hint">52 студента получат push и сообщение в чате</span><button class="btn">Отправить</button></div></section>
+   <section class="card"><h2>Ближайшая пара</h2><div class="next"><div class="roomtag">305<small>3 этаж</small></div><div><b>Алгоритмы и структуры данных</b><div class="sub">ИС-21, 10:40–12:00, Нурланов Е.</div><div class="sub" style="color:var(--free);font-weight:500">Аудитория свободна</div></div></div>
+    <button class="btn ghost" style="margin-top:16px" data-go="map">Показать на карте</button></section>
+  </div>
+  <div class="grp">
+   ${[['ИС-21',26,68,attention.filter(a=>a.g==='ИС-21')],['ИС-22',26,71,attention.filter(a=>a.g==='ИС-22')]].map(([g,n,avg,list])=>`<section class="card"><div style="display:flex;justify-content:space-between;align-items:baseline"><h2 style="margin:0">${g}</h2><span class="sub">${n} студентов, староста ${g==='ИС-21'?'Жумабаев А.':'Ким Д.'}</span></div>
+    <div class="meter" aria-label="Средний балл ${avg}"><i style="width:${avg}%"></i></div><div class="sub">Средний балл группы ${avg}</div>
+    <ul class="stu" style="margin-top:12px">${list.map(s=>`<li><span class="ini">${s.n.split(' ').map(x=>x[0]).join('')}</span><div>${s.n}<div class="sub">пропусков ${s.abs}</div></div><span class="v ${s.avg<50?'low':''}">${s.avg}</span></li>`).join('')}</ul></section>`).join('')}
+  </div></main></div>`},
+ map(){const r=R(),i=info();return `<div class="vc">${C.top('map')}<main>
+  <div class="mapsearch"><input aria-label="Поиск" placeholder="Где аудитория, преподаватель или кафедра?" value="305"><div class="floors" role="group" aria-label="Этаж">${[1,2,3,4,5].map(f=>`<button aria-pressed="${f===3}">${f}</button>`).join('')}</div></div>
+  <div class="mapgrid"><div class="card" style="padding:14px">${planSVG({route:st.room==='305',rx:12})}${legend()}</div>
+   <aside class="card sheet"><div class="big">${r.id}</div><div style="margin:6px 0 10px">${r.t}${r.cap?`, ${r.cap} мест`:''}</div>${r.st==='free'?'<span class="pill free">Свободна '+i.until+'</span>':`<span class="pill" style="background:#F9E0DD;color:var(--busy)">${stText[r.st]||r.t}</span>`}
+    <dl><dt>Дальше</dt><dd>${i.next}</dd><dt>Путь</dt><dd>${i.way}</dd></dl><button class="btn" style="width:100%">Проложить маршрут</button></aside></div>
+  </main></div>`},
+};
+
+const VIEWS={a:A,b:B,c:C};
+function render(){
+  document.getElementById('vsw').innerHTML=Object.entries(V).map(([k,l])=>`<button data-v="${k}" aria-pressed="${k===st.v}">${l}</button>`).join('');
+  document.getElementById('ssw').innerHTML=Object.entries(S).map(([k,l])=>`<button data-s="${k}" aria-pressed="${k===st.s}">${l}</button>`).join('');
+  document.getElementById('app').innerHTML=VIEWS[st.v][st.s]();
+  try{localStorage.setItem('zofu-variant',JSON.stringify({v:st.v,s:st.s}))}catch(e){}
+}
+document.addEventListener('click',e=>{
+  const t=e.target.closest('[data-v],[data-s],[data-go],[data-room]');if(!t)return;
+  if(t.dataset.v){st.v=t.dataset.v}
+  else if(t.dataset.s){st.s=t.dataset.s}
+  else if(t.dataset.go){e.preventDefault();if(S[t.dataset.go])st.s=t.dataset.go;else return}
+  else if(t.dataset.room){const r=rooms.find(x=>x.id===t.dataset.room);if(!r||r.svc)return;st.room=r.id;if(st.s!=='map')st.s='map'}
+  render();
+});
+document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('.room')){e.preventDefault();e.target.dispatchEvent(new MouseEvent('click',{bubbles:true}))}});
+try{const p=JSON.parse(localStorage.getItem('zofu-variant')||'null');if(p&&VIEWS[p.v]&&S[p.s]){st.v=p.v;st.s=p.s}}catch(e){}
+const q=new URLSearchParams(location.search);if(VIEWS[q.get('v')])st.v=q.get('v');if(S[q.get('s')])st.s=q.get('s');
+render();
+</script>
+</body>
+</html>

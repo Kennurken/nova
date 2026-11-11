@@ -24,4 +24,5 @@
 | [docs/DECISIONS.md](docs/DECISIONS.md) | Принятые решения основателя |
 | [docs/OPEN_QUESTIONS.md](docs/OPEN_QUESTIONS.md) | Открытые вопросы |
 | [docs/research/REFERENCES.md](docs/research/REFERENCES.md) | Ресёрч: Neptun, Platonus, Univer, позиционирование |
+| [docs/design/README.md](docs/design/README.md) | Три варианта дизайна и рекомендация |
 | [docs/CHANGELOG.md](docs/CHANGELOG.md) | Изменения |

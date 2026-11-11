@@ -23,4 +23,5 @@
 | [docs/BUDGET.md](docs/BUDGET.md) | Бюджет и бесплатные тарифы |
 | [docs/DECISIONS.md](docs/DECISIONS.md) | Принятые решения основателя |
 | [docs/OPEN_QUESTIONS.md](docs/OPEN_QUESTIONS.md) | Открытые вопросы |
+| [docs/research/REFERENCES.md](docs/research/REFERENCES.md) | Ресёрч: Neptun, Platonus, Univer, позиционирование |
 | [docs/CHANGELOG.md](docs/CHANGELOG.md) | Изменения |

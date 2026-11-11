@@ -1,0 +1,15 @@
+.env
+.env.*
+!.env.example
+*.db
+*.sqlite
+node_modules/
+.venv*/
+__pycache__/
+dist/
+build/
+.expo/
+target/
+.DS_Store
+*.pem
+*.key

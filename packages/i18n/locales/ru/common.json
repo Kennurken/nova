@@ -1,0 +1,41 @@
+{
+  "app": {
+    "name": "Zofu"
+  },
+  "language": {
+    "label": "Язык",
+    "kk": "Қазақша",
+    "ru": "Русский",
+    "en": "English"
+  },
+  "action": {
+    "signIn": "Войти",
+    "signOut": "Выйти",
+    "save": "Сохранить",
+    "cancel": "Отмена",
+    "retry": "Повторить",
+    "back": "Назад",
+    "search": "Найти"
+  },
+  "state": {
+    "loading": "Загрузка…",
+    "empty": "Здесь пока пусто",
+    "offline": "Нет соединения с интернетом"
+  },
+  "error": {
+    "generic": "Что-то пошло не так. Попробуйте ещё раз.",
+    "forbidden": "У вас нет доступа к этому разделу.",
+    "notFound": "Страница не найдена."
+  },
+  "role": {
+    "student": "Студент",
+    "group_leader": "Староста",
+    "teacher": "Преподаватель",
+    "curator": "Куратор",
+    "dean_office": "Деканат",
+    "rectorate": "Ректорат",
+    "university_admin": "Админ вуза",
+    "platform_admin": "Админ платформы"
+  },
+  "greeting": "Здравствуйте, {name}!"
+}

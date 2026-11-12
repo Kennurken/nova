@@ -41,7 +41,7 @@
 - [x] **P0** Документы, правила, стек, бюджет
 - [~] **P1** `MVP` Ответы основателя на открытые вопросы ([OPEN_QUESTIONS.md](OPEN_QUESTIONS.md)). Закрыты: стек, языки, мультитенантность, админ вуза, iOS через PWA. Открыты: вход (Q5), команда (Q7), чат в MVP (Q8)
 - [x] **P2** Три варианта дизайна (главная, вход, карта) и выбор одного
-- [ ] **S0** `MVP` Монорепо: pnpm + Turborepo, `packages/ui-tokens`, `packages/api-client`, `packages/types`, `packages/i18n` (строки kk/ru/en)
+- [x] **S0** `MVP` Монорепо: pnpm + Turborepo, `packages/ui-tokens`, `packages/api-client`, `packages/types`, `packages/i18n` (строки kk/ru/en). Сделано 2026-11-12: проверка одной командой `pnpm check`. В `ui-tokens` уже лежат светлые токены варианта A; тёмная тема остаётся за U0. Типизированные методы API из OpenAPI появятся в `api-client` после B0
 - [ ] **D0** `MVP` Docker Compose локально: Postgres, Redis, API, worker; CI на GitHub Actions: линтер, типы, тесты, сборка, gitleaks, бюджет производительности (Lighthouse CI: LCP < 2 с, INP < 200 мс, бандл < 250 КБ gzip)
 
 ## U — веб-интерфейс

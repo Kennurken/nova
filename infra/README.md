@@ -6,6 +6,11 @@
 
 ```bash
 cp infra/.env.example infra/.env
+```
+
+Впиши в `infra/.env` любой пароль в `POSTGRES_PASSWORD`, например вывод `openssl rand -hex 16`. Без пароля Compose не стартует. Потом:
+
+```bash
 docker compose -f infra/docker-compose.yml up -d
 ```
 
@@ -23,7 +28,7 @@ docker compose -f infra/docker-compose.yml --profile app up -d --build
 docker compose -f infra/docker-compose.yml down -v
 ```
 
-Пароль в `.env.example` только для разработки. Боевые значения в репозиторий не кладём.
+Паролей в репозитории нет: локальный лежит в `infra/.env` (git его не видит), в CI пароль базы одноразовый на каждый запуск.
 
 ## CI
 

@@ -1,0 +1,78 @@
+# Local development stack. Not for production.
+#
+#   docker compose -f infra/docker-compose.yml up -d                 # Postgres + Redis
+#   docker compose -f infra/docker-compose.yml --profile app up -d   # plus API and worker
+#
+# Values come from infra/.env (copy infra/.env.example); the defaults below are
+# dev-only and work without it. Ports are bound to 127.0.0.1, never to the network.
+name: zofu
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-zofu}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-zofu_dev_only}
+      POSTGRES_DB: ${POSTGRES_DB:-zofu}
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--save", "60", "1", "--loglevel", "warning"]
+    ports:
+      - "127.0.0.1:${REDIS_PORT:-6379}:6379"
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  api:
+    profiles: ["app"]
+    build:
+      context: ../services/api
+    restart: unless-stopped
+    environment: &app-env
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-zofu}:${POSTGRES_PASSWORD:-zofu_dev_only}@postgres:5432/${POSTGRES_DB:-zofu}
+      REDIS_URL: redis://redis:6379/0
+    ports:
+      - "127.0.0.1:${API_PORT:-8000}:8000"
+    depends_on: &app-deps
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=2)"
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 10s
+
+  worker:
+    profiles: ["app"]
+    build:
+      context: ../services/worker
+    restart: unless-stopped
+    environment: *app-env
+    depends_on: *app-deps
+
+volumes:
+  postgres-data:
+  redis-data:

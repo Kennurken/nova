@@ -44,3 +44,4 @@ pnpm check
 | [docs/research/REFERENCES.md](docs/research/REFERENCES.md) | Ресёрч: Neptun, Platonus, Univer, позиционирование |
 | [docs/design/README.md](docs/design/README.md) | Три варианта дизайна и рекомендация |
 | [docs/CHANGELOG.md](docs/CHANGELOG.md) | Изменения |
+| [infra/README.md](infra/README.md) | Локальный запуск в Docker и CI |

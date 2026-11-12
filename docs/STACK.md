@@ -11,6 +11,7 @@ Ruling (2026-11-12): стек подтверждён.
 | Общее | pnpm 11 + Turborepo, `packages/*`, Node 22 | Один репозиторий, одна сборка. Общие пакеты отдаются исходниками TypeScript, без отдельной сборки |
 | Качество кода | TypeScript 6 (strict), ESLint + typescript-eslint, Prettier, Vitest | Одна команда `pnpm check`: формат, линтер, типы, тесты, сборка. TypeScript 7 не берём, пока его не поддержит typescript-eslint |
 | API | Python 3.12 + FastAPI + SQLAlchemy 2 + Pydantic 2 | Быстро писать, асинхронно, автодокументация OpenAPI → генерация клиента для веба и мобилки |
+| Качество кода API | `uv` (зависимости, `uv.lock`), Ruff (линтер и формат), mypy (strict), pytest + pytest-asyncio на настоящем Postgres 16 | Один быстрый инструмент на зависимости, один на линтер и формат; тесты изоляции вузов не верят SQLite и мокам |
 | Фоновые задачи | ARQ (на Redis) | Рассылки на тысячи студентов не тормозят API |
 | База | PostgreSQL 16 (`pg_trgm`, `unaccent`, Row-Level Security) | Нечёткий поиск по именам без отдельного поискового движка; RLS изолирует данные вузов |
 | Кэш, очереди, живые события | Redis 7 (или Valkey) | Pub/sub для WebSocket: статус аудиторий, живая оценка модуля |

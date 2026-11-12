@@ -98,12 +98,13 @@ jobs:
     env:
       REDIS_URL: redis://localhost:6379/0
     steps:
-      # The database password is throwaway and unique per run; nothing is stored in the repo.
-      - name: Database url
+      # The tests create their own roles and databases from this admin connection.
+      # Its password is throwaway and unique per run; nothing is stored in the repo.
+      - name: Test database url
         working-directory: .
         env:
           DB_PASSWORD: ${{ github.run_id }}-${{ github.run_attempt }}
-        run: echo "DATABASE_URL=postgresql+asyncpg://zofu:${DB_PASSWORD}@localhost:5432/zofu" >> "$GITHUB_ENV"
+        run: echo "TEST_DB_ADMIN_URL=postgresql://zofu:${DB_PASSWORD}@localhost:5432/zofu" >> "$GITHUB_ENV"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
@@ -114,7 +115,8 @@ jobs:
       - run: uv sync --frozen
       - run: uv run ruff check .
       - run: uv run ruff format --check .
-      - run: uv run alembic upgrade head
+      - run: uv run mypy .
+      # Migrations are applied, rolled back and re-applied inside the test suite.
       - run: uv run pytest
 
   web-budget:

@@ -38,7 +38,7 @@ docker compose -f infra/docker-compose.yml down -v
 |:---|:---|:---|
 | `js` | `pnpm check`: формат, линтер, типы, тесты, сборка | всегда |
 | `secrets` | gitleaks по всей истории ветки | всегда |
-| `api` | ruff, миграции Alembic, pytest на Postgres 16 и Redis 7 | когда есть `services/api/pyproject.toml` |
+| `api` | ruff, mypy, pytest на Postgres 16 и Redis 7; миграции Alembic накатываются и откатываются внутри тестов | когда есть `services/api/pyproject.toml` |
 | `web-budget` | размер бандла и Lighthouse CI | когда есть `apps/web/package.json` |
 
 ## Бюджет производительности

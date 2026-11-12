@@ -4,7 +4,7 @@
 #   docker compose -f infra/docker-compose.yml --profile app up -d   # plus API and worker
 #
 # Values come from infra/.env (copy infra/.env.example and set a password).
-# No password lives in the repository. Ports are bound to 127.0.0.1, never to the network.
+# No password lives in the repository; Postgres refuses to start without one. Ports are bound to 127.0.0.1, never to the network.
 name: zofu
 
 services:
@@ -13,7 +13,7 @@ services:
     restart: unless-stopped
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-zofu}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in infra/.env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
       POSTGRES_DB: ${POSTGRES_DB:-zofu}
     ports:
       - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
@@ -45,7 +45,7 @@ services:
       context: ../services/api
     restart: unless-stopped
     environment: &app-env
-      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-zofu}:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in infra/.env}@postgres:5432/${POSTGRES_DB:-zofu}
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-zofu}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-zofu}
       REDIS_URL: redis://redis:6379/0
     ports:
       - "127.0.0.1:${API_PORT:-8000}:8000"

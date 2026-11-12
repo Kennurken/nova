@@ -8,7 +8,7 @@
 cp infra/.env.example infra/.env
 ```
 
-Впиши в `infra/.env` любой пароль в `POSTGRES_PASSWORD`, например вывод `openssl rand -hex 16`. Без пароля Compose не стартует. Потом:
+Впиши в `infra/.env` любой пароль в `POSTGRES_PASSWORD`, например вывод `openssl rand -hex 16`. Без пароля Postgres не стартует. Потом:
 
 ```bash
 docker compose -f infra/docker-compose.yml up -d

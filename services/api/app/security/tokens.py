@@ -67,6 +67,7 @@ class ChallengeClaims:
     university_id: uuid.UUID | None
     purpose: ChallengePurpose
     password_fingerprint: str
+    device_name: str | None = None
 
 
 def _encode(claims: dict[str, Any], ttl: int) -> str:
@@ -143,6 +144,7 @@ def issue_challenge_token(claims: ChallengeClaims) -> str:
             "uni": str(claims.university_id) if claims.university_id else None,
             "purpose": claims.purpose,
             "pwd": claims.password_fingerprint,
+            "dev": claims.device_name,
         },
         get_settings().challenge_ttl_seconds,
     )
@@ -159,6 +161,7 @@ def decode_challenge_token(token: str, purpose: ChallengePurpose) -> ChallengeCl
             university_id=_uni(payload.get("uni")),
             purpose=purpose,
             password_fingerprint=str(payload["pwd"]),
+            device_name=payload.get("dev"),
         )
     except (KeyError, ValueError, TypeError) as exc:
         raise ApiError(401, "invalid_token", "Invalid or expired token") from exc

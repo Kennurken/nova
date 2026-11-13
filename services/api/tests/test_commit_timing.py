@@ -10,8 +10,8 @@ import httpx
 from fastapi import FastAPI
 from sqlalchemy import func, select
 
+from app.auth.deps import TenantSession, get_current_university_id
 from app.db.models import Building
-from app.db.session import TenantSession, get_current_university_id
 from app.main import create_app
 from tests.conftest import Tenants
 

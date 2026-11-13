@@ -22,7 +22,6 @@ from sqlalchemy.ext.asyncio import (
 from sqlalchemy.orm import Session, SessionTransaction
 
 from app.db.tenancy import TENANT_SETTING
-from app.errors import ApiError
 from app.settings import get_settings
 
 _TENANT_KEY = "university_id"
@@ -66,27 +65,7 @@ async def get_session() -> AsyncIterator[AsyncSession]:
         yield session
 
 
-async def get_current_university_id() -> uuid.UUID:
-    """The university of the authenticated caller.
-
-    Step B1 overrides this with the value from the access token. Until then there is no
-    authentication, so tenant endpoints fail closed.
-    """
-    raise ApiError(401, "unauthenticated", "Authentication required")
-
-
-async def get_tenant_session(
-    university_id: Annotated[uuid.UUID, Depends(get_current_university_id)],
-) -> AsyncIterator[AsyncSession]:
-    """Session scoped to the caller's university; commits if the request succeeds."""
-    async with get_sessionmaker()() as session:
-        bind_tenant(session, university_id)
-        async with session.begin():
-            yield session
-
-
 DbSession = Annotated[AsyncSession, Depends(get_session)]
-# scope="function": the dependency exits (and commits) right after the endpoint returns
-# and before the response is built, so a failed commit becomes an error response,
-# never a 2xx. The default "request" scope would commit after the response is sent.
-TenantSession = Annotated[AsyncSession, Depends(get_tenant_session, scope="function")]
+
+# The request-scoped tenant session (TenantSession) lives in app/auth/deps.py: it needs the
+# verified caller.

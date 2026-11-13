@@ -86,4 +86,7 @@ async def get_tenant_session(
 
 
 DbSession = Annotated[AsyncSession, Depends(get_session)]
-TenantSession = Annotated[AsyncSession, Depends(get_tenant_session)]
+# scope="function": the dependency exits (and commits) right after the endpoint returns
+# and before the response is built, so a failed commit becomes an error response,
+# never a 2xx. The default "request" scope would commit after the response is sent.
+TenantSession = Annotated[AsyncSession, Depends(get_tenant_session, scope="function")]

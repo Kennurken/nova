@@ -20,7 +20,9 @@
   "state": {
     "loading": "Loading…",
     "empty": "Nothing here yet",
-    "offline": "No internet connection"
+    "offline": "No internet connection",
+    "noValue": "Not set",
+    "errorTitle": "Couldn't load the data"
   },
   "error": {
     "generic": "Something went wrong. Please try again.",
@@ -37,5 +39,90 @@
     "university_admin": "University admin",
     "platform_admin": "Platform admin"
   },
-  "greeting": "Hello, {name}!"
+  "greeting": "Hello, {name}!",
+  "nav": {
+    "label": "Main navigation",
+    "home": "Home",
+    "kit": "Components",
+    "skip": "Skip to content"
+  },
+  "theme": {
+    "label": "Theme",
+    "system": "System",
+    "light": "Light",
+    "dark": "Dark"
+  },
+  "home": {
+    "emptyTitle": "Screens are on the way",
+    "emptyText": "Sign-in, the curator cabinet, the gradebook and the map arrive in the next versions.",
+    "openKit": "Open components"
+  },
+  "status": {
+    "free": "Free",
+    "soon": "Free soon",
+    "busy": "Busy",
+    "until": "until {time}"
+  },
+  "room": {
+    "plate": "Room {number}",
+    "floor": "Floor {floor}"
+  },
+  "field": {
+    "required": "required",
+    "choose": "Choose…"
+  },
+  "kit": {
+    "title": "Interface components",
+    "lede": "Internal review page: every component in every state.",
+    "controls": "View settings",
+    "worstCase": "Worst case: long names, empty values",
+    "compare": "Both themes side by side",
+    "section": {
+      "buttons": "Buttons",
+      "fields": "Text fields",
+      "choice": "Choice",
+      "plates": "Room plates",
+      "status": "Room status",
+      "table": "Table",
+      "states": "Loading, empty, error"
+    },
+    "state": {
+      "default": "Default",
+      "disabled": "Disabled",
+      "loading": "Loading",
+      "error": "Error",
+      "current": "Current class",
+      "empty": "Empty",
+      "checked": "Checked",
+      "long": "Long text"
+    },
+    "sample": {
+      "saveGrades": "Save grades",
+      "exportSheet": "Export grade sheet",
+      "reset": "Reset filters",
+      "emailLabel": "Email",
+      "emailHint": "Your university work email",
+      "emailError": "Enter an address like name@university.kz",
+      "groupLabel": "Group",
+      "groupError": "Choose a group to continue",
+      "notifyLabel": "Send a copy to the curator",
+      "notifyHint": "The curator will see the message in their cabinet",
+      "panelTitle": "Upcoming classes",
+      "panelAction": "Full schedule",
+      "student": "Student",
+      "score": "Score",
+      "attendance": "Attendance",
+      "emptyTitle": "No students in this group yet",
+      "emptyText": "Import the list from Excel and students will appear here.",
+      "emptyAction": "Import list",
+      "errorText": "The server did not respond. Check your connection and try again.",
+      "group": "Group",
+      "time": "Time"
+    },
+    "long": {
+      "label": "Email address for notifications about resits and timetable changes",
+      "button": "Export the final grade sheet for the spring semester"
+    },
+    "tableState": "Table state"
+  }
 }

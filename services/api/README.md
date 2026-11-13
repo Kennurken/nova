@@ -4,13 +4,14 @@ FastAPI + SQLAlchemy 2 (async) + Alembic + PostgreSQL 16. Python 3.12, прое�
 
 ## Запуск локально
 
-Нужны Python 3.12 (uv поставит сам), `uv` и PostgreSQL 16.
+Нужны Python 3.12 (uv поставит сам), `uv`, PostgreSQL 16 и Redis 7+.
 
 ```bash
 cp .env.example .env          # заполнить пароли
 uv sync
 uv run python -m app.db.bootstrap   # один раз: база и две роли (нужен DB_ADMIN_URL суперпользователя)
 uv run alembic upgrade head          # миграции от роли-владельца (MIGRATION_DATABASE_URL)
+uv run python -m app.cli create-platform-admin <login>   # первый админ платформы, временный пароль
 uv run uvicorn app.main:app --reload --port 8000
 ```
 
@@ -21,7 +22,7 @@ uv run uvicorn app.main:app --reload --port 8000
 ## Команды
 
 ```bash
-uv run pytest          # тесты; нужен живой Postgres 16 в TEST_DB_ADMIN_URL
+uv run pytest -W error # тесты; нужны Postgres 16 (TEST_DB_ADMIN_URL) и Redis (TEST_REDIS_URL)
 uv run ruff check .    # линтер
 uv run ruff format .   # формат
 uv run mypy            # типы (strict)
@@ -48,10 +49,24 @@ API не стартует, если `DATABASE_URL` указывает на су�
 
 1. Модель наследует `TenantMixin` (`app/db/base.py`): колонка `university_id`, по умолчанию текущий вуз.
 2. В миграции сразу после `op.create_table(...)`: `enable_tenant_rls("<таблица>", APP_ROLE)` (`app/db/tenancy.py`). Это `ENABLE` + `FORCE ROW LEVEL SECURITY`, политика на все команды (`USING` и `WITH CHECK`) и права для роли приложения.
-3. В ручке — зависимость `TenantSession` (`app/db/session.py`): сессия привязана к вузу вызывающего. До шага B1 вуз не определяется, такие ручки отвечают 401.
+3. В ручке — зависимость `TenantSession` (`app/auth/deps.py`): сессия привязана к вузу из проверенного access-токена и коммитится до отправки ответа. Без токена — 401, админ платформы — 403.
 
 `tests/test_rls_coverage.py` падает, если у любой таблицы с `university_id` нет RLS или политики.
 
 ## Ошибки
 
 Все ошибки отдаются как `{"message": "...", "code": "..."}` (ошибки валидации — ещё `details`). Их читает `packages/api-client`. В коде бросать `ApiError(status, code, message)` из `app/errors.py`.
+
+## Вход (B1, AS1)
+
+`JWT_SIGNING_KEY` обязателен (минимум 32 байта, `openssl rand -base64 48`), без него API не стартует. Redis нужен для лимита попыток: без него вход отвечает 503.
+
+- `POST /auth/login` — вуз (`university`), логин, пароль. Ответ: `status` = `ok` (токены) или следующий шаг (`password_change_required`, `totp_enrollment_required`, `totp_required`) и `challenge_token`.
+- `POST /auth/password/initial`, `POST /auth/totp/enroll`, `POST /auth/totp/enroll/confirm`, `POST /auth/login/totp` — шаги после пароля.
+- `POST /auth/refresh` (ротация), `POST /auth/logout`, `GET/DELETE /auth/sessions`, `POST /auth/password`, `GET /auth/me`.
+- `/admin/users` — админ вуза: выдача аккаунтов, сброс пароля и 2FA, смена роли.
+- `/platform/*` и `POST /auth/platform/login` — админ платформы: реестр вузов и назначение админа вуза.
+
+В ручках: `CurrentUser`, `require_role("teacher")`, `UniversityAdmin`, `PlatformAdminPrincipal` из `app/auth/deps.py`. Каждое событие безопасности пишется через `audit(...)` (`app/auth/realm.py`) в `auth_events`. Пользователю возвращается только стабильный `code`, переводы живут в клиентах.
+
+Подробно — в `docs/SECURITY_MODEL.md`.

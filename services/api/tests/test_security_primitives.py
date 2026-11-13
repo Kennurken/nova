@@ -101,3 +101,16 @@ def test_recovery_codes_are_single_use() -> None:
     assert remaining is not None
     assert len(remaining) == 9
     assert totp.consume_recovery_code(remaining, codes[0]) is None
+
+
+def test_weak_or_missing_signing_key_is_refused(monkeypatch: pytest.MonkeyPatch) -> None:
+    from app.settings import get_settings
+
+    for value in ("", "too-short"):
+        monkeypatch.setenv("JWT_SIGNING_KEY", value)
+        get_settings.cache_clear()
+        with pytest.raises(tokens.SigningKeyMissingError):
+            tokens.signing_key()
+    monkeypatch.undo()
+    get_settings.cache_clear()
+    assert len(tokens.signing_key()) >= tokens.MIN_KEY_BYTES

@@ -153,11 +153,14 @@ async def tenants(owner_engine: AsyncEngine, app_engine: AsyncEngine) -> Tenants
 
 async def _reset_app_singletons() -> None:
     from app.db.session import get_engine, get_sessionmaker
+    from app.security.ratelimit import get_redis
     from app.settings import get_settings
 
     if get_engine.cache_info().currsize:
         await get_engine().dispose()
-    for cached in (get_settings, get_engine, get_sessionmaker):
+    if get_redis.cache_info().currsize:
+        await get_redis().aclose()
+    for cached in (get_settings, get_engine, get_sessionmaker, get_redis):
         cached.cache_clear()
 
 

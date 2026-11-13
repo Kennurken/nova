@@ -11,7 +11,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Request, status
 from pydantic import BaseModel, Field
-from sqlalchemy import func, select
+from sqlalchemy import func, select, text
 from sqlalchemy.exc import IntegrityError
 
 from app.auth.deps import PlatformAdminPrincipal
@@ -40,7 +40,9 @@ class UniversityOut(BaseModel):
 @router.get("/universities", summary="University registry")
 async def list_universities(admin: PlatformAdminPrincipal) -> list[UniversityOut]:
     async with transaction(None) as db:
-        rows = await db.execute(select(func.platform_list_universities().table_valued()))
+        rows = await db.execute(
+            text("SELECT id, slug, name, created_at FROM platform_list_universities()")
+        )
         return [
             UniversityOut(id=r.id, slug=r.slug, name=r.name, created_at=r.created_at) for r in rows
         ]

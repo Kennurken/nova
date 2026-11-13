@@ -33,25 +33,25 @@ def quote_ident(identifier: str) -> str:
     return '"' + identifier.replace('"', '""') + '"'
 
 
-def tenant_rls_statements(table: str, app_role: str) -> list[str]:
+def tenant_rls_statements(table: str, app_role: str, *, append_only: bool = False) -> list[str]:
     """SQL that turns a table with a `university_id` column into a tenant table."""
     t, role = quote_ident(table), quote_ident(app_role)
     check = f"university_id = {CURRENT_UNIVERSITY_SQL}"
+    privileges = "SELECT, INSERT" if append_only else "SELECT, INSERT, UPDATE, DELETE"
     return [
         f"ALTER TABLE {t} ENABLE ROW LEVEL SECURITY",
         f"ALTER TABLE {t} FORCE ROW LEVEL SECURITY",
         f"CREATE POLICY {TENANT_POLICY} ON {t} FOR ALL USING ({check}) WITH CHECK ({check})",
-        f"GRANT SELECT, INSERT, UPDATE, DELETE ON {t} TO {role}",
+        f"GRANT {privileges} ON {t} TO {role}",
     ]
 
 
-def enable_tenant_rls(table: str, app_role: str) -> None:
+def enable_tenant_rls(table: str, app_role: str, *, append_only: bool = False) -> None:
     """Call from a migration right after `op.create_table` for every tenant table.
 
-    Append-only tables (the grade audit log, step B3/AS3) call this and then
-    `REVOKE UPDATE, DELETE` from the app role.
+    `append_only=True` (audit logs) grants the app role only SELECT and INSERT.
     """
-    for statement in tenant_rls_statements(table, app_role):
+    for statement in tenant_rls_statements(table, app_role, append_only=append_only):
         op.execute(statement)
 
 

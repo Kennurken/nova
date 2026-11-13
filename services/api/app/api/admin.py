@@ -4,7 +4,6 @@ Runs entirely in the admin's own university (TenantSession, RLS). The university
 role itself is assigned only by the platform.
 """
 
-import re
 import uuid
 from datetime import datetime
 from typing import Annotated
@@ -12,10 +11,9 @@ from typing import Annotated
 from fastapi import APIRouter, Request, status
 from pydantic import BaseModel, Field
 from sqlalchemy import func, select
-from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.auth import service
+from app.auth import accounts, service
 from app.auth.deps import TenantSession, UniversityAdmin
 from app.auth.models import User
 from app.auth.realm import USERS, ClientInfo, audit
@@ -29,14 +27,14 @@ router = APIRouter(
     responses={401: {"model": ErrorBody}, 403: {"model": ErrorBody}, 404: {"model": ErrorBody}},
 )
 
-LOGIN_PATTERN = re.compile(r"^[a-z0-9][a-z0-9._-]{2,63}$")
 NOT_FOUND = ApiError(404, "not_found", "Not found")
-ROLE_NOT_ASSIGNABLE = ApiError(403, "role_not_assignable", "This role is assigned by the platform")
+ROLE_NOT_ASSIGNABLE = accounts.ROLE_NOT_ASSIGNABLE
 
 
 class UserOut(BaseModel):
     id: uuid.UUID
     login: str
+    full_name: str | None
     role: str
     is_active: bool
     must_change_password: bool
@@ -48,6 +46,7 @@ def _out(user: User) -> UserOut:
     return UserOut(
         id=user.id,
         login=user.login,
+        full_name=user.full_name,
         role=user.role,
         is_active=user.is_active,
         must_change_password=user.must_change_password,
@@ -90,34 +89,14 @@ async def list_users(admin: UniversityAdmin, db: TenantSession) -> list[UserOut]
 async def create_user(
     body: CreateUserRequest, admin: UniversityAdmin, db: TenantSession, request: Request
 ) -> IssuedCredentials:
-    login = service.normalize_login(body.login)
-    if not LOGIN_PATTERN.match(login):
-        raise ApiError(422, "invalid_login", "Login may use a-z, 0-9, dot, dash, underscore")
-    if body.role == ADMIN_ASSIGNED_ONLY_BY_PLATFORM:
-        raise ROLE_NOT_ASSIGNABLE
-    temporary = passwords.generate_temporary_password()
-    user = User(
-        login=login,
-        role=body.role,
-        password_hash=passwords.hash_password(temporary),
-        must_change_password=True,
-    )
-    db.add(user)
-    try:
-        async with db.begin_nested():
-            await db.flush()
-    except IntegrityError as exc:
-        raise ApiError(409, "login_taken", "This login is already used") from exc
-    await db.refresh(user)
-    audit(
+    temporary, password_hash = accounts.new_temporary_password()
+    user = await accounts.issue_account(
         db,
-        USERS,
-        "account_created",
-        ClientInfo.of(request),
-        subject_id=user.id,
-        actor_id=admin.account_id,
-        actor_kind="user",
+        login=body.login,
         role=body.role,
+        password_hash=password_hash,
+        actor_id=admin.account_id,
+        client=ClientInfo.of(request),
     )
     return IssuedCredentials(user=_out(user), temporary_password=temporary)
 

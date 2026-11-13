@@ -43,6 +43,10 @@ class Settings(BaseSettings):
     login_max_failures_per_ip: int = 50
     totp_max_failures: int = 5
 
+    # Structure import (B2). Hard limits on what one uploaded file may cost the server.
+    import_max_bytes: int = Field(default=2 * 1024 * 1024, ge=1024, le=20 * 1024 * 1024)
+    import_max_rows_per_sheet: int = Field(default=2000, ge=1, le=20000)
+
     @field_validator("database_url", "migration_database_url")
     @classmethod
     def _async_driver(cls, value: str | None) -> str | None:

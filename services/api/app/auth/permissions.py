@@ -1,0 +1,68 @@
+"""Permissions (AS2): one explicit table of who may do what, checked on every request.
+
+Two layers, both required:
+
+1. `permit(Permission.X)` on the endpoint: may this *role* use the endpoint at all?
+   The answer is the `GRANTS` table below, nothing is inherited implicitly.
+2. A scope filter in the query (`app/structure/scope.py`): which *rows* may this person
+   see or change? A row outside the scope is answered exactly like a missing row (404),
+   so ids of other people's data cannot be probed.
+
+Tenant isolation (another university) is below both layers: Postgres RLS.
+The platform admin holds no permission here and never reaches a tenant session.
+
+`tests/test_permissions.py` fails if any route is left without an access declaration.
+"""
+
+from collections.abc import Awaitable, Callable
+from enum import StrEnum
+from typing import Final
+
+from app.auth.deps import FORBIDDEN, CurrentUser, Principal
+from app.auth.roles import UNIVERSITY_ROLES, UniversityRole
+
+
+class Permission(StrEnum):
+    # Reference data without personal data: faculties, departments, buildings, rooms.
+    DIRECTORY_READ = "directory:read"
+    # Scoped by row: see app/structure/scope.py.
+    GROUPS_READ = "groups:read"
+    SUBJECTS_READ = "subjects:read"
+    LESSONS_READ = "lessons:read"
+    GROUP_CURATOR_ASSIGN = "groups:assign_curator"
+    LESSONS_DELETE = "lessons:delete"
+    STRUCTURE_IMPORT = "structure:import"
+
+
+_EVERYONE: Final = frozenset(UNIVERSITY_ROLES)
+_ADMIN: Final[frozenset[UniversityRole]] = frozenset({"university_admin"})
+
+GRANTS: Final[dict[Permission, frozenset[UniversityRole]]] = {
+    Permission.DIRECTORY_READ: _EVERYONE,
+    Permission.GROUPS_READ: _EVERYONE,
+    Permission.SUBJECTS_READ: _EVERYONE,
+    Permission.LESSONS_READ: _EVERYONE,
+    # The dean's office appoints curators inside its faculty (docs/PRODUCT.md).
+    Permission.GROUP_CURATOR_ASSIGN: frozenset({"dean_office", "rectorate", "university_admin"}),
+    Permission.LESSONS_DELETE: _ADMIN,
+    Permission.STRUCTURE_IMPORT: _ADMIN,
+}
+
+# Marker attribute on dependencies produced by `permit`, read by the route coverage test.
+PERMISSION_ATTR: Final = "__zofu_permission__"
+
+
+def allowed(role: str, permission: Permission) -> bool:
+    return role in GRANTS[permission]
+
+
+def permit(permission: Permission) -> Callable[[Principal], Awaitable[Principal]]:
+    """Dependency: a university person whose role holds `permission`, else 403."""
+
+    async def check(user: CurrentUser) -> Principal:
+        if not allowed(user.role, permission):
+            raise FORBIDDEN
+        return user
+
+    setattr(check, PERMISSION_ATTR, permission)
+    return check

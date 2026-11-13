@@ -386,14 +386,9 @@ def _lessons_query() -> Select[*tuple[Any, ...]]:
     )
 
 
-def _lesson_out(
-    lesson: Lesson,
-    group: StudyGroup,
-    subject: Subject,
-    teacher: User,
-    room: Room | None,
-    building: Building | None,
-) -> LessonOut:
+def _lesson_out(row: Row[Any]) -> LessonOut:
+    """From a `_lessons_query` row."""
+    lesson, group, subject, teacher, room, building = tuple(row)
     return LessonOut(
         id=lesson.id,
         group=GroupRef(id=group.id, code=group.code),
@@ -438,7 +433,7 @@ async def list_lessons(
         .limit(limit)
         .offset(offset)
     )
-    return [_lesson_out(*r.tuple()) for r in rows]
+    return [_lesson_out(r) for r in rows]
 
 
 @router.get("/lessons/{lesson_id}", summary="One lesson")
@@ -448,7 +443,7 @@ async def get_lesson(lesson_id: uuid.UUID, user: LessonsReader, db: TenantSessio
     ).first()
     if row is None:
         raise NOT_FOUND
-    return _lesson_out(*row.tuple())
+    return _lesson_out(row)
 
 
 async def _locked_lesson(db: AsyncSession, user: Principal, lesson_id: uuid.UUID) -> Lesson:

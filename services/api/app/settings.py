@@ -2,7 +2,7 @@
 
 from functools import lru_cache
 
-from pydantic import Field, field_validator
+from pydantic import Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -28,6 +28,20 @@ class Settings(BaseSettings):
     db_app_role: str = "zofu_app"
 
     redis_url: str = "redis://localhost:6379/0"
+
+    # Auth (B1/AS1). The signing key is required to serve requests; migrations and tools
+    # do not need it. At least 32 random bytes, e.g. `openssl rand -base64 48`.
+    jwt_signing_key: SecretStr | None = None
+    jwt_issuer: str = "zofu-api"
+    access_token_ttl_seconds: int = Field(default=600, ge=60, le=3600)
+    challenge_ttl_seconds: int = Field(default=300, ge=60, le=900)
+    refresh_idle_ttl_days: int = Field(default=30, ge=1, le=90)
+    refresh_absolute_ttl_days: int = Field(default=90, ge=1, le=365)
+    # Attempt limiting: failures per window, per account and per client IP.
+    login_window_seconds: int = 900
+    login_max_failures_per_account: int = 10
+    login_max_failures_per_ip: int = 50
+    totp_max_failures: int = 5
 
     @field_validator("database_url", "migration_database_url")
     @classmethod

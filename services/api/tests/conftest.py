@@ -1,6 +1,7 @@
 """Test database: a real Postgres 16, never SQLite or mocks.
 
-Set `TEST_DB_ADMIN_URL` to a superuser DSN (default: postgres@127.0.0.1:5432). The suite
+Set `TEST_DB_ADMIN_URL` to a superuser DSN (default: postgres@127.0.0.1:5432) and
+`TEST_REDIS_URL` to a Redis database the suite may flush (default: db 15 on :6379). The suite
 creates throwaway roles `zofu_test_owner` / `zofu_test_app` with random passwords and
 recreates the databases `zofu_test` and `zofu_test_migrations` on every run.
 """
@@ -42,6 +43,9 @@ def async_dsn(role: str, password: str, database: str) -> str:
 os.environ["DATABASE_URL"] = dsn(APP_ROLE, APP_PASSWORD, "zofu_test")
 os.environ["MIGRATION_DATABASE_URL"] = dsn(OWNER_ROLE, OWNER_PASSWORD, "zofu_test")
 os.environ["DB_APP_ROLE"] = APP_ROLE
+os.environ["JWT_SIGNING_KEY"] = secrets.token_urlsafe(48)
+# Redis for attempt limiting; a dedicated database index, flushed by the tests.
+os.environ["REDIS_URL"] = os.environ.get("TEST_REDIS_URL", "redis://127.0.0.1:6379/15")
 
 from app.db.bootstrap import BootstrapConfig, bootstrap  # noqa: E402
 

@@ -20,6 +20,7 @@
 | [docs/ROADMAP.md](docs/ROADMAP.md) | Все треки (U, M, B, AS, ASM, D) и фазы |
 | [docs/STACK.md](docs/STACK.md) | Стек и почему он такой |
 | [docs/SECURITY_MODEL.md](docs/SECURITY_MODEL.md) | Модель угроз, роли, журнал аудита |
+| [docs/COMPLIANCE.md](docs/COMPLIANCE.md) | Право и доверие: политики, согласия, честный интерфейс, лицензии |
 | [docs/BUDGET.md](docs/BUDGET.md) | Бюджет и бесплатные тарифы |
 | [docs/DECISIONS.md](docs/DECISIONS.md) | Принятые решения основателя |
 | [docs/OPEN_QUESTIONS.md](docs/OPEN_QUESTIONS.md) | Открытые вопросы |

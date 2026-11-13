@@ -451,6 +451,30 @@ async def test_updates_change_only_what_differs(
     assert await run_preview(u, parsed_file(changed)) == Preview([], unchanged(applied.counts), 0)
 
 
+async def test_references_resolve_against_stored_rows_alone(
+    app_engine: AsyncEngine, owner_engine: AsyncEngine, tenants: Tenants
+) -> None:
+    """Each sheet on its own, referring only to rows already in the database."""
+    u = tenants.a
+    actor = await admin_of(app_engine, owner_engine, u)
+    await run_apply(u, parsed_file(full_file()), actor)
+
+    singles: list[tuple[str, dict[str, str]]] = [
+        ("departments", {"code": "SE", "name": "Make-Believe Engineering", "faculty_code": "fit"}),
+        ("staff", {"login": "d.second", "full_name": "Dot Second", "role": "dean_office",
+                   "faculty_code": "FIT"}),
+        ("groups", {"code": "CS-23", "department_code": "CS", "curator_login": "c.mirelle"}),
+        ("subjects", {"code": "ALG", "name": "Algorithms for Nobody", "department_code": "CS"}),
+        ("students", {"login": "s.gamma", "full_name": "Gil Gamma", "group_code": "CS-21"}),
+        ("lessons", {"group_code": "CS-22", "subject_code": "PROG", "teacher_login": "t.zorbin",
+                     "weekday": "5", "starts_at": "08:00", "ends_at": "09:20",
+                     "building": "Tower of Nowhere", "room": "7B"}),
+    ]  # fmt: skip
+    for sheet, row in singles:
+        applied = await run_apply(u, parsed_file({sheet: [row]}), actor)
+        assert applied.counts == {sheet: Counts(1, 0, 0)}, sheet
+
+
 async def test_empty_optional_cells_never_clear(
     app_engine: AsyncEngine, owner_engine: AsyncEngine, tenants: Tenants
 ) -> None:

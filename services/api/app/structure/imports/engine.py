@@ -379,11 +379,13 @@ class _Planner:
         for error in parsed.errors:
             if error.column is not None:
                 self.flagged.setdefault((error.sheet, error.row), set()).add(error.column)
-        # Natural key -> id (existing, or generated for a row this import creates).
-        self.faculty_ids: dict[str, uuid.UUID] = {}
-        self.department_ids: dict[str, uuid.UUID] = {}
-        self.group_ids: dict[str, uuid.UUID] = {}
-        self.subject_ids: dict[str, uuid.UUID] = {}
+        # Natural key -> id: rows already stored, plus ids generated for rows this import
+        # creates. Seeded from the database so a file without the parent sheet (a
+        # students-only CSV) still resolves its references.
+        self.faculty_ids = {code: row.id for code, row in snap.faculties.items()}
+        self.department_ids = {code: row.id for code, row in snap.departments.items()}
+        self.group_ids = {code: row.id for code, row in snap.groups.items()}
+        self.subject_ids = {code: row.id for code, row in snap.subjects.items()}
         self.building_ids: dict[str, uuid.UUID] = dict(snap.buildings)
         self.new_buildings: set[str] = set()
         self.room_ids: dict[tuple[str, str], uuid.UUID] = dict(snap.rooms)

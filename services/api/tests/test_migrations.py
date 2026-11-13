@@ -36,6 +36,15 @@ ALL_TABLES = {
     "platform_admins",
     "platform_sessions",
     "platform_auth_events",
+    "faculties",
+    "departments",
+    "faculty_staff",
+    "study_groups",
+    "group_members",
+    "subjects",
+    "rooms",
+    "lessons",
+    "structure_imports",
 }
 
 

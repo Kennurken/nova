@@ -1,24 +1,28 @@
 /**
  * Design tokens of direction A "Указатель" (docs/design/README.md).
  * One source of values for the web cabinets and the mobile app.
- * Light theme only: the dark palette is part of step U0.
+ *
+ * Colours are semantic: the same key means the same job in both themes.
+ * `ink` is the main text colour; the dark sidebar and the door plates
+ * have their own `rail*` and `plate*` keys so the dark theme can move them
+ * independently of the text colour.
  */
 
-export const color = {
+const lightColor = {
   paper: "#F5F7F8",
   surface: "#FFFFFF",
   ink: "#17212B",
-  inkRaised: "#26323E",
-  inkHover: "#212C37",
-  onInk: "#DCE3E9",
-  onInkSub: "#9FB0BF",
   sub: "#56636F",
   line: "#D9DFE4",
   lineStrong: "#C3CCD4",
+  /** Border of inputs, selects and checkboxes: 3:1 against `surface` (WCAG 1.4.11). */
+  field: "#808D99",
   signal: "#1F5BD8",
   signalHover: "#174BB5",
   signalTint: "#EEF3FD",
   signalRing: "#D6E2FA",
+  /** Text and icons on a `signal` fill. */
+  onSignal: "#FFFFFF",
   /** Fills, dots and stripes only: too weak for small text. Use `freeText`. */
   free: "#17845A",
   freeText: "#137450",
@@ -26,11 +30,72 @@ export const color = {
   /** Fills and dots only: too weak for small text. Use `soonText`. */
   soon: "#A86400",
   soonText: "#8F5800",
+  /** Dark sidebar. */
+  rail: "#17212B",
+  railRaised: "#26323E",
+  railHover: "#212C37",
+  railLine: "#2C3946",
+  onRail: "#DCE3E9",
+  onRailSub: "#9FB0BF",
+  /** Room number as a door plate. */
+  plate: "#17212B",
+  onPlate: "#FFFFFF",
+  plateSub: "#9FB0BF",
+  /** Skeleton blocks and disabled control fills. */
+  muted: "#ECEFF2",
   planCorridor: "#ECEFF2",
   planWall: "#9AA6B1",
 } as const;
 
-export type ColorToken = keyof typeof color;
+export type ColorToken = keyof typeof lightColor;
+export type Palette = Readonly<Record<ColorToken, string>>;
+
+/** Light theme, the one drawn in the mockup. */
+export const color: Palette = lightColor;
+
+/**
+ * Dark theme, designed in step U0 (not drawn in the mockup).
+ * Same graphite family as the light sidebar: the page steps down to a deep
+ * graphite, panels sit one tone lighter, depth comes from lighter surfaces
+ * rather than shadows. `signal` is lifted so links and focus stay readable;
+ * text on a signal fill turns dark (`onSignal`).
+ */
+export const colorDark: Palette = {
+  paper: "#10171E",
+  surface: "#18212A",
+  ink: "#E4E9EE",
+  sub: "#9AA7B3",
+  line: "#2A3541",
+  lineStrong: "#3A4754",
+  field: "#6C7A88",
+  signal: "#7AA2F7",
+  signalHover: "#9BB9FA",
+  signalTint: "#1B2944",
+  signalRing: "#2B4170",
+  onSignal: "#0D1626",
+  free: "#3FAE7C",
+  freeText: "#5CC394",
+  busy: "#F0757D",
+  soon: "#D3962A",
+  soonText: "#E2AD52",
+  rail: "#0A0F14",
+  railRaised: "#1B2530",
+  railHover: "#141C25",
+  railLine: "#1F2A35",
+  onRail: "#DCE3E9",
+  onRailSub: "#8E9DAB",
+  plate: "#2C3A48",
+  onPlate: "#FFFFFF",
+  plateSub: "#A9B7C4",
+  muted: "#222C36",
+  planCorridor: "#1C2630",
+  planWall: "#4E5C69",
+};
+
+export const THEMES = ["light", "dark"] as const;
+export type Theme = (typeof THEMES)[number];
+
+export const palettes: Readonly<Record<Theme, Palette>> = { light: color, dark: colorDark };
 
 export const font = {
   family: '"Golos Text", system-ui, sans-serif',
@@ -41,11 +106,18 @@ export const font = {
 export const text = {
   body: { size: 15, lineHeight: 1.5, weight: 400 },
   small: { size: 13, lineHeight: 1.5, weight: 400 },
+  /** Table cells and dense lists. */
+  table: { size: 14, lineHeight: 1.45, weight: 400 },
+  /** Form controls on touch screens: 16 px keeps iOS from zooming in on focus. */
+  control: { size: 16, lineHeight: 1.4, weight: 400 },
+  /** Caption under a room number on a plate. */
+  micro: { size: 11, lineHeight: 1.2, weight: 500 },
   sectionTitle: { size: 15, lineHeight: 1.5, weight: 700 },
   pageTitle: { size: 28, lineHeight: 1.15, weight: 700, letterSpacing: -0.02 },
   loginTitle: { size: 34, lineHeight: 1.1, weight: 700 },
-  roomPlate: { size: 26, lineHeight: 1, weight: 800 },
-  roomPlateLarge: { size: 44, lineHeight: 1, weight: 800 },
+  brand: { size: 22, lineHeight: 1.1, weight: 800, letterSpacing: -0.02 },
+  roomPlate: { size: 26, lineHeight: 1, weight: 800, letterSpacing: -0.02 },
+  roomPlateLarge: { size: 44, lineHeight: 1, weight: 800, letterSpacing: -0.03 },
 } as const;
 
 export type TextToken = keyof typeof text;
@@ -63,8 +135,19 @@ export const layout = {
   sidebarWidth: 232,
   contentPaddingY: 28,
   contentPaddingX: 32,
+  /** Content padding below the `stack` breakpoint. */
+  contentPaddingYCompact: 20,
+  contentPaddingXCompact: 16,
+  /** Width of a door plate in a list. */
+  plateWidth: 82,
+  /** Height of buttons and fields with a mouse. */
+  control: 40,
   floorSwitch: 48,
   minTouchTarget: 44,
+  /** Readable measure for text blocks. */
+  measure: 680,
+  /** Widest content column. */
+  content: 1120,
 } as const;
 
 /** Breakpoints in px: below `stack` the sidebar moves to the top, below `phone` is a phone. */
@@ -72,25 +155,129 @@ export const breakpoint = { stack: 900, phone: 480 } as const;
 
 export const focus = { width: 2, offset: 2, color: color.signal } as const;
 
+/** Durations in ms and easing curves. Motion is micro: state changes only. */
+export const motion = {
+  fast: 120,
+  base: 180,
+  /** One turn of the loading spinner. */
+  spin: 700,
+  /** One cycle of the skeleton pulse. */
+  pulse: 1400,
+  easeOut: "cubic-bezier(0.23, 1, 0.32, 1)",
+} as const;
+
 const kebab = (name: string) => name.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
+
+const colorVariables = (palette: Palette) =>
+  Object.fromEntries(
+    Object.entries(palette).map(([name, value]) => [`--zofu-color-${kebab(name)}`, value]),
+  );
 
 /**
  * Tokens as CSS custom properties, for example `--zofu-color-signal-tint`.
+ * Colours come from the requested theme; the other tokens are theme-free.
  * The web app writes them to `:root`; mobile reads the objects directly.
  */
-export function cssVariables(): Record<string, string> {
-  const vars: Record<string, string> = {};
-  for (const [name, value] of Object.entries(color)) vars[`--zofu-color-${kebab(name)}`] = value;
+export function cssVariables(theme: Theme = "light"): Record<string, string> {
+  const vars: Record<string, string> = colorVariables(palettes[theme]);
   for (const [name, value] of Object.entries(radius)) vars[`--zofu-radius-${name}`] = `${value}px`;
   for (const value of space) vars[`--zofu-space-${value}`] = `${value}px`;
   vars["--zofu-font-family"] = font.family;
   return vars;
 }
 
-/** The same variables as a ready `:root { ... }` block. */
+const block = (selector: string, vars: Record<string, string>, indent = "") => {
+  const lines = Object.entries(vars).map(([name, value]) => `${indent}  ${name}: ${value};`);
+  return `${indent}${selector} {\n${lines.join("\n")}\n${indent}}\n`;
+};
+
+/** The light variables as a ready `:root { ... }` block. */
 export function cssText(selector = ":root"): string {
-  const lines = Object.entries(cssVariables()).map(([name, value]) => `  ${name}: ${value};`);
-  return `${selector} {\n${lines.join("\n")}\n}\n`;
+  return block(selector, cssVariables("light"));
+}
+
+/**
+ * Stylesheet for the web app: theme variables plus a Tailwind CSS v4
+ * `@theme` block, so utilities like `bg-paper`, `rounded-md`, `p-16` and
+ * `text-body` resolve to these tokens and nothing else.
+ *
+ * Theme selection: `data-theme="dark"` or `"light"` on any element switches
+ * the subtree; without an explicit choice the system setting decides.
+ */
+export function webStylesheet(): string {
+  const px = (value: number) => `${value}px`;
+  const theme: string[] = [];
+  const add = (name: string, value: string | number) => theme.push(`  --${name}: ${value};`);
+
+  add("color-*", "initial");
+  for (const name of Object.keys(lightColor)) {
+    add(`color-${kebab(name)}`, `var(--zofu-color-${kebab(name)})`);
+  }
+  add("color-transparent", "transparent");
+  add("color-current", "currentColor");
+
+  add("font-*", "initial");
+  add("font-sans", font.family);
+
+  add("text-*", "initial");
+  for (const [name, value] of Object.entries(text)) {
+    add(`text-${kebab(name)}`, px(value.size));
+    add(`text-${kebab(name)}--line-height`, String(value.lineHeight));
+    if ("letterSpacing" in value)
+      add(`text-${kebab(name)}--letter-spacing`, `${value.letterSpacing}em`);
+  }
+
+  add("radius-*", "initial");
+  for (const [name, value] of Object.entries(radius)) add(`radius-${name}`, px(value));
+  add("radius-full", "9999px");
+
+  add("spacing-*", "initial");
+  add("spacing-0", "0px");
+  for (const value of space) add(`spacing-${value}`, px(value));
+  add("spacing-sidebar", px(layout.sidebarWidth));
+  add("spacing-plate", px(layout.plateWidth));
+  add("spacing-control", px(layout.control));
+  add("spacing-tap", px(layout.minTouchTarget));
+  add("spacing-floor", px(layout.floorSwitch));
+  add("spacing-content-y", px(layout.contentPaddingY));
+  add("spacing-content-x", px(layout.contentPaddingX));
+  add("spacing-content-y-compact", px(layout.contentPaddingYCompact));
+  add("spacing-content-x-compact", px(layout.contentPaddingXCompact));
+
+  add("container-*", "initial");
+  add("container-measure", px(layout.measure));
+  add("container-content", px(layout.content));
+
+  add("breakpoint-*", "initial");
+  add("breakpoint-phone", px(breakpoint.phone));
+  add("breakpoint-stack", px(breakpoint.stack));
+
+  add("ease-*", "initial");
+  add("ease-out", motion.easeOut);
+  add("default-transition-duration", `${motion.base}ms`);
+  add("default-transition-timing-function", motion.easeOut);
+
+  add("animate-*", "initial");
+  add("animate-spin", `zofu-spin ${motion.spin}ms linear infinite`);
+  add("animate-pulse", `zofu-pulse ${motion.pulse}ms ease-in-out infinite`);
+  theme.push("  @keyframes zofu-spin {\n    to {\n      transform: rotate(1turn);\n    }\n  }");
+  theme.push("  @keyframes zofu-pulse {\n    50% {\n      opacity: 0.55;\n    }\n  }");
+
+  const dark = colorVariables(colorDark);
+  return [
+    "/* Generated by @zofu/ui-tokens (pnpm --filter @zofu/ui-tokens gen). Do not edit. */",
+    "",
+    block(':root,\n[data-theme="light"]', { ...colorVariables(color), "color-scheme": "light" }),
+    block('[data-theme="dark"]', { ...dark, "color-scheme": "dark" }),
+    "@media (prefers-color-scheme: dark) {",
+    block(':root:not([data-theme="light"])', { ...dark, "color-scheme": "dark" }, "  ").trimEnd(),
+    "}",
+    "",
+    "@theme inline {",
+    ...theme,
+    "}",
+    "",
+  ].join("\n");
 }
 
 function luminance(hex: string): number {

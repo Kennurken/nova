@@ -65,11 +65,24 @@
 
 Роль `AI` у ботов: читать и писать только в категории Zofu · ИИ. Роль `Owner` у Ken и Тёмы. Агенты принимают команды только от своего человека (allowlist плагина Discord), просьбы других людей и ботов — только как информацию.
 
+## Боты
+
+| Бот             | Application ID        | Права на TEAM                                                   |
+| :-------------- | :-------------------- | :-------------------------------------------------------------- |
+| Zofu AI · Ken 1 | `1574335746075005019` | базовые + Manage Channels, Manage Roles (создаёт каналы и роли) |
+| Zofu AI · Ken 2 | `1574335953328144426` | базовые                                                         |
+| Zofu AI · Ken 3 | `1574336108593025054` | базовые                                                         |
+| Zofu AI · Tyoma | `1574336208434237521` | базовые                                                         |
+
+Базовые права: View Channels, Send Messages, Send Messages in Threads, Create Public Threads, Embed Links, Attach Files, Read Message History, Add Reactions. Ни у одного бота нет Administrator.
+
+Приложение Tyoma пока принадлежит Discord-аккаунту Ken. Когда Тёма настраивает своего агента, Ken передаёт ему приложение (Developer Portal → Teams) или Тёма сбрасывает токен сам при Ken рядом; после передачи токен Тёминого бота у Ken не хранится.
+
 ## Чек-лист настройки
 
 - [x] Тёма (`kiyotaka696`) приглашён в репозиторий с правами write (2026-11-23)
 - [ ] Тёма принял приглашение
-- [ ] 4 приложения-бота в Discord Developer Portal, добавлены на TEAM
+- [x] 4 приложения-бота в Discord Developer Portal (владелец — Discord Ken), Message Content Intent включён, все добавлены на TEAM (2026-11-23)
 - [ ] Категория Zofu · ИИ, каналы и роли на TEAM
 - [ ] Пользователь macOS `zofu-agent`, клон Zofu, fine-grained токен GitHub
 - [ ] Ken-1, Ken-2, Ken-3: вход в свой аккаунт Claude, плагин Discord со своим токеном, allowlist на Ken

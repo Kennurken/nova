@@ -16,6 +16,7 @@
 | Документ | Что внутри |
 |:---|:---|
 | [AGENTS.md](AGENTS.md) | Правила для ИИ и людей. Читать первым. |
+| [docs/AI_TEAM.md](docs/AI_TEAM.md) | Четыре агента Claude, Discord TEAM, изоляция |
 | [docs/PRODUCT.md](docs/PRODUCT.md) | Роли, функции, сценарии |
 | [docs/ROADMAP.md](docs/ROADMAP.md) | Все треки (U, M, B, AS, ASM, D) и фазы |
 | [docs/STACK.md](docs/STACK.md) | Стек и почему он такой |

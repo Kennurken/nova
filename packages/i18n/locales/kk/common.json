@@ -1,0 +1,41 @@
+{
+  "app": {
+    "name": "Zofu"
+  },
+  "language": {
+    "label": "Тіл",
+    "kk": "Қазақша",
+    "ru": "Русский",
+    "en": "English"
+  },
+  "action": {
+    "signIn": "Кіру",
+    "signOut": "Шығу",
+    "save": "Сақтау",
+    "cancel": "Бас тарту",
+    "retry": "Қайталау",
+    "back": "Артқа",
+    "search": "Іздеу"
+  },
+  "state": {
+    "loading": "Жүктелуде…",
+    "empty": "Әзірге мұнда ештеңе жоқ",
+    "offline": "Интернет байланысы жоқ"
+  },
+  "error": {
+    "generic": "Бірдеңе дұрыс болмады. Қайталап көріңіз.",
+    "forbidden": "Бұл бөлімге кіруге рұқсатыңыз жоқ.",
+    "notFound": "Бет табылмады."
+  },
+  "role": {
+    "student": "Студент",
+    "group_leader": "Староста",
+    "teacher": "Оқытушы",
+    "curator": "Куратор",
+    "dean_office": "Деканат",
+    "rectorate": "Ректорат",
+    "university_admin": "ЖОО әкімшісі",
+    "platform_admin": "Платформа әкімшісі"
+  },
+  "greeting": "Сәлеметсіз бе, {name}!"
+}

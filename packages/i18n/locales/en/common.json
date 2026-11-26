@@ -1,0 +1,41 @@
+{
+  "app": {
+    "name": "Zofu"
+  },
+  "language": {
+    "label": "Language",
+    "kk": "Қазақша",
+    "ru": "Русский",
+    "en": "English"
+  },
+  "action": {
+    "signIn": "Sign in",
+    "signOut": "Sign out",
+    "save": "Save",
+    "cancel": "Cancel",
+    "retry": "Try again",
+    "back": "Back",
+    "search": "Search"
+  },
+  "state": {
+    "loading": "Loading…",
+    "empty": "Nothing here yet",
+    "offline": "No internet connection"
+  },
+  "error": {
+    "generic": "Something went wrong. Please try again.",
+    "forbidden": "You don't have access to this section.",
+    "notFound": "Page not found."
+  },
+  "role": {
+    "student": "Student",
+    "group_leader": "Group leader",
+    "teacher": "Teacher",
+    "curator": "Curator",
+    "dean_office": "Dean's office",
+    "rectorate": "Rectorate",
+    "university_admin": "University admin",
+    "platform_admin": "Platform admin"
+  },
+  "greeting": "Hello, {name}!"
+}

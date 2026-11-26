@@ -1,0 +1,70 @@
+"""Attempt limiting on Redis: fixed windows of failures per key.
+
+Keys never contain raw logins or IPs: they are SHA-256 digests. Failures are counted for
+unknown logins exactly like for real ones, so the limiter cannot reveal which accounts
+exist. If Redis is down, sign-in fails closed (503) instead of running unlimited.
+"""
+
+import hashlib
+from functools import lru_cache
+
+from redis.asyncio import Redis
+from redis.exceptions import RedisError
+
+from app.errors import ApiError
+from app.settings import get_settings
+
+
+@lru_cache
+def get_redis() -> "Redis":
+    return Redis.from_url(get_settings().redis_url, socket_timeout=2, socket_connect_timeout=2)
+
+
+def _key(kind: str, *parts: str) -> str:
+    digest = hashlib.sha256("\x1f".join(parts).encode()).hexdigest()[:32]
+    return f"zofu:rl:{kind}:{digest}"
+
+
+def account_key(scope: str, login: str) -> str:
+    return _key("acct", scope, login)
+
+
+def ip_key(ip: str) -> str:
+    return _key("ip", ip)
+
+
+def totp_key(kind: str, subject: str) -> str:
+    return _key("totp", kind, subject)
+
+
+_UNAVAILABLE = ApiError(503, "auth_unavailable", "Sign-in is temporarily unavailable")
+
+
+async def ensure_allowed(*limits: tuple[str, int]) -> None:
+    """Raise 429 if any key already reached its limit of failures."""
+    try:
+        values = await get_redis().mget([key for key, _ in limits])
+    except RedisError as exc:
+        raise _UNAVAILABLE from exc
+    for (_, limit), value in zip(limits, values, strict=True):
+        if value is not None and int(value) >= limit:
+            raise ApiError(429, "too_many_attempts", "Too many attempts, try again later")
+
+
+async def record_failure(*keys: str) -> None:
+    window = get_settings().login_window_seconds
+    try:
+        async with get_redis().pipeline(transaction=True) as pipe:
+            for key in keys:
+                pipe.incr(key)
+                pipe.expire(key, window, nx=True)
+            await pipe.execute()
+    except RedisError as exc:
+        raise _UNAVAILABLE from exc
+
+
+async def clear(*keys: str) -> None:
+    try:
+        await get_redis().delete(*keys)
+    except RedisError as exc:
+        raise _UNAVAILABLE from exc

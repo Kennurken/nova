@@ -9,8 +9,8 @@ from fastapi import FastAPI
 from pydantic import BaseModel
 from sqlalchemy import select
 
+from app.auth.deps import TenantSession, get_current_university_id
 from app.db.models import Building
-from app.db.session import TenantSession, get_current_university_id
 from app.main import UnsafeDatabaseRoleError, check_database_role, create_app
 from tests.conftest import Db, Tenants, _reset_app_singletons
 

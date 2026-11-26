@@ -30,3 +30,7 @@ class Building(UuidPkMixin, TenantMixin, TimestampMixin, Base):
     __table_args__ = (UniqueConstraint("university_id", "name"),)
 
     name: Mapped[str] = mapped_column(String(255))
+
+
+# Register the auth tables on the same metadata (B1).
+from app.auth import models as _auth_models  # noqa: E402, F401

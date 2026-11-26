@@ -27,6 +27,18 @@ async def _tables(url: str) -> set[str]:
         await engine.dispose()
 
 
+ALL_TABLES = {
+    "universities",
+    "buildings",
+    "users",
+    "user_sessions",
+    "auth_events",
+    "platform_admins",
+    "platform_sessions",
+    "platform_auth_events",
+}
+
+
 def _diff(connection: Connection) -> list[object]:
     ctx = MigrationContext.configure(connection, opts={"compare_server_default": True})
     return list(compare_metadata(ctx, Base.metadata))
@@ -46,13 +58,13 @@ def test_upgrade_downgrade_upgrade(migrations_database: Db) -> None:
     url = migrations_database.owner_url
 
     command.upgrade(cfg, "head")
-    assert asyncio.run(_tables(url)) == {"universities", "buildings"}
+    assert asyncio.run(_tables(url)) == ALL_TABLES
 
     command.downgrade(cfg, "base")
     assert asyncio.run(_tables(url)) == set()
 
     command.upgrade(cfg, "head")
-    assert asyncio.run(_tables(url)) == {"universities", "buildings"}
+    assert asyncio.run(_tables(url)) == ALL_TABLES
 
     # The models and the migrations describe the same schema.
     assert asyncio.run(_schema_diff(url)) == []

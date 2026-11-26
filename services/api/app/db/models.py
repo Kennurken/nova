@@ -1,0 +1,32 @@
+"""Tables of step B0: the tenant registry and one example tenant table."""
+
+from sqlalchemy import String, UniqueConstraint
+from sqlalchemy.orm import Mapped, mapped_column
+
+from app.db.base import Base, TenantMixin, TimestampMixin, UuidPkMixin
+
+
+class University(UuidPkMixin, TimestampMixin, Base):
+    """The tenant registry. Not a tenant table itself: it has no `university_id`.
+
+    RLS is enabled (not forced): the app role may only SELECT, and only the row of the
+    current university. Creating universities is a platform operation (step B1).
+    """
+
+    __tablename__ = "universities"
+
+    slug: Mapped[str] = mapped_column(String(63), unique=True)
+    name: Mapped[str] = mapped_column(String(255))
+
+
+class Building(UuidPkMixin, TenantMixin, TimestampMixin, Base):
+    """Smallest real tenant table: a campus building of one university.
+
+    Chosen to prove RLS because it holds no personal data or grades, has many rows per
+    university, and later steps need it anyway (rooms in the schedule B2, floor plans B6).
+    """
+
+    __tablename__ = "buildings"
+    __table_args__ = (UniqueConstraint("university_id", "name"),)
+
+    name: Mapped[str] = mapped_column(String(255))

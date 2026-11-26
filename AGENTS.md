@@ -7,6 +7,9 @@
 1. Прочитай [docs/ROADMAP.md](docs/ROADMAP.md) и найди свой шаг (например `U1`, `B2`, `AS1`). Работай **только** в рамках одного шага.
 2. Если у шага есть план в `docs/plans/<ID>.md`, он главнее этого файла там, где они расходятся.
 3. Не нашёл ответа в документах — спроси владельца, не додумывай.
+4. Ты один из трёх агентов команды (плюс резервный аккаунт): прочитай [docs/AI_TEAM.md](docs/AI_TEAM.md) — кто какой трек ведёт и что нельзя выносить за пределы Zofu, — и [docs/team/PROTOCOL.md](docs/team/PROTOCOL.md) — как брать задачи, сдавать работу и общаться в Discord без пинг-понга.
+5. Мелкие задачи на день — в [docs/backlog/](docs/backlog/README.md). У каждой уже есть исполнитель; бери из своей секции.
+6. Свой хендофф обновляй при каждом коммите ([docs/team/SWAP.md](docs/team/SWAP.md#хендофф)): слот может продолжить другой аккаунт, который ничего не помнит.
 
 ## Треки и владение файлами
 
@@ -19,6 +22,9 @@
 | `ASM` | Безопасность мобильного приложения | `docs/security/mobile/`, `apps/mobile/src/security/` |
 | `D` | Docker, CI, инфраструктура, выкладка | `infra/`, `.github/` |
 | `S` | Общие пакеты (типы, клиент API, дизайн-токены, переводы) | `packages/` |
+| `W` | Сайт и лендинг: витрина, регистрация (заявка вуза на пилот), демо-песочница | `apps/site/`; бэкенд заявок — `services/api/app/leads/` (трек `B`) |
+| `BR` | Бренд: логотип, анимации знака, иконки, бренд-гайд | `packages/brand/`, `docs/brand/`; иконка и заставка приложения — `apps/mobile/` (трек `M`) |
+| `T` | Командные инструменты: мост Discord, запуск слотов и смена аккаунтов, хендофф | `tools/` |
 
 Два агента никогда не правят одни и те же пути одновременно. Изменение в `packages/` идёт отдельным шагом раньше потребителей.
 
@@ -32,6 +38,8 @@
 | [docs/SECURITY_MODEL.md](docs/SECURITY_MODEL.md) | новая роль, право, точка входа, секрет, хранилище персональных данных |
 | [docs/DECISIONS.md](docs/DECISIONS.md) | владелец принял решение (`Ruling:`) |
 | [docs/CHANGELOG.md](docs/CHANGELOG.md) | любое заметное изменение |
+| [docs/backlog/](docs/backlog/README.md) | задача из бэклога взята (`[~]`), сделана (`[x]` + PR) или отменена — только в своей секции |
+| хендофф слота (ветка `team/handoff`) | каждый коммит, конец сессии, смена аккаунта ([docs/team/SWAP.md](docs/team/SWAP.md)) |
 
 ## Git
 
@@ -39,6 +47,7 @@
 - Коммиты: `type(scope): описание`, например `feat(grades): push notification on new grade`.
 - Перед пушем: `git fetch origin main && git rebase origin/main`, все проверки зелёные.
 - Никаких force push в общие ветки. В `main` напрямую не пушить.
+- В коммитах, PR, коде и документах нет строк `Co-Authored-By` с ИИ, «Generated with» и других следов авторства ИИ. Автор — git-идентичность человека, за которым закреплён слот.
 
 ## Нельзя
 
@@ -54,6 +63,6 @@
 - Интерфейс проверен в браузере на 360 и 1280 px (веб) или на эмуляторе (мобилка).
 - Живые документы обновлены.
 
-## Дизайн (обязательно для шагов `U` и `M`)
+## Дизайн (обязательно для шагов `U`, `M`, `W`, `BR`)
 
 Перед вёрсткой: `ui-ux-pro-max`, `frontend-design`, `taste-skill`, `design-first-ui-prompting`. Во время: `no-ai-design-slop`, `make-interfaces-feel-better`, `emil-design-eng`, `react-best-practices`; для анимаций `animate`, `motion-design`, `choreograph`, `apple-design`. Перед сдачей: `audit-ai-design-slop`, `web-design-guidelines`, `accessibility`, `break-ui`, `review-animations`, `animation-performance`, `core-web-vitals`. В отчёте указать, какие использованы.

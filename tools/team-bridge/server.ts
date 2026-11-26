@@ -47,8 +47,8 @@ try {
   // Token is a credential — lock to owner. No-op on Windows (would need ACLs).
   chmodSync(ENV_FILE, 0o600)
   for (const line of readFileSync(ENV_FILE, 'utf8').split('\n')) {
-    const m = line.match(/^(\w+)=(.*)$/)
-    if (m && process.env[m[1]] === undefined) process.env[m[1]] = m[2]
+    const [, key, value] = line.match(/^(\w+)=(.*)$/) ?? []
+    if (key && value !== undefined && process.env[key] === undefined) process.env[key] = value
   }
 } catch {}
 
@@ -859,7 +859,9 @@ client.on('interactionCreate', async (interaction: Interaction) => {
     await interaction.reply({ content: 'Not authorized.', ephemeral: true }).catch(() => {})
     return
   }
-  const [, behavior, request_id] = m
+  // Both groups are mandatory in the pattern above.
+  const behavior = m[1]!
+  const request_id = m[2]!
 
   if (behavior === 'more') {
     const details = pendingPermissions.get(request_id)

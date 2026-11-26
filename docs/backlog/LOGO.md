@@ -24,8 +24,8 @@
 - Анимации: SVG + CSS/WAAPI на вебе (Motion — только если уже подключён для другого экрана), Reanimated на мобилке. Lottie и Rive не берём; если без них не обойтись — 🧑‍⚖️ с замером веса. Анимировать только `transform`, `opacity`, `stroke-dashoffset`. `prefers-reduced-motion` обязателен в каждой анимации. Вес одной анимации (SVG + CSS, gzip) < 5 КБ.
 - Сейчас единственное «брендовое» движение — `zofu-spin` 700 мс и `zofu-pulse` 1400 мс в `packages/ui-tokens/css/tokens.css`, иконка `SpinnerIcon` в `apps/web/src/ui/icons.tsx`, кривая `--ease-out` и длительность 180 мс по умолчанию. Бренд-анимации берут длительности и кривые оттуда и дополняют токены, а не заводят свои.
 - Знак должен читаться в 16 px, в одном цвете и без анимации. Анимация — надстройка, а не часть смысла.
-- Обязательные скиллы для анимаций и интерфейса — [AGENTS.md](../../AGENTS.md#дизайн-обязательно-для-шагов-u-и-m): `animate`, `motion-design`, `choreograph`, `apple-design`, `review-animations`, `animation-performance`. В отчёте PR указать, какие использованы.
-- Лицензии шрифтов и сторонних материалов — [docs/legal/LICENSES.md](../legal/LICENSES.md) (шаг `L6`).
+- Обязательные скиллы для анимаций и интерфейса — [AGENTS.md](../../AGENTS.md#дизайн-обязательно-для-шагов-u-m-w-br): `animate`, `motion-design`, `choreograph`, `apple-design`, `review-animations`, `animation-performance`. В отчёте PR указать, какие использованы.
+- Лицензии шрифтов и сторонних материалов — `docs/legal/LICENSES.md` (шаг `L6`, файл появится вместе с треком L).
 - Папки `apps/web/` и `apps/mobile/` принадлежат своим трекам: правки там — просьбой владельцу папки в `#tasks`. `packages/brand/` и `docs/brand/` создаёт и ведёт Ken-2.
 
 ---

@@ -11,6 +11,7 @@ change data get their own fresh world, so nothing leaks between tests.
 import uuid
 from collections.abc import AsyncIterator, Callable
 from dataclasses import dataclass, field
+from datetime import time
 from typing import Any
 
 import httpx
@@ -23,7 +24,7 @@ from app.main import create_app
 from app.security import ratelimit
 from tests.auth_helpers import Account, bearer, client_for, make_platform_admin, sign_in
 from tests.conftest import Tenants, insert_building
-from tests.structure_helpers import Campus, seed_campus, set_tenant
+from tests.structure_helpers import Campus, insert, seed_campus, set_tenant
 
 Headers = dict[str, str]
 Json = Any
@@ -122,6 +123,8 @@ def second(world: World) -> Campus:
 Route = tuple[str, str, Json]
 
 ROUTES: dict[str, Callable[[Campus], Route]] = {
+    "terms": lambda c: ("GET", "/structure/terms", None),
+    "term": lambda c: ("GET", f"/structure/terms/{c.term}", None),
     "faculties": lambda c: ("GET", "/structure/faculties", None),
     "departments": lambda c: ("GET", "/structure/departments", None),
     "buildings": lambda c: ("GET", "/structure/buildings", None),
@@ -140,8 +143,8 @@ ROUTES: dict[str, Callable[[Campus], Route]] = {
     ),
     "delete_lesson": lambda c: ("DELETE", f"/structure/lessons/{c.lesson_a1_prog}", None),
 }
-BY_ID = ("group", "members", "subject", "lesson", "set_curator", "delete_lesson")
-LISTS = ("faculties", "departments", "buildings", "rooms", "groups", "subjects", "lessons")
+BY_ID = ("term", "group", "members", "subject", "lesson", "set_curator", "delete_lesson")
+LISTS = ("terms", "faculties", "departments", "buildings", "rooms", "groups", "subjects", "lessons")
 
 
 async def call(
@@ -241,7 +244,7 @@ async def test_lists_never_contain_rows_of_another_university(
             await get(client, headers_a, f"/structure/groups/{world.a.group_a1}/members")
         ).json()
     }
-    assert len(foreign) == 18  # 2 faculties, 2 departments, ... and 2 members
+    assert len(foreign) == 20  # 2 terms, 2 faculties, 2 departments, ... and 2 members
     for label in LISTS:
         _, path, _ = ROUTES[label](b)
         rows = (await get(client, headers_b, path)).json()
@@ -257,6 +260,7 @@ async def test_lists_never_contain_rows_of_another_university(
         f"/structure/lessons?group_id={a.group_a1}",
         f"/structure/lessons?teacher_id={a.teacher_x.id}",
         f"/structure/lessons?subject_id={a.subj_prog}",
+        f"/structure/lessons?term_id={a.term}",
     ):
         assert (await get(client, headers_b, path)).json() == [], path
 
@@ -435,6 +439,8 @@ async def test_lesson_and_group_shapes(client: httpx.AsyncClient, world: World) 
     lesson = (await get(client, h, f"/structure/lessons/{c.lesson_a1_prog}")).json()
     assert lesson == {
         "id": str(c.lesson_a1_prog),
+        "term": {"id": str(c.term), "code": "2026-FALL"},
+        "lesson_type": "lecture",
         "group": {"id": str(c.group_a1), "code": "CS-21"},
         "subject": {"id": str(c.subj_prog), "code": "PROG", "name": "Programming"},
         "teacher": {"id": str(c.teacher_x.id), "full_name": names[c.teacher_x.id]},
@@ -452,6 +458,7 @@ async def test_lesson_and_group_shapes(client: httpx.AsyncClient, world: World) 
     no_room = (await get(client, h, f"/structure/lessons/{c.lesson_a1_math}")).json()
     assert no_room["room"] is None
     assert no_room["weekday"] == 2
+    assert no_room["lesson_type"] == "practice"
     group = (await get(client, h, f"/structure/groups/{c.group_a1}")).json()
     assert group == {
         "id": str(c.group_a1),
@@ -488,7 +495,23 @@ async def test_lesson_filters_for_the_admin(client: httpx.AsyncClient, world: Wo
     assert await found(f"subject_id={c.subj_math}") == of("a1_math", "a2_math")
     assert await found(f"group_id={c.group_a1}&subject_id={c.subj_math}") == of("a1_math")
     assert await found(f"group_id={uuid.uuid4()}") == []
-    for bad in ("weekday=0", "weekday=8", "group_id=nope"):
+    assert await found("lesson_type=lecture") == of("a1_prog", "b1_econ")
+    assert await found("lesson_type=practice") == of("a1_math")
+    assert await found("lesson_type=lab") == of("a2_math")
+    assert await found(f"lesson_type=lab&group_id={c.group_a1}") == []
+    assert await found(f"term_id={c.term}") == of(*LESSON_ORDER)
+    assert await found(f"term_id={c.term}&lesson_type=lab&weekday=3") == of("a2_math")
+    assert await found(f"term_id={c.term_spring}") == []
+    assert await found(f"term_id={uuid.uuid4()}") == []
+    for bad in (
+        "weekday=0",
+        "weekday=8",
+        "group_id=nope",
+        "term_id=nope",
+        "lesson_type=seminar",
+        "lesson_type=",
+        "lesson_type=Lecture",
+    ):
         assert (await get(client, h, f"/structure/lessons?{bad}")).status_code == 422
 
 
@@ -503,6 +526,159 @@ async def test_department_filters(client: httpx.AsyncClient, world: World) -> No
     assert await codes(f"/structure/groups?department_id={c.dept_b}") == ["EC-21"]
     assert await codes(f"/structure/subjects?department_id={c.dept_a}") == ["MATH", "PROG"]
     assert await codes(f"/structure/subjects?department_id={c.dept_b}") == ["ECON1"]
+
+
+# --- terms and education weeks ---------------------------------------------------------
+
+
+def term_json(c: Campus, week: Json = None) -> Json:
+    return {
+        "id": str(c.term),
+        "code": "2026-FALL",
+        "name": "Fall 2026",
+        "starts_on": "2026-09-01",
+        "ends_on": "2027-01-17",
+        "weeks": 20,
+        "week": week,
+    }
+
+
+def spring_json(c: Campus, week: Json = None) -> Json:
+    return {
+        "id": str(c.term_spring),
+        "code": "2027-SPRING",
+        "name": "Spring 2027",
+        "starts_on": "2027-02-01",
+        "ends_on": "2027-05-30",
+        "weeks": 17,
+        "week": week,
+    }
+
+
+@pytest.mark.parametrize("who", EXPECTED)
+async def test_everyone_reads_the_terms(client: httpx.AsyncClient, world: World, who: str) -> None:
+    """Terms are reference data without personal data: every role sees all of them, also
+    the terms in which the person has no lessons."""
+    c = world.a
+    h = await world.h(client, getattr(c, who))
+    assert (await get(client, h, "/structure/terms")).json() == [term_json(c), spring_json(c)]
+    assert (await get(client, h, f"/structure/terms/{c.term}")).json() == term_json(c)
+    assert (await get(client, h, f"/structure/terms/{c.term_spring}")).json() == spring_json(c)
+    missing = await get(client, h, f"/structure/terms/{uuid.uuid4()}")
+    expect_found(missing, False, who)
+
+
+# The fall term starts on Tuesday 2026-09-01 and ends on Sunday 2027-01-17.
+FALL_WEEKS: list[tuple[str, Json]] = [
+    ("2026-08-31", None),  # the day before the start (the Monday of week 1)
+    ("2026-09-01", {"number": 1, "parity": "odd"}),  # the first day
+    ("2026-09-06", {"number": 1, "parity": "odd"}),  # Sunday of the short first week
+    ("2026-09-07", {"number": 2, "parity": "even"}),
+    ("2026-12-31", {"number": 18, "parity": "even"}),
+    ("2027-01-01", {"number": 18, "parity": "even"}),  # same week across the year boundary
+    ("2027-01-04", {"number": 19, "parity": "odd"}),
+    ("2027-01-17", {"number": 20, "parity": "even"}),  # the last day
+    ("2027-01-18", None),  # the day after the end
+]
+
+
+@pytest.mark.parametrize(("day", "week"), FALL_WEEKS, ids=[day for day, _ in FALL_WEEKS])
+async def test_term_answers_the_education_week_of_a_date(
+    client: httpx.AsyncClient, world: World, day: str, week: Json
+) -> None:
+    c = world.a
+    h = await world.h(client, c.student_a1)
+    one = await get(client, h, f"/structure/terms/{c.term}?date={day}")
+    assert one.json() == term_json(c, week)
+    listed = (await get(client, h, f"/structure/terms?date={day}")).json()
+    assert listed == [term_json(c, week), spring_json(c)]  # spring has not started
+
+
+async def test_each_term_counts_its_own_weeks(client: httpx.AsyncClient, world: World) -> None:
+    c = world.a
+    h = await world.h(client, c.teacher_x)
+    listed = (await get(client, h, "/structure/terms?date=2027-02-08")).json()
+    assert listed == [term_json(c), spring_json(c, {"number": 2, "parity": "even"})]
+
+
+@pytest.mark.parametrize("bad", ["date=tomorrow", "date=2026-13-01", "date=2026-02-30", "date="])
+async def test_term_date_must_be_a_date(client: httpx.AsyncClient, world: World, bad: str) -> None:
+    c = world.a
+    h = await world.h(client, c.admin)
+    for path in ("/structure/terms", f"/structure/terms/{c.term}"):
+        response = await get(client, h, f"{path}?{bad}")
+        assert response.status_code == 422, path
+        assert response.json()["code"] == "validation_error"
+
+
+async def test_terms_of_another_university_are_not_found(
+    client: httpx.AsyncClient, world: World
+) -> None:
+    """Same codes in both universities, different rows: B never reads A's term by id."""
+    b = second(world)
+    assert b.term != world.a.term
+    for who in ("admin", "rector", "dean_a", "curator_a", "teacher_x", "student_a1"):
+        h = await world.h(client, getattr(b, who))
+        for term_id in (world.a.term, world.a.term_spring):
+            response = await get(client, h, f"/structure/terms/{term_id}?date=2026-09-01")
+            expect_found(response, False, who)
+        listed = (await get(client, h, "/structure/terms")).json()
+        assert [t["id"] for t in listed] == [str(b.term), str(b.term_spring)]
+
+
+async def test_student_timetable_carries_term_and_type(
+    client: httpx.AsyncClient, world: World
+) -> None:
+    c = world.a
+    h = await world.h(client, c.student_a1)
+    lessons = (await get(client, h, f"/structure/lessons?term_id={c.term}")).json()
+    assert [(row["subject"]["code"], row["lesson_type"], row["term"]) for row in lessons] == [
+        ("PROG", "lecture", {"id": str(c.term), "code": "2026-FALL"}),
+        ("MATH", "practice", {"id": str(c.term), "code": "2026-FALL"}),
+    ]
+    # Filters narrow only inside the student's own scope.
+    assert (await get(client, h, "/structure/lessons?lesson_type=lab")).json() == []
+    other_group = f"/structure/lessons?lesson_type=lab&group_id={c.group_a2}"
+    assert (await get(client, h, other_group)).json() == []
+
+
+async def test_next_term_timetable_sits_next_to_the_current_one(
+    client: httpx.AsyncClient, fresh: World, app_engine: AsyncEngine
+) -> None:
+    c = fresh.a
+    async with app_engine.begin() as conn:
+        await set_tenant(conn, c.university_id)
+        spring_lesson = await insert(
+            conn,
+            "lessons",
+            term_id=c.term_spring,
+            group_id=c.group_a1,
+            subject_id=c.subj_prog,
+            teacher_id=c.teacher_y.id,
+            weekday=1,
+            starts_at=time(9),
+            ends_at=time(10, 30),
+            lesson_type="lab",
+        )
+    h = await fresh.h(client, c.student_a1)
+    everything = (await get(client, h, "/structure/lessons")).json()
+    # Ordered by term first, then the timetable order inside a term.
+    assert [row["id"] for row in everything] == [
+        str(c.lesson_a1_prog),
+        str(c.lesson_a1_math),
+        str(spring_lesson),
+    ]
+    fall = (await get(client, h, f"/structure/lessons?term_id={c.term}")).json()
+    assert [row["id"] for row in fall] == [str(c.lesson_a1_prog), str(c.lesson_a1_math)]
+    spring = (await get(client, h, f"/structure/lessons?term_id={c.term_spring}")).json()
+    assert [(row["id"], row["term"]["code"], row["lesson_type"]) for row in spring] == [
+        (str(spring_lesson), "2027-SPRING", "lab")
+    ]
+    # A student of another group does not learn about it through the term filter.
+    outsider = await fresh.h(client, c.student_a2)
+    path = f"/structure/lessons?term_id={c.term_spring}"
+    assert (await get(client, outsider, path)).json() == []
+    assert (await get(client, outsider, f"/structure/lessons/{spring_lesson}")).status_code == 404
 
 
 # --- directory: every role of the university reads it ---------------------------------
@@ -771,6 +947,8 @@ async def test_admin_deletes_a_lesson_and_it_is_audited(
     assert deleted[0]["actor_kind"] == "user"
     assert deleted[0]["details"] == {
         "lesson_id": str(c.lesson_a1_prog),
+        "term_id": str(c.term),
+        "lesson_type": "lecture",
         "group_id": str(c.group_a1),
         "lesson_subject_id": str(c.subj_prog),
         "teacher_id": str(c.teacher_x.id),

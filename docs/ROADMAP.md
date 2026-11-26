@@ -70,7 +70,7 @@
 
 ## B — бэкенд
 
-- [ ] **B0** `MVP` Каркас FastAPI, схема БД с `university_id` во всех таблицах и Postgres RLS, миграции (Alembic), health-check
+- [x] **B0** `MVP` Каркас FastAPI, схема БД с `university_id` во всех таблицах и Postgres RLS, миграции (Alembic), health-check. Сделано 2026-11-12: `services/api/`, таблицы `universities` и пример `buildings`, роли `zofu_owner`/`zofu_app`, тест на RLS у каждой таблицы с `university_id`
 - [ ] **B1** `MVP` Пользователи, роли (включая админа вуза и админа платформы), вход (JWT + refresh), сессии устройств. Способ входа ждёт ответа на Q5
 - [ ] **B2** `MVP` Структура вуза: факультеты, кафедры, группы, предметы, расписание; импорт из Excel/CSV
 - [ ] **B3** `MVP` Оценки и модули + журнал аудита

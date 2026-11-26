@@ -13,6 +13,9 @@ target/
 .DS_Store
 *.pem
 *.key
+.turbo/
+coverage/
+.lighthouseci/
 
 # хендофф слота агента, публикуется в ветку team/handoff скриптом tools/agents/handoff.sh
 .handoff.md

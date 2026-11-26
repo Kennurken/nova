@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <title>Zofu</title>
+    <link
+      rel="preload"
+      href="/fonts/golos-text-cyrillic-wght-normal.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link
+      rel="preload"
+      href="/fonts/golos-text-latin-wght-normal.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <script>
+      // Runs before first paint: applies the saved theme and language so the
+      // page never flashes the wrong colours. Keys match src/lib/prefs.ts.
+      (function () {
+        var root = document.documentElement;
+        try {
+          var theme = localStorage.getItem("zofu.theme");
+          if (theme === "light" || theme === "dark") root.dataset.theme = theme;
+          var locale = localStorage.getItem("zofu.locale");
+          if (locale === "kk" || locale === "ru" || locale === "en") root.lang = locale;
+        } catch (e) {}
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

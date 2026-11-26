@@ -13,3 +13,6 @@ target/
 .DS_Store
 *.pem
 *.key
+.turbo/
+coverage/
+.lighthouseci/

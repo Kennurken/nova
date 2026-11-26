@@ -1,0 +1,51 @@
+import type { ReactNode } from "react";
+import { cx } from "../lib/cx";
+import { useT } from "../lib/i18n";
+
+export interface RoomPlateProps {
+  /** Room number as written on the door, for example "312" or "А-104". */
+  number: string;
+  /** Small line under the number: floor, building. */
+  caption?: ReactNode;
+  size?: "md" | "lg";
+  /** The class happening now: the plate turns signal blue. */
+  current?: boolean;
+  className?: string;
+}
+
+/** Room number as a door plate: graphite, heavy tabular numerals. */
+export function RoomPlate({
+  number,
+  caption,
+  size = "md",
+  current = false,
+  className,
+}: RoomPlateProps) {
+  const t = useT();
+  return (
+    <span
+      className={cx(
+        "inline-flex flex-col items-center justify-center rounded-sm text-center",
+        size === "md" ? "min-w-plate px-8 py-6" : "min-w-plate px-16 py-12",
+        current ? "bg-signal text-on-signal" : "bg-plate text-on-plate",
+        className,
+      )}
+    >
+      <span className="sr-only">{t("room.plate", { number })}</span>
+      <span
+        aria-hidden="true"
+        className={cx(
+          "font-extrabold tabular-nums break-all",
+          size === "md" ? "text-room-plate" : "text-room-plate-large",
+        )}
+      >
+        {number}
+      </span>
+      {caption ? (
+        <span className={cx("mt-4 text-micro", current ? "text-on-signal" : "text-plate-sub")}>
+          {caption}
+        </span>
+      ) : null}
+    </span>
+  );
+}

@@ -1,0 +1,96 @@
+"""Create the database and its two roles. Run once per environment as a superuser.
+
+    uv run python -m app.db.bootstrap
+
+Reads `DB_ADMIN_URL` (superuser), `DB_NAME`, `DB_OWNER_ROLE`, `DB_OWNER_PASSWORD`,
+`DB_APP_ROLE`, `DB_APP_PASSWORD`. Idempotent: existing roles get their attributes and
+passwords reset, an existing database is kept.
+
+- owner role: owns the schema and every table, runs migrations. Not a superuser.
+- app role: what the API connects as. Not a superuser, no BYPASSRLS, owns nothing,
+  gets per-table privileges from migrations only.
+"""
+
+import asyncio
+import os
+from dataclasses import dataclass
+
+import asyncpg  # type: ignore[import-untyped]
+
+
+def _ident(name: str) -> str:
+    return '"' + name.replace('"', '""') + '"'
+
+
+def _literal(value: str) -> str:
+    return "'" + value.replace("'", "''") + "'"
+
+
+_ROLE_ATTRS = "LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS"
+
+
+@dataclass(frozen=True)
+class BootstrapConfig:
+    admin_dsn: str  # superuser, plain postgresql:// DSN
+    db_name: str
+    owner_role: str
+    owner_password: str
+    app_role: str
+    app_password: str
+
+    @classmethod
+    def from_env(cls) -> "BootstrapConfig":
+        return cls(
+            admin_dsn=os.environ["DB_ADMIN_URL"],
+            db_name=os.environ.get("DB_NAME", "zofu"),
+            owner_role=os.environ.get("DB_OWNER_ROLE", "zofu_owner"),
+            owner_password=os.environ["DB_OWNER_PASSWORD"],
+            app_role=os.environ.get("DB_APP_ROLE", "zofu_app"),
+            app_password=os.environ["DB_APP_PASSWORD"],
+        )
+
+
+async def _ensure_role(conn: asyncpg.Connection, role: str, password: str, extra: str) -> None:
+    exists = await conn.fetchval("SELECT 1 FROM pg_roles WHERE rolname = $1", role)
+    verb = "ALTER" if exists else "CREATE"
+    await conn.execute(
+        f"{verb} ROLE {_ident(role)} {_ROLE_ATTRS} {extra} PASSWORD {_literal(password)}"
+    )
+
+
+async def bootstrap(cfg: BootstrapConfig, *, recreate: bool = False) -> None:
+    db, owner, app = _ident(cfg.db_name), _ident(cfg.owner_role), _ident(cfg.app_role)
+    admin = await asyncpg.connect(cfg.admin_dsn)
+    try:
+        await _ensure_role(admin, cfg.owner_role, cfg.owner_password, "INHERIT")
+        # NOINHERIT: even if someone grants it a role later, it does not gain privileges.
+        await _ensure_role(admin, cfg.app_role, cfg.app_password, "NOINHERIT")
+        if recreate:
+            await admin.execute(f"DROP DATABASE IF EXISTS {db} WITH (FORCE)")
+        if not await admin.fetchval("SELECT 1 FROM pg_database WHERE datname = $1", cfg.db_name):
+            await admin.execute(f"CREATE DATABASE {db} OWNER {owner} ENCODING 'UTF8'")
+        await admin.execute(f"REVOKE ALL ON DATABASE {db} FROM PUBLIC")
+        await admin.execute(f"GRANT CONNECT ON DATABASE {db} TO {app}")
+    finally:
+        await admin.close()
+
+    inside = await asyncpg.connect(cfg.admin_dsn, database=cfg.db_name)
+    try:
+        await inside.execute(f"ALTER SCHEMA public OWNER TO {owner}")
+        await inside.execute("REVOKE ALL ON SCHEMA public FROM PUBLIC")
+        await inside.execute(f"GRANT USAGE ON SCHEMA public TO {app}")
+        # Functions are executable by PUBLIC by default; keep only explicit grants.
+        await inside.execute(
+            f"ALTER DEFAULT PRIVILEGES FOR ROLE {owner} REVOKE EXECUTE ON FUNCTIONS FROM PUBLIC"
+        )
+    finally:
+        await inside.close()
+
+
+def main() -> None:
+    asyncio.run(bootstrap(BootstrapConfig.from_env()))
+    print("database and roles are ready")
+
+
+if __name__ == "__main__":
+    main()

@@ -1,4 +1,21 @@
-# Discord
+# Zofu team bridge
+
+Fork of the official Discord channel plugin for Claude Code (Apache-2.0, see `LICENSE`). Changed for Zofu: `server.ts` sends every inbound message through `src/gate.ts` with the slot's `team.json`, so teammate bots hear each other, ping-pong is cut by a loop breaker, outsiders get a canned reply from the bridge, and the model sees each sender's role. The upstream instructions below still apply to `access.json`.
+
+## Team setup
+
+The bridge reads its state from `ZOFU_TEAM_STATE_DIR` (`tools/agents/run-slot.sh` sets it to `~/.zofu/slots/<slot>/`): `.env` with `DISCORD_BOT_TOKEN` (mode 600), `access.json`, `team.json`. Start from `examples/team.ken-2.json` and `examples/access.ken-2.json`.
+
+| Role | Who | What reaches the model |
+| :--- | :--- | :--- |
+| `dev` | ID in `devs`, or a role in `devRoles` (TEAM: Developer, Zofu Team) | upstream rules: opted-in channels, `requireMention`, DM allowlist; may answer permission prompts from the DM allowlist |
+| `agent` | bot ID in `teammateBots`, or a bot with a role in `agentRoles` (TEAM: Agent, Zofu AI) | only when it @mentions this bot or replies to it, in an opted-in channel; then the loop breaker (`loop` in `team.json`) |
+| `guest` | person with a role in `guestRoles` (TEAM: Guest) | same rules as `dev`, but never answers permission prompts |
+| `outsider` | anyone else | `outsider.mode`: `reply` (canned line from the bridge, the model sees nothing), `silent` or `deliver` |
+
+Any other bot is dropped. Discord roles come with every guild message, so no privileged intent is needed; DMs carry no roles, there only the ID lists count. A tripped loop breaker reacts 🛑 and tells the model once with `event="loop_breaker"`.
+
+# Upstream: Discord
 
 Connect a Discord bot to your Claude Code with an MCP server.
 

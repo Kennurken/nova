@@ -5,8 +5,8 @@
  *
  * Order of checks:
  *  1. This bot's own message: counts toward the bot streak, dropped.
- *  2. A bot outside teammateBots: dropped.
- *  3. Role (dev, agent, outsider). Agent messages extend the streak of the
+ *  2. A bot that is neither in teammateBots nor holds an agentRoles role: dropped.
+ *  3. Role (dev, agent, guest, outsider; see roles.ts). Agent messages extend the streak of the
  *     channel or thread, human messages end it. dmPolicy "disabled" drops
  *     everything from here on.
  *  4. agent: only when it mentions this bot (<@id>) or replies to it, in a
@@ -16,8 +16,9 @@
  *     answers with a canned line (once per cooldown per person) and keeps the
  *     message from the model; "silent" drops it; "deliver" applies the
  *     upstream rules below and delivers with role=outsider.
- *  6. dev: the upstream rules. DMs by allowlist or pairing; channels opted in
- *     via groups, with the channel's allowFrom and requireMention.
+ *  6. dev and guest: the upstream rules. DMs by allowlist or pairing; channels
+ *     opted in via groups, with the channel's allowFrom and requireMention.
+ *     Only a dev on the DM allowlist can answer a permission prompt.
  */
 
 import { randomBytes } from "crypto";
@@ -33,6 +34,8 @@ export type MessageFacts = {
   messageId: string;
   authorId: string;
   authorIsBot: boolean;
+  /** The author's Discord role IDs in the guild (message.member.roles); empty in DMs. */
+  authorRoleIds?: readonly string[];
   /** Written by this bot. */
   isSelf: boolean;
   isDM: boolean;
@@ -48,6 +51,9 @@ export type MessageFacts = {
   /** A reply to one of this bot's messages. */
   repliesToMe: boolean;
 };
+
+/** A human sender: who goes through the upstream rules for people. */
+export type PersonRole = "dev" | "guest" | "outsider";
 
 export type DropReason =
   | "self"
@@ -73,7 +79,7 @@ export type Decision =
   /** A dev on the DM allowlist answered a permission prompt ("yes abcde"). */
   | { action: "permission"; role: "dev"; requestId: string; behavior: "allow" | "deny" }
   /** Upstream DM pairing. access.pending was updated in place; the caller saves access.json. */
-  | { action: "pair"; role: "dev" | "outsider"; code: string; isResend: boolean }
+  | { action: "pair"; role: PersonRole; code: string; isResend: boolean }
   | { action: "outsider_reply"; role: "outsider"; text: string }
   /** The loop breaker stopped an agent message, first time this episode: react 🛑 and tell the model once. */
   | { action: "loop_trip"; role: "agent"; reason: LoopReason; count: number };
@@ -144,7 +150,7 @@ export function createGate(options: GateOptions): Gate {
       loop.noteBotMessage(key);
       return drop("self");
     }
-    const role = senderRole({ id: f.authorId, bot: f.authorIsBot }, team);
+    const role = senderRole({ id: f.authorId, bot: f.authorIsBot, roleIds: f.authorRoleIds }, team);
     if (role === null) return drop("foreign_bot");
     if (role === "agent") loop.noteBotMessage(key);
     else loop.noteHumanMessage(key);
@@ -157,7 +163,8 @@ export function createGate(options: GateOptions): Gate {
       case "outsider":
         return outsiderDecision(f, access);
       case "dev":
-        return upstreamDecision(f, access, "dev");
+      case "guest":
+        return upstreamDecision(f, access, role);
     }
   }
 
@@ -184,7 +191,7 @@ export function createGate(options: GateOptions): Gate {
   }
 
   /** The upstream plugin's rules for people. */
-  function upstreamDecision(f: MessageFacts, access: Access, role: "dev" | "outsider"): Decision {
+  function upstreamDecision(f: MessageFacts, access: Access, role: PersonRole): Decision {
     if (f.isDM) {
       if (access.allowFrom.includes(f.authorId)) return accepted(f, access, role);
       if (access.dmPolicy === "allowlist") return drop("dm_not_allowed", role);
@@ -211,7 +218,7 @@ export function createGate(options: GateOptions): Gate {
    * people who get permission prompts) can answer one; anyone else's
    * "yes abcde" is plain chat.
    */
-  function accepted(f: MessageFacts, access: Access, role: "dev" | "outsider"): Decision {
+  function accepted(f: MessageFacts, access: Access, role: PersonRole): Decision {
     if (role === "dev" && access.allowFrom.includes(f.authorId)) {
       const m = PERMISSION_REPLY_RE.exec(f.content);
       if (m) {
@@ -226,7 +233,7 @@ export function createGate(options: GateOptions): Gate {
     return { action: "deliver", role };
   }
 
-  function pairing(f: MessageFacts, access: Access, role: "dev" | "outsider"): Decision {
+  function pairing(f: MessageFacts, access: Access, role: PersonRole): Decision {
     // Existing code for this sender: reply twice max (initial + one reminder), then go silent.
     for (const [code, p] of Object.entries(access.pending)) {
       if (p.senderId === f.authorId) {

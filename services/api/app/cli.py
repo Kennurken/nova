@@ -1,0 +1,59 @@
+"""Operator commands.
+
+    uv run python -m app.cli create-platform-admin <login>
+
+Prints a temporary password once; the admin must change it and enrol TOTP at first
+sign-in. Uses DATABASE_URL (the app role).
+"""
+
+import argparse
+import asyncio
+import re
+import sys
+
+from sqlalchemy.exc import IntegrityError
+
+from app.auth.models import PlatformAdmin
+from app.auth.realm import PLATFORM, audit, transaction
+from app.auth.service import normalize_login
+from app.db.session import get_engine
+from app.security import passwords
+
+LOGIN = re.compile(r"^[a-z0-9][a-z0-9._-]{2,63}$")
+
+
+async def create_platform_admin(login: str) -> str:
+    login = normalize_login(login)
+    if not LOGIN.match(login):
+        raise SystemExit("login may use a-z, 0-9, dot, dash, underscore (3-64 chars)")
+    temporary = passwords.generate_temporary_password()
+    try:
+        async with transaction(None) as db:
+            admin = PlatformAdmin(
+                login=login,
+                password_hash=passwords.hash_password(temporary),
+                must_change_password=True,
+            )
+            db.add(admin)
+            await db.flush()
+            audit(db, PLATFORM, "account_created", subject_id=admin.id, actor_kind="cli")
+    except IntegrityError as exc:
+        raise SystemExit("this login already exists") from exc
+    finally:
+        await get_engine().dispose()
+    return temporary
+
+
+def main(argv: list[str] | None = None) -> None:
+    parser = argparse.ArgumentParser(prog="python -m app.cli")
+    commands = parser.add_subparsers(dest="command", required=True)
+    create = commands.add_parser("create-platform-admin")
+    create.add_argument("login")
+    args = parser.parse_args(argv)
+    if args.command == "create-platform-admin":
+        temporary = asyncio.run(create_platform_admin(args.login))
+        sys.stdout.write(f"temporary password (shown once): {temporary}\n")
+
+
+if __name__ == "__main__":
+    main()

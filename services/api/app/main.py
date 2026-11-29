@@ -1,0 +1,61 @@
+import logging
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI
+
+from app.api.admin import router as admin_router
+from app.api.auth import router as auth_router
+from app.api.health import router as health_router
+from app.api.platform import router as platform_router
+from app.db.guard import role_problems
+from app.db.session import get_engine
+from app.errors import install_error_handlers
+from app.security import passwords
+from app.security.tokens import signing_key
+
+logger = logging.getLogger("zofu.api")
+
+
+class UnsafeDatabaseRoleError(RuntimeError):
+    pass
+
+
+async def check_database_role() -> None:
+    """Stop startup if DATABASE_URL points at a role that bypasses RLS.
+
+    An unreachable database does not block startup: liveness keeps answering and
+    readiness reports the outage.
+    """
+    try:
+        async with get_engine().connect() as conn:
+            problems = await role_problems(conn)
+    except Exception as exc:
+        logger.warning("startup: database check skipped: %s", type(exc).__name__)
+        return
+    if problems:
+        raise UnsafeDatabaseRoleError(
+            "DATABASE_URL role " + ", ".join(problems) + "; use the application role"
+        )
+
+
+@asynccontextmanager
+async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+    signing_key()  # refuse to start without a strong JWT_SIGNING_KEY
+    passwords.warm_up()
+    await check_database_role()
+    yield
+    await get_engine().dispose()
+
+
+def create_app() -> FastAPI:
+    app = FastAPI(title="Zofu API", version="0.1.0", lifespan=lifespan)
+    install_error_handlers(app)
+    app.include_router(health_router)
+    app.include_router(auth_router)
+    app.include_router(admin_router)
+    app.include_router(platform_router)
+    return app
+
+
+app = create_app()

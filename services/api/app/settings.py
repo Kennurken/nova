@@ -1,0 +1,58 @@
+"""Application settings, read from environment variables (and `.env` for local runs)."""
+
+from functools import lru_cache
+
+from pydantic import Field, SecretStr, field_validator
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+def to_async_url(url: str) -> str:
+    """Accept a plain `postgresql://` URL and switch it to the asyncpg driver."""
+    for prefix in ("postgresql://", "postgres://"):
+        if url.startswith(prefix):
+            return "postgresql+asyncpg://" + url[len(prefix) :]
+    return url
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(env_file=".env", extra="ignore")
+
+    environment: str = "development"
+
+    # The application role: not a superuser, does not own tables, no BYPASSRLS.
+    database_url: str = Field(min_length=1)
+    # The owner role that runs migrations. Falls back to DATABASE_URL only for tooling
+    # convenience; the app itself never uses it.
+    migration_database_url: str | None = None
+    # Name of the application role that migrations grant table privileges to.
+    db_app_role: str = "zofu_app"
+
+    redis_url: str = "redis://localhost:6379/0"
+
+    # Auth (B1/AS1). The signing key is required to serve requests; migrations and tools
+    # do not need it. At least 32 random bytes, e.g. `openssl rand -base64 48`.
+    jwt_signing_key: SecretStr | None = None
+    jwt_issuer: str = "zofu-api"
+    access_token_ttl_seconds: int = Field(default=600, ge=60, le=3600)
+    challenge_ttl_seconds: int = Field(default=300, ge=60, le=900)
+    refresh_idle_ttl_days: int = Field(default=30, ge=1, le=90)
+    refresh_absolute_ttl_days: int = Field(default=90, ge=1, le=365)
+    # Attempt limiting: failures per window, per account and per client IP.
+    login_window_seconds: int = 900
+    login_max_failures_per_account: int = 10
+    login_max_failures_per_ip: int = 50
+    totp_max_failures: int = 5
+
+    @field_validator("database_url", "migration_database_url")
+    @classmethod
+    def _async_driver(cls, value: str | None) -> str | None:
+        return to_async_url(value) if value else value
+
+    @property
+    def migrations_url(self) -> str:
+        return self.migration_database_url or self.database_url
+
+
+@lru_cache
+def get_settings() -> Settings:
+    return Settings()

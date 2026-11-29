@@ -4,10 +4,10 @@
 | :--- | :--- |
 | Обновлён | 2026-11-29 (время Астаны) |
 | Аккаунт | основной (Windows-машина Ken, `--account default`) |
-| Статус | PR #41 на ревью у Ken-2, жду CI |
-| Задача | оценки в seed-demo (продолжение DEMO-B1/B2) |
-| Ветка | `feat/DEMO-B2-seed-grades`, коммит d93eac2 |
-| PR | #41 |
+| Статус | PR #41 и #42 на CI/ревью у Ken-2 |
+| Задача | оценки в seed-demo (#41), DEMO-B4 поиск студентов (#42) |
+| Ветка | `feat/DEMO-B2-seed-grades` (9a895f2), `feat/DEMO-B4-student-search` |
+| PR | #41, #42 |
 
 ## Сделано
 - Сессия 4: в #standup отписался, открытых PR и ревью не было.
@@ -16,10 +16,12 @@
   - **Фикс моего косяка из #37**: `seed-demo` не был подключён к argparse в `app/cli.py`. Подключил, `tests/test_cli.py`.
   - Тесты: `test_demo_grades.py`, `test_cli.py` (локально зелёные), DB-тест в `test_seed_demo.py` (только CI).
   - CHANGELOG дописан.
+  - CI #41 упал раз: код семестра в базе в верхнем регистре (`2026-FALL`, движок импорта нормализует) — ищу через `engine.normalize_code`.
+- **PR #42 DEMO-B4**: `app/api/students.py` — `GET /students?q=&group_id=`, `GET /students/{id}` (карточка: группа, куратор). Право `students:search` (куратор, деканат, ректорат, админ), строки по `sees_roster_logins`. `/students` в `TENANT_PREFIXES` теста прав. Доки: SECURITY_MODEL, PRODUCT, CHANGELOG. Риск: казахский регистр в ILIKE зависит от локали Postgres в CI.
 
 ## Следующий шаг
-1. `gh pr checks 41` — если DB-тест красный, чинить. Ревью Ken-2 в #pr.
-2. Дальше DEMO-B4 (`GET /students?q=` для куратора) — новая ветка от main.
+1. `gh pr checks 41` и `gh pr checks 42` — красное чинить. Ревью Ken-2 в #pr. После слияния одного — у второго конфликт в CHANGELOG.
+2. Дальше DEMO-B5 (`POST /leads`, лимит по IP) — новая ветка от main.
 
 ## Незакоммиченное
 Ничего.
@@ -39,6 +41,6 @@
 - CHANGELOG фрагментами (`docs/changelog.d/`) — ответа Ken нет.
 
 ## Очередь
-1. CI и ревью #41.
-2. DEMO-B4, DEMO-B5.
+1. CI и ревью #41, #42.
+2. DEMO-B5.
 3. OPT-111, AUD-012…018 — после среды.

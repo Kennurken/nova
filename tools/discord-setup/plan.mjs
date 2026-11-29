@@ -18,19 +18,24 @@ export function plan(layout, existing, opts = {}) {
     const have = inCategory.find((c) => c.name === want.name && c.type === TEXT_CHANNEL);
     if (!have) {
       actions.push({
-        kind: 'create',
+        kind: "create",
         name: want.name,
         body: {
           name: want.name,
           type: TEXT_CHANNEL,
           parent_id: layout.categoryId,
-          topic: want.topic ?? '',
+          topic: want.topic ?? "",
           permission_overwrites: category.permission_overwrites ?? [],
         },
         pin: want.pin ?? null,
       });
-    } else if ((want.topic ?? '') !== (have.topic ?? '')) {
-      actions.push({ kind: 'topic', name: want.name, id: have.id, body: { topic: want.topic ?? '' } });
+    } else if ((want.topic ?? "") !== (have.topic ?? "")) {
+      actions.push({
+        kind: "topic",
+        name: want.name,
+        id: have.id,
+        body: { topic: want.topic ?? "" },
+      });
     }
   }
 
@@ -38,10 +43,13 @@ export function plan(layout, existing, opts = {}) {
   for (const old of layout.legacy ?? []) {
     const have = existing.find((c) => c.id === old.id);
     if (!have) continue;
-    if (have.name !== old.name) throw new Error(`канал ${old.id} называется «${have.name}», а не «${old.name}» — не трогаю`);
-    actions.push(confirmed.has(old.name)
-      ? { kind: 'delete', name: old.name, id: old.id }
-      : { kind: 'keep-legacy', name: old.name, id: old.id });
+    if (have.name !== old.name)
+      throw new Error(`канал ${old.id} называется «${have.name}», а не «${old.name}» — не трогаю`);
+    actions.push(
+      confirmed.has(old.name)
+        ? { kind: "delete", name: old.name, id: old.id }
+        : { kind: "keep-legacy", name: old.name, id: old.id },
+    );
   }
   return actions;
 }

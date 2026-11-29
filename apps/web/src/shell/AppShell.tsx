@@ -1,10 +1,12 @@
 import { LOCALES, type Locale } from "@zofu/i18n";
-import { Link, Outlet } from "@tanstack/react-router";
+import { Link, Outlet, useNavigate } from "@tanstack/react-router";
 import { useId, type ReactNode } from "react";
+import { signOut } from "../lib/authStore";
 import { cx } from "../lib/cx";
 import { useLocale } from "../lib/i18n";
 import { THEME_PREFERENCES, type ThemePreference } from "../lib/prefs";
 import { useTheme } from "../lib/theme";
+import { useAuth } from "../lib/useAuth";
 import { ChevronDownIcon } from "../ui/icons";
 
 /** Short labels for the language switch, each written in its own language. */
@@ -89,6 +91,37 @@ function ThemeSelect({ compact = false }: { compact?: boolean }) {
   );
 }
 
+function UserMenu() {
+  const { t } = useLocale();
+  const { me } = useAuth();
+  const navigate = useNavigate();
+  if (!me) return null;
+
+  async function handleSignOut() {
+    await signOut();
+    await navigate({ to: "/sign-in" });
+  }
+
+  return (
+    <div className="grid gap-8 border-t border-rail-line pt-12">
+      <p className="truncate text-small text-on-rail-sub">
+        {t("signIn.signedInAs", { login: me.login })} · {t(`role.${me.role}` as const)}
+      </p>
+      <button
+        type="button"
+        onClick={() => void handleSignOut()}
+        className={cx(
+          "min-h-control touch:min-h-tap justify-self-start rounded-sm px-8 text-small font-medium text-on-rail-sub",
+          "hover:bg-rail-hover hover:text-on-rail",
+          railFocus,
+        )}
+      >
+        {t("action.signOut")}
+      </button>
+    </div>
+  );
+}
+
 /**
  * App shell of direction A: dark 232 px sidebar; below 900 px it becomes a
  * top bar (brand and settings, then the scrollable nav row).
@@ -145,6 +178,9 @@ export function AppShell() {
           <div className="hidden gap-12 border-t border-rail-line pt-12 stack:mt-auto stack:grid">
             <LanguageSwitch />
             <ThemeSelect />
+          </div>
+          <div className="hidden stack:block">
+            <UserMenu />
           </div>
         </div>
       </header>

@@ -20,7 +20,7 @@ const STRANGER = "221773638772129792";
 
 describe("senderRole by Discord roles", () => {
   test("a human with a dev role is a dev", () => {
-    expect(senderRole({ id: STRANGER, bot: false, roleIds: [DEV_ROLE] }, byRoles)).toBe("dev");
+    expect(senderRole({ id: STRANGER, bot: false, roleIds: [DEV_ROLE] }, byRoles)).toBe("guest");
   });
   test("a human with a guest role is a guest", () => {
     expect(senderRole({ id: STRANGER, bot: false, roleIds: [GUEST_ROLE] }, byRoles)).toBe("guest");

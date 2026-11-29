@@ -10,7 +10,7 @@ A student outside that scope answers 404, like one that does not exist.
 """
 
 import uuid
-from typing import Annotated, Final
+from typing import Annotated, Any, Final
 
 from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel
@@ -55,9 +55,14 @@ def _like(q: str) -> str:
     return f"%{escaped}%"
 
 
-def _students(user: Principal) -> Select[tuple[uuid.UUID, str | None, str, uuid.UUID, str]]:
+_COLUMNS: Final = (User.id, User.full_name, User.login, StudyGroup.id, StudyGroup.code)
+
+
+def _scoped(user: Principal, *columns: Any) -> Select[Any]:
+    """`columns` of students joined to their group, only in the groups `user` may search."""
     return (
-        select(User.id, User.full_name, User.login, StudyGroup.id, StudyGroup.code)
+        select(*columns)
+        .select_from(User)
         .join(GroupMember, GroupMember.student_id == User.id)
         .join(StudyGroup, StudyGroup.id == GroupMember.group_id)
         .where(sees_roster_logins(user))
@@ -73,7 +78,7 @@ async def search_students(
     limit: Annotated[int, Query(ge=1, le=200)] = 50,
     offset: Annotated[int, Query(ge=0)] = 0,
 ) -> list[StudentOut]:
-    query = _students(user)
+    query = _scoped(user, *_COLUMNS)
     text = (q or "").strip()
     if text:
         pattern = _like(text)
@@ -85,9 +90,7 @@ async def search_students(
         )
     if group_id is not None:
         query = query.where(StudyGroup.id == group_id)
-    rows = await db.execute(
-        query.order_by(User.full_name, User.login).limit(limit).offset(offset)
-    )
+    rows = await db.execute(query.order_by(User.full_name, User.login).limit(limit).offset(offset))
     return [
         StudentOut(id=r[0], full_name=r[1], login=r[2], group_id=r[3], group_code=r[4])
         for r in rows
@@ -99,8 +102,7 @@ async def get_student(student_id: uuid.UUID, user: Searcher, db: TenantSession) 
     curator = aliased(User)
     row = (
         await db.execute(
-            _students(user)
-            .add_columns(curator.id, curator.full_name)
+            _scoped(user, *_COLUMNS, curator.id, curator.full_name)
             .outerjoin(curator, curator.id == StudyGroup.curator_id)
             .where(User.id == student_id)
         )

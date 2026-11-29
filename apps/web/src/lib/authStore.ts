@@ -3,6 +3,7 @@ import {
   createAuthApi,
   createGradesApi,
   createStructureApi,
+  createStudentsApi,
   type Me,
   type SignInStep,
 } from "@zofu/api-client";
@@ -85,6 +86,7 @@ export const apiClient = createApiClient({
 export const authApi = createAuthApi(apiClient);
 export const gradesApi = createGradesApi(apiClient);
 export const structureApi = createStructureApi(apiClient);
+export const studentsApi = createStudentsApi(apiClient);
 
 function scheduleRefresh(expiresInSeconds: number): void {
   clearTimeout(refreshTimer);

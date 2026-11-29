@@ -46,7 +46,8 @@
     "home": "Home",
     "grades": "Grade journal",
     "kit": "Components",
-    "skip": "Skip to content"
+    "skip": "Skip to content",
+    "students": "Students"
   },
   "theme": {
     "label": "Theme",
@@ -220,6 +221,41 @@
       "noReason": "no reason given",
       "reason": "reason: {reason}",
       "link": "{seq} ← {prevSeq} · {hash}"
+    }
+  },
+  "weekday": {
+    "1": "Mon",
+    "2": "Tue",
+    "3": "Wed",
+    "4": "Thu",
+    "5": "Fri",
+    "6": "Sat",
+    "7": "Sun"
+  },
+  "gradeKind": {
+    "class": "Class",
+    "midterm1": "Midterm 1",
+    "midterm2": "Midterm 2",
+    "exam": "Exam"
+  },
+  "students": {
+    "title": "Students",
+    "lede": "Search within your own groups, a student's card with grades and schedule.",
+    "groupsTitle": "My groups",
+    "searchLabel": "Name or login",
+    "searchHint": "At least 2 characters",
+    "noResults": "Nobody found",
+    "noResultsText": "Check the spelling or try a different part of the name.",
+    "card": {
+      "back": "Back to search",
+      "gradesTitle": "Grades",
+      "gradeSubjectColumn": "Subject",
+      "gradeKindColumn": "What",
+      "gradeDateColumn": "When",
+      "gradePointsColumn": "Points",
+      "noGrades": "No grades yet",
+      "scheduleTitle": "The group's schedule",
+      "noLessons": "No classes found"
     }
   }
 }

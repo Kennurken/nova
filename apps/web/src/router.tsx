@@ -52,9 +52,15 @@ const gradesRoute = createRoute({
   pendingComponent: () => <LoadingState />,
 }).lazy(() => import("./routes/grades/grades.lazy").then((module) => module.Route));
 
+const studentsRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: "/students",
+  pendingComponent: () => <LoadingState />,
+}).lazy(() => import("./routes/students/students.lazy").then((module) => module.Route));
+
 const routeTree = rootRoute.addChildren([
   signInRoute,
-  appRoute.addChildren([homeRoute, gradesRoute, kitRoute]),
+  appRoute.addChildren([homeRoute, gradesRoute, studentsRoute, kitRoute]),
 ]);
 
 export const createAppRouter = () => createRouter({ routeTree, defaultPreload: "intent" });

@@ -11,10 +11,13 @@ Two faculties so "inside one university, but not yours" can be tested:
           curator: none
           students: student_a2
 
-    lessons: CS-21 PROG by teacher_x (lesson_a1_prog)   Mon 09:00-10:30, room 101
-             CS-21 MATH by teacher_y (lesson_a1_math)   Tue 09:00-10:30, no room
-             CS-22 MATH by teacher_y (lesson_a2_math)   Wed 09:00-10:30, room 101
-             EC-21 ECON by teacher_z (lesson_b1_econ)   Mon 09:00-10:30, room 101
+    terms: 2026-FALL   Tue 2026-09-01 .. Sun 2027-01-17 (term), holds every lesson below
+           2027-SPRING Mon 2027-02-01 .. Sun 2027-05-30 (term_spring), no lessons
+
+    lessons: CS-21 PROG by teacher_x (lesson_a1_prog)   Mon 09:00-10:30, room 101, lecture
+             CS-21 MATH by teacher_y (lesson_a1_math)   Tue 09:00-10:30, no room,  practice
+             CS-22 MATH by teacher_y (lesson_a2_math)   Wed 09:00-10:30, room 101, lab
+             EC-21 ECON by teacher_z (lesson_b1_econ)   Mon 09:00-10:30, room 101, lecture
 
 All names are invented. Staff accounts have TOTP (required for teacher and above), so
 `sign_in` from `tests.auth_helpers` works for every account here.
@@ -22,12 +25,20 @@ All names are invented. Staff accounts have TOTP (required for teacher and above
 
 import uuid
 from dataclasses import dataclass
-from typing import Any
+from datetime import date
+from typing import Any, Final
 
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine
 
 from tests.auth_helpers import Account, make_user
+
+TERM_CODE: Final = "2026-FALL"
+TERM_STARTS_ON: Final = date(2026, 9, 1)  # a Tuesday: week 1 is short
+TERM_ENDS_ON: Final = date(2027, 1, 17)  # a Sunday, across the year boundary
+SPRING_CODE: Final = "2027-SPRING"
+SPRING_STARTS_ON: Final = date(2027, 2, 1)  # a Monday
+SPRING_ENDS_ON: Final = date(2027, 5, 30)  # a Sunday
 
 
 @dataclass(frozen=True)
@@ -36,6 +47,8 @@ class Campus:
     slug: str
     building: uuid.UUID
     room_101: uuid.UUID
+    term: uuid.UUID
+    term_spring: uuid.UUID
     faculty_a: uuid.UUID
     faculty_b: uuid.UUID
     dept_a: uuid.UUID
@@ -157,20 +170,44 @@ async def seed_campus(
         subj_econ = await insert(
             conn, "subjects", code="ECON1", name="Economics I", department_id=dept_b
         )
+        term = await insert(
+            conn,
+            "terms",
+            code=TERM_CODE,
+            name="Fall 2026",
+            starts_on=TERM_STARTS_ON,
+            ends_on=TERM_ENDS_ON,
+        )
+        term_spring = await insert(
+            conn,
+            "terms",
+            code=SPRING_CODE,
+            name="Spring 2027",
+            starts_on=SPRING_STARTS_ON,
+            ends_on=SPRING_ENDS_ON,
+        )
         lessons: dict[str, uuid.UUID] = {}
-        for key, group, subject, teacher, weekday, room in (
-            ("a1_prog", group_a1, subj_prog, "teacher_x", 1, room_101),
-            ("a1_math", group_a1, subj_math, "teacher_y", 2, None),
-            ("a2_math", group_a2, subj_math, "teacher_y", 3, room_101),
-            ("b1_econ", group_b1, subj_econ, "teacher_z", 1, room_101),
+        for key, group, subject, teacher, weekday, room, lesson_type in (
+            ("a1_prog", group_a1, subj_prog, "teacher_x", 1, room_101, "lecture"),
+            ("a1_math", group_a1, subj_math, "teacher_y", 2, None, "practice"),
+            ("a2_math", group_a2, subj_math, "teacher_y", 3, room_101, "lab"),
+            ("b1_econ", group_b1, subj_econ, "teacher_z", 1, room_101, "lecture"),
         ):
             row = await conn.execute(
                 text(
-                    "INSERT INTO lessons (group_id, subject_id, teacher_id, room_id, weekday,"
-                    " starts_at, ends_at) VALUES (:g, :s, :t, :r, :w, '09:00', '10:30')"
-                    " RETURNING id"
+                    "INSERT INTO lessons (term_id, group_id, subject_id, teacher_id, room_id,"
+                    " weekday, starts_at, ends_at, lesson_type)"
+                    " VALUES (:term, :g, :s, :t, :r, :w, '09:00', '10:30', :type) RETURNING id"
                 ),
-                {"g": group, "s": subject, "t": people[teacher].id, "r": room, "w": weekday},
+                {
+                    "term": term,
+                    "g": group,
+                    "s": subject,
+                    "t": people[teacher].id,
+                    "r": room,
+                    "w": weekday,
+                    "type": lesson_type,
+                },
             )
             lessons[key] = uuid.UUID(str(row.scalar_one()))
 
@@ -181,6 +218,8 @@ async def seed_campus(
         slug=slug,
         building=building_id,
         room_101=room_101,
+        term=term,
+        term_spring=term_spring,
         faculty_a=faculty_a,
         faculty_b=faculty_b,
         dept_a=dept_a,

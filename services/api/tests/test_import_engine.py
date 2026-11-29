@@ -48,6 +48,7 @@ from tests.structure_helpers import insert, set_tenant
 Sheets = dict[str, list[dict[str, str]]]
 CLIENT = ClientInfo(ip="203.0.113.7", user_agent="pytest-import-engine")
 TABLES = (
+    "terms",
     "faculties",
     "departments",
     "faculty_staff",
@@ -81,6 +82,14 @@ def parsed_file(sheets: Sheets, *, errors: list[RowError] | None = None) -> Pars
 
 def full_file() -> Sheets:
     return {
+        "terms": [
+            {
+                "code": "AUT-26",
+                "name": "Autumn 2026",
+                "starts_on": "2026-09-01",
+                "ends_on": "2026-12-25",
+            }
+        ],
         "faculties": [{"code": "FIT", "name": "Faculty of Imaginary Technology"}],
         "departments": [
             {"code": "CS", "name": "Department of Pretend Computing", "faculty_code": "FIT"}
@@ -111,6 +120,7 @@ def full_file() -> Sheets:
         ],
         "lessons": [
             {
+                "term_code": "AUT-26",
                 "group_code": "CS-21",
                 "subject_code": "PROG",
                 "teacher_login": "t.zorbin",
@@ -121,6 +131,7 @@ def full_file() -> Sheets:
                 "room": "101",
             },
             {
+                "term_code": "AUT-26",
                 "group_code": "CS-22",
                 "subject_code": "PROG",
                 "teacher_login": "t.zorbin",
@@ -134,6 +145,7 @@ def full_file() -> Sheets:
 
 
 FULL_COUNTS = {
+    "terms": Counts(1, 0, 0),
     "faculties": Counts(1, 0, 0),
     "departments": Counts(1, 0, 0),
     "staff": Counts(4, 0, 0),
@@ -403,6 +415,7 @@ async def test_updates_change_only_what_differs(
     applied = await run_apply(u, parsed_file(changed), actor)
 
     assert applied.counts == {
+        "terms": Counts(0, 0, 1),
         "faculties": Counts(1, 1, 0),
         "departments": Counts(0, 1, 0),
         "staff": Counts(2, 1, 3),
@@ -466,7 +479,8 @@ async def test_references_resolve_against_stored_rows_alone(
         ("groups", {"code": "CS-23", "department_code": "CS", "curator_login": "c.mirelle"}),
         ("subjects", {"code": "ALG", "name": "Algorithms for Nobody", "department_code": "CS"}),
         ("students", {"login": "s.gamma", "full_name": "Gil Gamma", "group_code": "CS-21"}),
-        ("lessons", {"group_code": "CS-22", "subject_code": "PROG", "teacher_login": "t.zorbin",
+        ("lessons", {"term_code": "AUT-26", "group_code": "CS-22", "subject_code": "PROG",
+                     "teacher_login": "t.zorbin",
                      "weekday": "5", "starts_at": "08:00", "ends_at": "09:20",
                      "building": "Tower of Nowhere", "room": "7B"}),
     ]  # fmt: skip
@@ -512,6 +526,14 @@ async def test_empty_optional_cells_never_clear(
 def base_file() -> Sheets:
     """A valid file every error case adds exactly one bad row to."""
     return {
+        "terms": [
+            {
+                "code": "AUT-26",
+                "name": "Autumn 2026",
+                "starts_on": "2026-09-01",
+                "ends_on": "2026-12-25",
+            }
+        ],
         "faculties": [{"code": "FIT", "name": "Faculty of Imaginary Technology"}],
         "departments": [{"code": "CS", "name": "Pretend Computing", "faculty_code": "FIT"}],
         "staff": [
@@ -524,6 +546,7 @@ def base_file() -> Sheets:
         "rooms": [{"building": "Main A", "name": "101"}],
         "lessons": [
             {
+                "term_code": "AUT-26",
                 "group_code": "CS-21",
                 "subject_code": "PROG",
                 "teacher_login": "t.base",
@@ -538,6 +561,7 @@ def base_file() -> Sheets:
 
 
 LESSON = {
+    "term_code": "AUT-26",
     "group_code": "CS-21",
     "subject_code": "PROG",
     "teacher_login": "t.base",
@@ -545,11 +569,15 @@ LESSON = {
     "starts_at": "09:00",
     "ends_at": "10:30",
 }
+TERM = {"name": "Spring 2027", "starts_on": "2027-02-01", "ends_on": "2027-06-30"}
 STAFF = {"full_name": "Pat Example"}
 STUDENT = {"full_name": "Sam Example", "group_code": "CS-21"}
 
 # (sheet, added row, column, code). The database has t.db (teacher) and s.db (student).
 ERROR_CASES: list[tuple[str, dict[str, str], str, str]] = [
+    ("terms", {"code": "SPR-27", **TERM, "starts_on": "31.02.2027"}, "starts_on", "invalid_date"),
+    ("terms", {"code": "SPR-27", **TERM, "ends_on": "2027-01-10"}, "ends_on",
+     "invalid_date_range"),
     ("faculties", {"code": "FEB", "name": ""}, "name", "required"),
     ("faculties", {"code": "FEB", "name": "\ufdfa" * 20}, "name", "too_long"),  # NFKC grows
     ("faculties", {"code": "#FEB", "name": "Bubbles"}, "code", "invalid_code"),
@@ -586,6 +614,8 @@ ERROR_CASES: list[tuple[str, dict[str, str], str, str]] = [
     ("lessons", {**LESSON, "starts_at": "24:00"}, "starts_at", "invalid_time"),
     ("lessons", {**LESSON, "starts_at": "11:00"}, "ends_at", "invalid_time_range"),
     ("lessons", {**LESSON, "week_parity": "weekly"}, "week_parity", "invalid_week_parity"),
+    ("lessons", {**LESSON, "term_code": "NOPE"}, "term_code", "unknown_term"),
+    ("lessons", {**LESSON, "type": "seminar"}, "type", "invalid_lesson_type"),
     ("lessons", {**LESSON, "group_code": "NOPE"}, "group_code", "unknown_group"),
     ("lessons", {**LESSON, "subject_code": "NOPE"}, "subject_code", "unknown_subject"),
     ("lessons", {**LESSON, "teacher_login": "t.nobody"}, "teacher_login", "unknown_teacher"),

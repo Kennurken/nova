@@ -4,9 +4,9 @@
 | :--- | :--- |
 | Обновлён | 2026-11-29 (время Астаны) |
 | Аккаунт | основной (Windows-машина Ken, `--account default`) |
-| Статус | PR #41 и #42 на CI/ревью у Ken-2 |
+| Статус | #41 и #42 зелёные, сданы Ken-2 в #pr; DEMO-B5 не начат (лимит: одна задача на ревью) |
 | Задача | оценки в seed-demo (#41), DEMO-B4 поиск студентов (#42) |
-| Ветка | `feat/DEMO-B2-seed-grades` (9a895f2), `feat/DEMO-B4-student-search` |
+| Ветка | `feat/DEMO-B2-seed-grades` (последний фикс — без `Result.tuples()`), `feat/DEMO-B4-student-search` |
 | PR | #41, #42 |
 
 ## Сделано
@@ -16,7 +16,7 @@
   - **Фикс моего косяка из #37**: `seed-demo` не был подключён к argparse в `app/cli.py`. Подключил, `tests/test_cli.py`.
   - Тесты: `test_demo_grades.py`, `test_cli.py` (локально зелёные), DB-тест в `test_seed_demo.py` (только CI).
   - CHANGELOG дописан.
-  - CI #41 упал раз: код семестра в базе в верхнем регистре (`2026-FALL`, движок импорта нормализует) — ищу через `engine.normalize_code`.
+  - CI #41 упал два раза: код семестра в верхнем регистре (`engine.normalize_code`), потом `Result.tuples()` устарел в SQLAlchemy 2.1 (предупреждения в тестах = ошибки). Теперь зелёный.
 - **PR #42 DEMO-B4**: `app/api/students.py` — `GET /students?q=&group_id=`, `GET /students/{id}` (карточка: группа, куратор). Право `students:search` (куратор, деканат, ректорат, админ), строки по `sees_roster_logins`. `/students` в `TENANT_PREFIXES` теста прав. Доки: SECURITY_MODEL, PRODUCT, CHANGELOG. Риск: казахский регистр в ILIKE зависит от локали Postgres в CI.
 
 ## Следующий шаг

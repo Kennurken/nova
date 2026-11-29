@@ -206,6 +206,7 @@
     "noLessonsText": "В этом периоде у выбранной группы и предмета нет занятий.",
     "reasonLabel": "Причина правки",
     "reasonRequired": "Админ вуза обязан указать причину правки",
+    "invalidPoints": "От 0 до 100, целое число",
     "save": "Сохранить",
     "cancel": "Отмена",
     "history": {
@@ -217,7 +218,8 @@
       "setTo": "поставил(а) {points}",
       "changedTo": "исправил(а) на {points} (было {previous})",
       "noReason": "без причины",
-      "reason": "причина: {reason}"
+      "reason": "причина: {reason}",
+      "link": "{seq} ← {prevSeq} · {hash}"
     }
   }
 }

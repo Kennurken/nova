@@ -72,11 +72,18 @@ export function GradeCell({
   }
 
   function commit(raw: string) {
-    const points = Number(raw);
-    if (raw.trim() === "" || !Number.isInteger(points) || points < 0 || points > 100) {
+    const trimmed = raw.trim();
+    if (trimmed === "") {
+      // Cleared on purpose: cancel, not an error.
       setMode({ kind: "view" });
       return;
     }
+    const points = Number(trimmed);
+    if (!Number.isInteger(points) || points < 0 || points > 100) {
+      setError(t("grades.invalidPoints"));
+      return; // stays in edit mode so the value isn't lost
+    }
+    setError(null);
     if (grade && points === grade.points) {
       setMode({ kind: "view" });
       return;
@@ -104,6 +111,7 @@ export function GradeCell({
           className={controlClass + " h-28 px-8 text-small"}
         />
         <p className="text-small text-sub">{t("grades.reasonRequired")}</p>
+        {error ? <p className="text-small text-busy">{error}</p> : null}
         <div className="flex gap-6">
           <button
             type="button"
@@ -126,35 +134,46 @@ export function GradeCell({
   }
 
   if (mode.kind === "edit") {
+    const errorId = `${inputId}-error`;
     return (
-      <input
-        id={inputId}
-        autoFocus
-        type="number"
-        inputMode="numeric"
-        min={0}
-        max={100}
-        step={1}
-        aria-label={t("grades.pointsLabel", { date: dateLabel })}
-        defaultValue={mode.points}
-        disabled={saving}
-        onFocus={(event) => event.target.select()}
-        onKeyDown={(event) => {
-          if (event.key === "Enter") commit(event.currentTarget.value);
-          if (event.key === "Escape") {
-            skipBlurSave.current = true;
-            setMode({ kind: "view" });
-          }
-        }}
-        onBlur={(event) => {
-          if (skipBlurSave.current) {
-            skipBlurSave.current = false;
-            return;
-          }
-          commit(event.currentTarget.value);
-        }}
-        className={controlClass + " h-28 w-56 px-6 text-right text-small tabular-nums"}
-      />
+      <div className="grid gap-2">
+        <input
+          id={inputId}
+          autoFocus
+          type="number"
+          inputMode="numeric"
+          min={0}
+          max={100}
+          step={1}
+          aria-label={t("grades.pointsLabel", { date: dateLabel })}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={error ? errorId : undefined}
+          defaultValue={mode.points}
+          disabled={saving}
+          onFocus={(event) => event.target.select()}
+          onKeyDown={(event) => {
+            if (event.key === "Enter") commit(event.currentTarget.value);
+            if (event.key === "Escape") {
+              skipBlurSave.current = true;
+              setError(null);
+              setMode({ kind: "view" });
+            }
+          }}
+          onBlur={(event) => {
+            if (skipBlurSave.current) {
+              skipBlurSave.current = false;
+              return;
+            }
+            commit(event.currentTarget.value);
+          }}
+          className={controlClass + " h-28 w-56 px-6 text-right text-small tabular-nums"}
+        />
+        {error ? (
+          <p id={errorId} className="text-small text-busy">
+            {error}
+          </p>
+        ) : null}
+      </div>
     );
   }
 

@@ -206,6 +206,7 @@
     "noLessonsText": "Бұл кезеңде таңдалған топ пен пәннің сабағы жоқ.",
     "reasonLabel": "Түзету себебі",
     "reasonRequired": "ЖОО әкімшісі түзету себебін көрсетуге міндетті",
+    "invalidPoints": "0-ден 100-ге дейін, бүтін сан",
     "save": "Сақтау",
     "cancel": "Бас тарту",
     "history": {
@@ -217,6 +218,7 @@
       "setTo": "{points} қойды",
       "changedTo": "{points} болып түзетті (бұрын {previous})",
       "noReason": "себепсіз",
+      "link": "{seq} ← {prevSeq} · {hash}",
       "reason": "себебі: {reason}"
     }
   }

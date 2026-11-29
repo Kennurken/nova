@@ -1,5 +1,4 @@
 import type { GradeOut, LessonOut, MemberOut, TermOut } from "@zofu/api-client";
-import type { UniversityRole } from "@zofu/types";
 import { useEffect, useMemo, useState } from "react";
 import { gradesApi, structureApi } from "../../lib/authStore";
 import { useLocale } from "../../lib/i18n";
@@ -9,37 +8,43 @@ import { DataTable, type Column } from "../../ui/DataTable";
 import { PageHeader } from "../../ui/PageHeader";
 import { Panel } from "../../ui/Panel";
 import { Select } from "../../ui/Select";
-import { EmptyState } from "../../ui/States";
+import { EmptyState, ErrorState } from "../../ui/States";
 import { GradeCell } from "./GradeCell";
 import { GradeHistoryPanel } from "./GradeHistoryPanel";
 
-/** `services/api/app/auth/permissions.py`: who may write a grade at all. */
-const CAN_WRITE_GRADES: ReadonlySet<UniversityRole> = new Set([
-  "teacher",
-  "curator",
-  "dean_office",
-  "university_admin",
-]);
-
 interface LessonColumn {
-  lessonId: string;
+  lesson: LessonOut;
   heldOn: string;
 }
 
 export function GradesJournal() {
   const { t, locale } = useLocale();
   const { me } = useAuth();
-  const canEdit =
-    me !== null && me.kind === "user" && CAN_WRITE_GRADES.has(me.role as UniversityRole);
+
+  /**
+   * Mirrors `services/api/app/api/grades.py`'s own check (`writes_everywhere` or
+   * `may_teach` + "it's this lesson's teacher"), not the coarser `GRADES_WRITE`
+   * permission: a curator or the dean's office reads a group's whole timetable but may
+   * only write the lessons they personally teach, same as anyone else. Checking by role
+   * alone would render every cell editable and have most of them answer 403.
+   */
+  function canEditLesson(lesson: LessonOut): boolean {
+    if (!me || me.kind !== "user") return false;
+    return me.role === "university_admin" || lesson.teacher.id === me.id;
+  }
 
   const [terms, setTerms] = useState<TermOut[] | null>(null);
+  const [termsError, setTermsError] = useState(false);
   const [termId, setTermId] = useState<string>("");
   const [lessons, setLessons] = useState<LessonOut[] | null>(null);
+  const [lessonsError, setLessonsError] = useState(false);
   const [groupId, setGroupId] = useState<string>("");
   const [subjectId, setSubjectId] = useState<string>("");
   const [members, setMembers] = useState<MemberOut[] | null>(null);
   const [grades, setGrades] = useState<Map<string, GradeOut>>(new Map());
   const [loadingTable, setLoadingTable] = useState(false);
+  const [tableError, setTableError] = useState(false);
+  const [reloadTick, setReloadTick] = useState(0);
   const [history, setHistory] = useState<{
     gradeId: string;
     studentName: string;
@@ -49,23 +54,44 @@ export function GradesJournal() {
   const today = todayIso();
 
   useEffect(() => {
-    structureApi.listTerms({ on: today }).then((result) => {
-      setTerms(result);
-      const current = result.find((term) => term.week !== null) ?? result[0];
-      if (current) setTermId(current.id);
-    });
-  }, [today]);
+    let cancelled = false;
+    async function load() {
+      try {
+        const result = await structureApi.listTerms({ on: today });
+        if (cancelled) return;
+        setTermsError(false);
+        setTerms(result);
+        const current = result.find((term) => term.week !== null) ?? result[0];
+        if (current) setTermId(current.id);
+      } catch {
+        if (!cancelled) setTermsError(true);
+      }
+    }
+    void load();
+    return () => {
+      cancelled = true;
+    };
+  }, [today, reloadTick]);
 
   useEffect(() => {
     if (!termId) return;
     let cancelled = false;
-    structureApi.listLessons({ term_id: termId }).then((result) => {
-      if (!cancelled) setLessons(result);
-    });
+    async function load() {
+      try {
+        const result = await structureApi.listLessons({ term_id: termId });
+        if (!cancelled) {
+          setLessonsError(false);
+          setLessons(result);
+        }
+      } catch {
+        if (!cancelled) setLessonsError(true);
+      }
+    }
+    void load();
     return () => {
       cancelled = true;
     };
-  }, [termId]);
+  }, [termId, reloadTick]);
 
   const groups = useMemo(() => {
     const byId = new Map<string, string>();
@@ -98,12 +124,12 @@ export function GradesJournal() {
         lesson.weekday,
         lesson.week_parity,
       )) {
-        if (heldOn <= today) result.push({ lessonId: lesson.id, heldOn });
+        if (heldOn <= today) result.push({ lesson, heldOn });
       }
     }
     return result.sort((a, b) =>
       a.heldOn === b.heldOn
-        ? a.lessonId.localeCompare(b.lessonId)
+        ? a.lesson.id.localeCompare(b.lesson.id)
         : a.heldOn.localeCompare(b.heldOn),
     );
   }, [term, matchingLessons, today]);
@@ -119,6 +145,7 @@ export function GradesJournal() {
           gradesApi.list({ group_id: groupId, subject_id: subjectId, term_id: termId }),
         ]);
         if (cancelled) return;
+        setTableError(false);
         setMembers(memberRows);
         setGrades(
           new Map(
@@ -127,6 +154,8 @@ export function GradesJournal() {
               .map((g) => [`${g.student_id}|${g.lesson_id}|${g.held_on}`, g]),
           ),
         );
+      } catch {
+        if (!cancelled) setTableError(true);
       } finally {
         if (!cancelled) setLoadingTable(false);
       }
@@ -135,7 +164,7 @@ export function GradesJournal() {
     return () => {
       cancelled = true;
     };
-  }, [groupId, subjectId, termId]);
+  }, [groupId, subjectId, termId, reloadTick]);
 
   function handleSaved(grade: GradeOut) {
     setGrades((prev) => {
@@ -145,25 +174,36 @@ export function GradesJournal() {
     });
   }
 
+  function retry() {
+    setReloadTick((tick) => tick + 1);
+  }
+
   const tableColumns: Column<MemberOut>[] = [
     {
       id: "student",
       header: t("grades.studentColumn"),
       cell: (row) => row.full_name ?? row.login ?? "—",
     },
-    ...columns.map((column): Column<MemberOut> => {
-      const dateLabel = formatDayMonth(column.heldOn, locale);
+    ...columns.map(({ lesson, heldOn }): Column<MemberOut> => {
+      const dateLabel = formatDayMonth(heldOn, locale);
+      const canEdit = canEditLesson(lesson);
       return {
-        id: `${column.lessonId}:${column.heldOn}`,
-        header: dateLabel,
+        id: `${lesson.id}:${heldOn}`,
+        header: (
+          <>
+            {dateLabel}
+            <br />
+            <span className="font-normal text-sub">{t(`lessonType.${lesson.lesson_type}`)}</span>
+          </>
+        ),
         numeric: true,
         cell: (row) => (
           <GradeCell
             studentId={row.id}
-            lessonId={column.lessonId}
-            heldOn={column.heldOn}
+            lessonId={lesson.id}
+            heldOn={heldOn}
             dateLabel={dateLabel}
-            grade={grades.get(`${row.id}|${column.lessonId}|${column.heldOn}`)}
+            grade={grades.get(`${row.id}|${lesson.id}|${heldOn}`)}
             canEdit={canEdit}
             alwaysAskReason={me?.kind === "user" && me.role === "university_admin"}
             onSaved={handleSaved}
@@ -179,58 +219,75 @@ export function GradesJournal() {
   return (
     <>
       <PageHeader title={t("grades.title")} lede={t("grades.lede")} />
-      <div className="mb-20 grid max-w-content gap-16 stack:grid-cols-3">
-        <Select
-          label={t("grades.groupLabel")}
-          value={groupId}
-          onChange={(event) => {
-            setGroupId(event.target.value);
-            setSubjectId("");
-          }}
-          options={groups.map(([id, code]) => ({ value: id, label: code }))}
-          disabled={!lessons}
-        />
-        <Select
-          label={t("grades.subjectLabel")}
-          value={subjectId}
-          onChange={(event) => setSubjectId(event.target.value)}
-          options={subjects.map(([id, name]) => ({ value: id, label: name }))}
-          disabled={!groupId}
-        />
-        {terms && terms.length > 1 ? (
-          <Select
-            label={t("grades.termLabel")}
-            value={termId}
-            onChange={(event) => {
-              setTermId(event.target.value);
-              setGroupId("");
-              setSubjectId("");
-            }}
-            options={terms.map((candidate) => ({ value: candidate.id, label: candidate.name }))}
-            placeholder={false}
-          />
-        ) : null}
-      </div>
 
-      {!groupId || !subjectId ? (
+      {termsError ? (
         <Panel>
-          <EmptyState title={t("grades.pickTitle")} text={t("grades.pickText")} />
-        </Panel>
-      ) : columns.length === 0 && !loadingTable ? (
-        <Panel>
-          <EmptyState title={t("grades.noLessonsTitle")} text={t("grades.noLessonsText")} />
+          <ErrorState onRetry={retry} />
         </Panel>
       ) : (
-        <Panel className="mb-20">
-          <DataTable
-            caption={t("grades.title")}
-            columns={tableColumns}
-            rows={members ?? []}
-            rowKey={(row) => row.id}
-            loading={loadingTable}
-            empty={{ title: t("grades.noLessonsTitle") }}
-          />
-        </Panel>
+        <>
+          <div className="mb-20 grid max-w-content gap-16 stack:grid-cols-3">
+            <Select
+              label={t("grades.groupLabel")}
+              value={groupId}
+              onChange={(event) => {
+                setGroupId(event.target.value);
+                setSubjectId("");
+              }}
+              options={groups.map(([id, code]) => ({ value: id, label: code }))}
+              disabled={!lessons}
+            />
+            <Select
+              label={t("grades.subjectLabel")}
+              value={subjectId}
+              onChange={(event) => setSubjectId(event.target.value)}
+              options={subjects.map(([id, name]) => ({ value: id, label: name }))}
+              disabled={!groupId}
+            />
+            {terms && terms.length > 1 ? (
+              <Select
+                label={t("grades.termLabel")}
+                value={termId}
+                onChange={(event) => {
+                  setTermId(event.target.value);
+                  setGroupId("");
+                  setSubjectId("");
+                }}
+                options={terms.map((candidate) => ({ value: candidate.id, label: candidate.name }))}
+                placeholder={false}
+              />
+            ) : null}
+          </div>
+
+          {lessonsError ? (
+            <Panel>
+              <ErrorState onRetry={retry} />
+            </Panel>
+          ) : !groupId || !subjectId ? (
+            <Panel>
+              <EmptyState title={t("grades.pickTitle")} text={t("grades.pickText")} />
+            </Panel>
+          ) : tableError ? (
+            <Panel>
+              <ErrorState onRetry={retry} />
+            </Panel>
+          ) : columns.length === 0 && !loadingTable ? (
+            <Panel>
+              <EmptyState title={t("grades.noLessonsTitle")} text={t("grades.noLessonsText")} />
+            </Panel>
+          ) : (
+            <Panel className="mb-20">
+              <DataTable
+                caption={t("grades.title")}
+                columns={tableColumns}
+                rows={members ?? []}
+                rowKey={(row) => row.id}
+                loading={loadingTable}
+                empty={{ title: t("grades.noLessonsTitle") }}
+              />
+            </Panel>
+          )}
+        </>
       )}
 
       {history ? (

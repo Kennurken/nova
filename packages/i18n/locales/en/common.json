@@ -206,6 +206,7 @@
     "noLessonsText": "This group and subject have no classes in this term.",
     "reasonLabel": "Reason for the correction",
     "reasonRequired": "A university admin must give a reason",
+    "invalidPoints": "0 to 100, a whole number",
     "save": "Save",
     "cancel": "Cancel",
     "history": {
@@ -217,7 +218,8 @@
       "setTo": "set it to {points}",
       "changedTo": "corrected it to {points} (was {previous})",
       "noReason": "no reason given",
-      "reason": "reason: {reason}"
+      "reason": "reason: {reason}",
+      "link": "{seq} ← {prevSeq} · {hash}"
     }
   }
 }

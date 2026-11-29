@@ -134,6 +134,39 @@ describe("GradeCell", () => {
     expect(await screen.findByLabelText("Причина правки")).toBeTruthy();
   });
 
+  it("rejects an out-of-range or fractional value with a message, keeping the input", async () => {
+    const user = userEvent.setup();
+    renderCell({ grade: GRADE });
+
+    await user.click(screen.getByRole("button", { name: "Баллы за 12.11" }));
+    let input = screen.getByRole("spinbutton", { name: "Баллы за 12.11" });
+    await user.clear(input);
+    await user.type(input, "150");
+    await user.keyboard("{Enter}");
+    expect(await screen.findByText("От 0 до 100, целое число")).toBeTruthy();
+    expect(gradesApi.setClassGrade).not.toHaveBeenCalled();
+    input = screen.getByRole("spinbutton", { name: "Баллы за 12.11" });
+    expect((input as HTMLInputElement).value).toBe("150"); // not silently reverted
+
+    await user.clear(input);
+    await user.type(input, "7.5");
+    await user.keyboard("{Enter}");
+    expect(await screen.findByText("От 0 до 100, целое число")).toBeTruthy();
+    expect(gradesApi.setClassGrade).not.toHaveBeenCalled();
+  });
+
+  it("clearing the value on purpose cancels quietly, no error", async () => {
+    const user = userEvent.setup();
+    renderCell({ grade: GRADE });
+    await user.click(screen.getByRole("button", { name: "Баллы за 12.11" }));
+    const input = screen.getByRole("spinbutton", { name: "Баллы за 12.11" });
+    await user.clear(input);
+    await user.keyboard("{Enter}");
+    expect(screen.queryByText("От 0 до 100, целое число")).toBeNull();
+    expect(gradesApi.setClassGrade).not.toHaveBeenCalled();
+    expect(screen.getByText("78")).toBeTruthy();
+  });
+
   it("opens the cell's history for an existing grade", async () => {
     const user = userEvent.setup();
     const { onOpenHistory } = renderCell({ grade: GRADE });

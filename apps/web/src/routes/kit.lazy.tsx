@@ -16,7 +16,7 @@ import { EmptyState, ErrorState, LoadingState } from "../ui/States";
 import { StatusChip, type RoomStatus } from "../ui/StatusChip";
 import { TextField } from "../ui/TextField";
 
-export const Route = createLazyRoute("/_kit")({ component: Kit });
+export const Route = createLazyRoute("/app/_kit")({ component: Kit });
 
 /* Sample data. Names are realistic for Kazakhstan; none of them is a real student. */
 

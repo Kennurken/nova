@@ -49,6 +49,33 @@ export function AlertIcon(props: IconProps) {
   );
 }
 
+export function CheckIcon(props: IconProps) {
+  return (
+    <svg {...base} {...props}>
+      <path
+        d="m4 8.5 2.8 2.8L12 5.5"
+        stroke="currentColor"
+        strokeWidth="1.75"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+export function CopyIcon(props: IconProps) {
+  return (
+    <svg {...base} {...props}>
+      <rect x="6" y="6" width="7" height="7" rx="1.25" stroke="currentColor" strokeWidth="1.5" />
+      <path
+        d="M10 6V4.25A1.25 1.25 0 0 0 8.75 3H4.25A1.25 1.25 0 0 0 3 4.25v4.5A1.25 1.25 0 0 0 4.25 10H6"
+        stroke="currentColor"
+        strokeWidth="1.5"
+      />
+    </svg>
+  );
+}
+
 /** Room status shapes: the shape differs per status, so colour is never the only cue. */
 export function StatusFreeIcon(props: IconProps) {
   return (

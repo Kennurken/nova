@@ -71,6 +71,9 @@ async def _target(db: AsyncSession, admin_id: uuid.UUID, user_id: uuid.UUID) -> 
     user = await db.get(User, user_id, with_for_update=True)
     if user is None:
         raise NOT_FOUND
+    # Another university admin is managed by the platform, not by a peer.
+    if user.role == ADMIN_ASSIGNED_ONLY_BY_PLATFORM:
+        raise ROLE_NOT_ASSIGNABLE
     return user
 
 

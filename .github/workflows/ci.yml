@@ -45,6 +45,30 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm check
 
+  # tools/ is outside the pnpm workspace: the team bridge runs on Bun, discord-setup on Node.
+  tools:
+    name: Tools check
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.4.5
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+      - name: Team bridge
+        working-directory: tools/team-bridge
+        run: |
+          bun install --frozen-lockfile --no-summary
+          bun test
+          bun run typecheck
+      - name: Discord setup
+        run: node --test tools/discord-setup/plan.test.mjs
+
   secrets:
     name: Secret scan
     runs-on: ubuntu-latest
@@ -74,7 +98,8 @@ jobs:
         working-directory: services/api
     services:
       postgres:
-        image: postgres:16-alpine
+        # postgres 16.16 (alpine), multi-arch index digest, pinned 2026-11-29
+        image: postgres:16-alpine@sha256:f2f98726820d0342055351c6e9d36e705f5bfffb3dd53ff556325114b08afb6d
         env:
           POSTGRES_USER: zofu
           POSTGRES_PASSWORD: ${{ github.run_id }}-${{ github.run_attempt }}
@@ -87,7 +112,8 @@ jobs:
           --health-timeout 3s
           --health-retries 10
       redis:
-        image: redis:7-alpine
+        # redis 7.4.12 (alpine), multi-arch index digest, pinned 2026-11-29
+        image: redis:7-alpine@sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe
         ports:
           - 6379:6379
         options: >-
@@ -136,8 +162,8 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm --filter @zofu/web build
-      - name: Bundle size (JS and CSS under 250 KB gzip)
-        run: node .github/scripts/bundle-size.mjs apps/web/dist 250
+      - name: Bundle size (JS and CSS under 250 KB gzip, startup JS under 170 KB)
+        run: node .github/scripts/bundle-size.mjs apps/web/dist 250 170
       - name: Lighthouse CI (LCP under 2.5 s, TBT under 200 ms)
         uses: treosh/lighthouse-ci-action@3e7e23fb74242897f95c0ba9cabad3d0227b9b18 # 12.6.2
         with:

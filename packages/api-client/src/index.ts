@@ -143,3 +143,5 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
     delete: (path, opts) => request("DELETE", path, opts),
   };
 }
+
+export * from "./auth.js";

@@ -12,7 +12,7 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncEngine
 
 from app.auth.realm import transaction
-from app.demo import data
+from app.demo import data, fixture
 from app.demo import grades as demo_grades
 from app.demo.seed import NotAllowedHere, report, seed_demo
 from app.grades import chain
@@ -118,6 +118,9 @@ async def test_seed_demo_grades_go_through_the_audit_chain(
 
     grades = await _count(app_engine, university, "grades")
     assert grades > 1000, grades
+    # The web demo's fixture holds exactly the same grades (app/demo/fixture.py).
+    exported = fixture.build()
+    assert grades == len(exported["class_grades"]) + len(exported["milestone_grades"])
     events = await _count(app_engine, university, "grade_events")
     if first.grades_created:  # a clean database: one event per seeded grade
         assert events == grades == first.grades_created

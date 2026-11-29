@@ -34,7 +34,10 @@ const lightColor = {
   rail: "#17212B",
   railRaised: "#26323E",
   railHover: "#212C37",
+  /** Dividers inside the sidebar only: decorative, not a control border. */
   railLine: "#2C3946",
+  /** Border of controls in the sidebar: 3:1 against `rail` and `railRaised` (WCAG 1.4.11). */
+  railField: "#71828F",
   onRail: "#DCE3E9",
   onRailSub: "#9FB0BF",
   /** Room number as a door plate. */
@@ -44,7 +47,8 @@ const lightColor = {
   /** Skeleton blocks and disabled control fills. */
   muted: "#ECEFF2",
   planCorridor: "#ECEFF2",
-  planWall: "#9AA6B1",
+  /** 3:1 against `planCorridor`: the floor plan is unreadable without its walls. */
+  planWall: "#75828E",
 } as const;
 
 export type ColorToken = keyof typeof lightColor;
@@ -82,6 +86,7 @@ export const colorDark: Palette = {
   railRaised: "#1B2530",
   railHover: "#141C25",
   railLine: "#1F2A35",
+  railField: "#66788A",
   onRail: "#DCE3E9",
   onRailSub: "#8E9DAB",
   plate: "#2C3A48",
@@ -89,7 +94,7 @@ export const colorDark: Palette = {
   plateSub: "#A9B7C4",
   muted: "#222C36",
   planCorridor: "#1C2630",
-  planWall: "#4E5C69",
+  planWall: "#6A7988",
 };
 
 export const THEMES = ["light", "dark"] as const;

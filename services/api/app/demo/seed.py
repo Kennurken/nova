@@ -14,23 +14,28 @@ import hashlib
 import json
 import uuid
 from dataclasses import dataclass, field
-from datetime import UTC, datetime
-from typing import Final
+from datetime import UTC, date, datetime
+from typing import Any, Final
 
 from sqlalchemy import func, select, text
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth import service
 from app.auth.deps import Principal
 from app.auth.models import User
 from app.auth.realm import USERS, audit, transaction
 from app.auth.roles import totp_required
-from app.demo import data
+from app.demo import data, grades
+from app.grades import chain
+from app.grades.models import CLASS, Grade
 from app.security import passwords, totp
 from app.settings import get_settings
 from app.structure.imports import engine
 from app.structure.imports.spec import SHEETS_BY_NAME, ParsedFile, Row
+from app.structure.models import GroupMember, Lesson, Subject, Term
 
 SAFE_ENVIRONMENTS: Final = frozenset({"development", "test"})
+SEED_AGENT: Final = "seed-demo"  # user_agent of the grade events this command writes
 
 
 class NotAllowedHere(SystemExit):
@@ -52,6 +57,7 @@ class SeedResult:
     university_id: uuid.UUID
     university_created: bool
     counts: dict[str, engine.Counts]
+    grades_created: int = 0
     password: str | None = None  # None: no account got new credentials
     accounts: list[DemoAccount] = field(default_factory=list)
 
@@ -137,7 +143,162 @@ def _set_credentials(user: User, password_hash: str) -> DemoAccount:
     return DemoAccount(user.login, user.role, totp.provisioning_uri(user.totp_secret, user.login))
 
 
-async def seed_demo(*, reset_credentials: bool = False, force: bool = False) -> SeedResult:
+async def _seed_grades(db: AsyncSession, university_id: uuid.UUID, today: date) -> int:
+    """Add the demo grades that are missing, each with its audit event. Returns how many.
+
+    Grades already there are left as they are, even when their points differ from the
+    rules in `app/demo/grades.py`: a grade changed during a rehearsal stays changed.
+    The event names the teacher of the class as the author and `seed-demo` as the user
+    agent, and keeps the real time of the run: the log never pretends to be older.
+    """
+    until = min(today, grades.GRADES_UNTIL)
+    term = (
+        await db.execute(select(Term).where(Term.code == engine.normalize_code(data.TERM["code"])))
+    ).scalar_one()
+    lessons = (
+        (await db.execute(select(Lesson).where(Lesson.term_id == term.id).order_by(Lesson.id)))
+        .scalars()
+        .all()
+    )
+    students: dict[uuid.UUID, list[tuple[uuid.UUID, str]]] = {}
+    members = await db.execute(
+        select(GroupMember.group_id, User.id, User.login)
+        .join(User, User.id == GroupMember.student_id)
+        .order_by(User.login)
+    )
+    for group_id, student_id, login in members:
+        students.setdefault(group_id, []).append((student_id, login))
+    # Points are keyed by subject code, not id: every database gets the same demo.
+    codes = {row.id: row.code for row in await db.execute(select(Subject.id, Subject.code))}
+    teacher_ids = {lesson.teacher_id for lesson in lessons}
+    roles = {
+        row.id: row.role
+        for row in await db.execute(select(User.id, User.role).where(User.id.in_(teacher_ids)))
+    }
+    taken: set[tuple[Any, ...]] = set()
+    for g in (await db.execute(select(Grade).where(Grade.term_id == term.id))).scalars():
+        if g.kind == CLASS:
+            taken.add((g.student_id, g.lesson_id, g.held_on))
+        else:
+            taken.add((g.student_id, g.subject_id, g.kind))
+
+    new: list[tuple[Grade, uuid.UUID]] = []  # the grade and the teacher who set it
+    subject_teacher: dict[tuple[uuid.UUID, uuid.UUID], uuid.UUID] = {}
+    for lesson in lessons:
+        subject_teacher.setdefault((lesson.group_id, lesson.subject_id), lesson.teacher_id)
+        days = grades.LessonDays(lesson.weekday, lesson.week_parity, lesson.lesson_type)
+        for day in grades.class_days(days, term.starts_on, term.ends_on, until):
+            key = (codes[lesson.subject_id], lesson.lesson_type, day)
+            for student_id, login in students.get(lesson.group_id, []):
+                if (student_id, lesson.id, day) in taken or not grades.graded_in_class(login, *key):
+                    continue
+                grade = Grade(
+                    id=uuid.uuid4(),
+                    student_id=student_id,
+                    group_id=lesson.group_id,
+                    term_id=term.id,
+                    subject_id=lesson.subject_id,
+                    kind=CLASS,
+                    lesson_id=lesson.id,
+                    held_on=day,
+                    points=grades.points(login, *key),
+                )
+                new.append((grade, lesson.teacher_id))
+    if grades.midterm1_due(term.starts_on, until):
+        for (group_id, subject_id), teacher_id in subject_teacher.items():
+            for student_id, login in students.get(group_id, []):
+                if (student_id, subject_id, "midterm1") in taken:
+                    continue
+                grade = Grade(
+                    id=uuid.uuid4(),
+                    student_id=student_id,
+                    group_id=group_id,
+                    term_id=term.id,
+                    subject_id=subject_id,
+                    kind="midterm1",
+                    lesson_id=None,
+                    held_on=None,
+                    points=grades.points(login, codes[subject_id], "midterm1"),
+                )
+                new.append((grade, teacher_id))
+    if not new:
+        return 0
+    # The log reads like a term: classes by date, the midterms after them.
+    new.sort(key=lambda item: (item[0].held_on or until, item[0].kind != CLASS))
+    await chain.lock(db, university_id)  # before touching grades, as the API does
+    db.add_all([grade for grade, _ in new])
+    await db.flush()
+    await chain.append_many(
+        db,
+        university_id,
+        [
+            {
+                "grade_id": grade.id,
+                "student_id": grade.student_id,
+                "group_id": grade.group_id,
+                "term_id": grade.term_id,
+                "subject_id": grade.subject_id,
+                "kind": grade.kind,
+                "lesson_id": grade.lesson_id,
+                "held_on": grade.held_on,
+                "old_points": None,
+                "new_points": grade.points,
+                "actor_id": teacher_id,
+                "actor_role": roles[teacher_id],
+                "reason": None,
+                "ip": None,
+                "user_agent": SEED_AGENT,
+            }
+            for grade, teacher_id in new
+        ],
+    )
+    return len(new)
+
+
+async def _issue_credentials(
+    db: AsyncSession,
+    result: SeedResult,
+    admin: User,
+    created: set[str],
+    *,
+    reset_credentials: bool,
+) -> None:
+    if reset_credentials:
+        # Only the accounts this file defines: anything added by hand is left alone.
+        logins = data.logins()
+    else:
+        logins = set(created)
+        if admin.must_change_password:  # a fresh admin has the platform's temporary one
+            logins.add(data.ADMIN_LOGIN)
+    if not logins:
+        return
+    users = list(
+        (
+            await db.execute(
+                select(User).where(User.login.in_(logins)).order_by(User.role, User.login)
+            )
+        ).scalars()
+    )
+    result.password = passwords.generate_temporary_password()
+    password_hash = await asyncio.to_thread(passwords.hash_password, result.password)
+    for user in users:
+        result.accounts.append(_set_credentials(user, password_hash))
+        # New credentials end every old session, as an admin password reset does.
+        await service.revoke_sessions(db, USERS, user.id, "demo_credentials_reset")
+        audit(
+            db,
+            USERS,
+            "demo_credentials_set",
+            subject_id=user.id,
+            actor_id=admin.id,
+            actor_kind="cli",
+        )
+
+
+async def seed_demo(
+    *, reset_credentials: bool = False, force: bool = False, today: date | None = None
+) -> SeedResult:
+    """Load the demo university. `today` caps the grades (the real date by default)."""
     check_environment(force=force)
     university_id, university_created = await _university()
     admin = await _admin(university_id)
@@ -153,37 +314,17 @@ async def seed_demo(*, reset_credentials: bool = False, force: bool = False) -> 
         applied = await engine.apply(
             db, parsed_file(), actor=actor, client=None, file_name="seed-demo"
         )
-        if reset_credentials:
-            # Only the accounts this file defines: anything added by hand is left alone.
-            logins = data.logins()
-        else:
-            logins = {c.login for c in applied.credentials}
-            if admin.must_change_password:  # a fresh admin has the platform's temporary one
-                logins.add(data.ADMIN_LOGIN)
         result = SeedResult(university_id, university_created, applied.counts)
-        if not logins:
-            return result
-        users = list(
-            (
-                await db.execute(
-                    select(User).where(User.login.in_(logins)).order_by(User.role, User.login)
-                )
-            ).scalars()
+        await _issue_credentials(
+            db,
+            result,
+            admin,
+            {c.login for c in applied.credentials},
+            reset_credentials=reset_credentials,
         )
-        result.password = passwords.generate_temporary_password()
-        password_hash = await asyncio.to_thread(passwords.hash_password, result.password)
-        for user in users:
-            result.accounts.append(_set_credentials(user, password_hash))
-            # New credentials end every old session, as an admin password reset does.
-            await service.revoke_sessions(db, USERS, user.id, "demo_credentials_reset")
-            audit(
-                db,
-                USERS,
-                "demo_credentials_set",
-                subject_id=user.id,
-                actor_id=admin.id,
-                actor_kind="cli",
-            )
+    # Its own transaction: the grades need the structure committed above.
+    async with transaction(university_id) as db:
+        result.grades_created = await _seed_grades(db, university_id, today or date.today())
     return result
 
 
@@ -198,6 +339,7 @@ def report(result: SeedResult) -> str:
             f"  {sheet}: {counts.created} created, {counts.updated} updated,"
             f" {counts.unchanged} unchanged"
         )
+    lines.append(f"  grades: {result.grades_created} created, each with its audit event")
     if result.password is None:
         lines.append(
             "no new accounts: credentials were shown when they were created."

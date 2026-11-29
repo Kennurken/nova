@@ -49,6 +49,8 @@ ALL_TABLES = {
     "terms",
     "lessons",
     "structure_imports",
+    "grades",
+    "grade_events",
 }
 
 

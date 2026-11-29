@@ -186,6 +186,8 @@ class Lesson(UuidPkMixin, TenantMixin, TimestampMixin, Base):
             "week_parity",
             name="uq_lessons_slot",
         ),
+        # Target of tenant-consistent foreign keys from grades (B3).
+        UniqueConstraint("university_id", "id", name="uq_lessons_tenant_id"),
         _same_university("lessons", "term_id", "terms", ondelete="RESTRICT"),
         _same_university("lessons", "group_id", "study_groups", ondelete="CASCADE"),
         _same_university("lessons", "subject_id", "subjects", ondelete="RESTRICT"),

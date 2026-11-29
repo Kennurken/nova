@@ -1,0 +1,211 @@
+"""The hash chain of the grade audit log (AS3).
+
+Each university has its own chain. Event `seq = n` stores `prev_hash` = the `hash` of
+event `n - 1` of the same university (`GENESIS` for `n = 1`) and
+
+    hash = sha256(prev_hash + "\\n" + canonical JSON of the event's fields)
+
+The canonical JSON has sorted keys, no spaces, UUIDs and dates as ISO strings and the
+time in UTC with microseconds, so the same row always gives the same bytes. Editing any
+hashed field, deleting an event or inserting one in the middle breaks every later link,
+and `verify` names the first broken `seq`.
+
+Appending takes a transaction-scoped advisory lock per university, so two teachers
+saving at the same moment get consecutive numbers instead of a fork in the chain.
+"""
+
+import hashlib
+import json
+import uuid
+from collections.abc import Iterable, Sequence
+from dataclasses import dataclass
+from datetime import UTC, date, datetime
+from typing import Any, Final
+
+from sqlalchemy import func, select, text
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.grades.models import HASH_HEX_LEN, Grade, GradeEvent
+
+GENESIS: Final = "0" * HASH_HEX_LEN
+
+# The fields that go into the hash. Not hashed: `id` (a random surrogate) and `tx_id`
+# (the writing transaction, used only by the database trigger).
+HASHED_FIELDS: Final = (
+    "university_id",
+    "seq",
+    "grade_id",
+    "student_id",
+    "group_id",
+    "term_id",
+    "subject_id",
+    "kind",
+    "lesson_id",
+    "held_on",
+    "old_points",
+    "new_points",
+    "actor_id",
+    "actor_role",
+    "reason",
+    "ip",
+    "user_agent",
+    "occurred_at",
+)
+
+_LOCK_SQL: Final = text("SELECT pg_advisory_xact_lock(hashtextextended(:key, 0))")
+
+
+def _plain(value: Any) -> Any:
+    if isinstance(value, uuid.UUID):
+        return str(value)
+    if isinstance(value, datetime):
+        if value.tzinfo is None:
+            raise ValueError("event time must be timezone-aware")
+        return value.astimezone(UTC).isoformat(timespec="microseconds")
+    if isinstance(value, date):
+        return value.isoformat()
+    return value
+
+
+def canonical(fields: dict[str, Any]) -> bytes:
+    payload = {name: _plain(fields[name]) for name in HASHED_FIELDS}
+    return json.dumps(payload, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode()
+
+
+def event_hash(prev_hash: str, fields: dict[str, Any]) -> str:
+    return hashlib.sha256(prev_hash.encode() + b"\n" + canonical(fields)).hexdigest()
+
+
+def fields_of(event: GradeEvent) -> dict[str, Any]:
+    return {name: getattr(event, name) for name in HASHED_FIELDS}
+
+
+async def lock(session: AsyncSession, university_id: uuid.UUID) -> None:
+    """Hold the university's chain lock until the transaction ends (re-entrant)."""
+    await session.execute(_LOCK_SQL, {"key": f"grade_chain:{university_id}"})
+
+
+async def append(session: AsyncSession, university_id: uuid.UUID, **values: Any) -> GradeEvent:
+    """Add the next event of `university_id`'s chain to `session` and flush it.
+
+    `values` are every hashed field except `university_id`, `seq` and `occurred_at`.
+    Call inside the transaction that changes the grade.
+    """
+    await lock(session, university_id)
+    last = (
+        await session.execute(
+            select(GradeEvent.seq, GradeEvent.hash)
+            .where(GradeEvent.university_id == university_id)
+            .order_by(GradeEvent.seq.desc())
+            .limit(1)
+        )
+    ).one_or_none()
+    seq, prev_hash = (last.seq + 1, last.hash) if last is not None else (1, GENESIS)
+    # Postgres keeps microseconds: the stored time hashes to the same string.
+    fields = {
+        **values,
+        "university_id": university_id,
+        "seq": seq,
+        "occurred_at": datetime.now(UTC),
+    }
+    event = GradeEvent(**fields, prev_hash=prev_hash, hash=event_hash(prev_hash, fields))
+    session.add(event)
+    await session.flush()
+    return event
+
+
+@dataclass(frozen=True)
+class ChainCheck:
+    ok: bool
+    events: int
+    # The first event whose link or hash does not match, None when the chain is intact.
+    first_broken_seq: int | None
+    # Grades whose points differ from their latest event: changed past the log by
+    # someone who could switch the trigger off (the database owner).
+    unlogged_grades: int
+
+
+def check_links(events: Iterable[GradeEvent], prev_hash: str, first_seq: int) -> int | None:
+    """The first broken `seq` in consecutive `events`, or None.
+
+    `prev_hash` and `first_seq` say where the run starts: `GENESIS` and 1 for a whole
+    chain, or the event just before the run.
+    """
+    expected_seq = first_seq
+    for event in events:
+        if (
+            event.seq != expected_seq
+            or event.prev_hash != prev_hash
+            or event.hash != event_hash(prev_hash, fields_of(event))
+        ):
+            return expected_seq
+        prev_hash = event.hash
+        expected_seq += 1
+    return None
+
+
+async def _unlogged_grades(session: AsyncSession, university_id: uuid.UUID) -> int:
+    latest = (
+        select(GradeEvent.new_points)
+        .where(GradeEvent.university_id == university_id, GradeEvent.grade_id == Grade.id)
+        .order_by(GradeEvent.seq.desc())
+        .limit(1)
+        .scalar_subquery()
+    )
+    count = await session.scalar(
+        select(func.count())
+        .select_from(Grade)
+        .where(Grade.university_id == university_id, latest.is_distinct_from(Grade.points))
+    )
+    return int(count or 0)
+
+
+async def verify(session: AsyncSession, university_id: uuid.UUID) -> ChainCheck:
+    """Walk the whole chain of one university and match every grade to its last event."""
+    events = (
+        (
+            await session.execute(
+                select(GradeEvent)
+                .where(GradeEvent.university_id == university_id)
+                .order_by(GradeEvent.seq)
+            )
+        )
+        .scalars()
+        .all()
+    )
+    broken = check_links(events, GENESIS, 1)
+    unlogged = await _unlogged_grades(session, university_id)
+    return ChainCheck(
+        ok=broken is None and unlogged == 0,
+        events=len(events),
+        first_broken_seq=broken,
+        unlogged_grades=unlogged,
+    )
+
+
+async def verify_events(session: AsyncSession, events: Sequence[GradeEvent]) -> bool:
+    """Check a few events (one grade's history) against their direct predecessors.
+
+    Each event must hash correctly and link to the stored hash of event `seq - 1`, which
+    must exist. Cheaper than `verify`: it proves these rows were not edited, not that the
+    rest of the chain is intact.
+    """
+    if not events:
+        return True
+    university_id = events[0].university_id
+    wanted = {e.seq - 1 for e in events if e.seq > 1}
+    previous: dict[int, str] = {}
+    if wanted:
+        rows = await session.execute(
+            select(GradeEvent.seq, GradeEvent.hash).where(
+                GradeEvent.university_id == university_id, GradeEvent.seq.in_(wanted)
+            )
+        )
+        previous = {r.seq: r.hash for r in rows}
+    for event in events:
+        prev = GENESIS if event.seq == 1 else previous.get(event.seq - 1)
+        if prev is None or event.prev_hash != prev:
+            return False
+        if event.hash != event_hash(prev, fields_of(event)):
+            return False
+    return True

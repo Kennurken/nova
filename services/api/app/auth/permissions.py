@@ -32,6 +32,10 @@ class Permission(StrEnum):
     GROUP_CURATOR_ASSIGN = "groups:assign_curator"
     LESSONS_DELETE = "lessons:delete"
     STRUCTURE_IMPORT = "structure:import"
+    # Grades (B3): rows scoped by app/grades/scope.py.
+    GRADES_READ = "grades:read"
+    GRADES_WRITE = "grades:write"
+    GRADES_CHAIN_VERIFY = "grades:verify_chain"
 
 
 _EVERYONE: Final = frozenset(UNIVERSITY_ROLES)
@@ -46,6 +50,11 @@ GRANTS: Final[dict[Permission, frozenset[UniversityRole]]] = {
     Permission.GROUP_CURATOR_ASSIGN: frozenset({"dean_office", "rectorate", "university_admin"}),
     Permission.LESSONS_DELETE: _ADMIN,
     Permission.STRUCTURE_IMPORT: _ADMIN,
+    Permission.GRADES_READ: _EVERYONE,
+    # Teaching roles write grades of their own lessons; the university admin corrects any
+    # grade with a reason (ruling 2026-11-12). Rectorate reads only.
+    Permission.GRADES_WRITE: frozenset({"teacher", "curator", "dean_office", "university_admin"}),
+    Permission.GRADES_CHAIN_VERIFY: frozenset({"rectorate", "university_admin"}),
 }
 
 # Marker attribute on dependencies produced by `permit`, read by the route coverage test.

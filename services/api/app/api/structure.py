@@ -20,6 +20,7 @@ from app.auth.permissions import Permission, permit
 from app.auth.realm import USERS, ClientInfo, audit
 from app.db.models import Building
 from app.errors import ApiError, ErrorBody
+from app.grades.models import Grade
 from app.structure.models import (
     Department,
     Faculty,
@@ -555,12 +556,16 @@ async def _locked_lesson(db: AsyncSession, user: Principal, lesson_id: uuid.UUID
 @router.delete(
     "/lessons/{lesson_id}",
     status_code=status.HTTP_204_NO_CONTENT,
+    responses={409: {"model": ErrorBody}},
     summary="Delete a lesson (university admin only, audited)",
 )
 async def delete_lesson(
     lesson_id: uuid.UUID, user: LessonDeleter, db: TenantSession, request: Request
 ) -> None:
     lesson = await _locked_lesson(db, user, lesson_id)
+    if await db.scalar(select(Grade.id).where(Grade.lesson_id == lesson.id).limit(1)):
+        # Grades are records; a lesson that has them stays in the timetable history.
+        raise ApiError(409, "lesson_has_grades", "The lesson has grades and cannot be deleted")
     audit(
         db,
         USERS,

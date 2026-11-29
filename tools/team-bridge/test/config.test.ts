@@ -35,12 +35,36 @@ function errors(result: ConfigResult): string[] {
 }
 
 describe("parseTeamConfig", () => {
+  test("role ID lists are parsed and validated", () => {
+    const { config } = ok(
+      parseTeamConfig({
+        devRoles: ["1574338843925282826"],
+        agentRoles: ["1574339214462427146", "1574337644513591316"],
+        guestRoles: ["1574340065004363847"],
+      }),
+    );
+    expect(config.devRoles).toEqual(["1574338843925282826"]);
+    expect(config.agentRoles).toEqual(["1574339214462427146", "1574337644513591316"]);
+    expect(config.guestRoles).toEqual(["1574340065004363847"]);
+    expect(errors(parseTeamConfig({ guestRoles: ["Guest"] })).length).toBe(1);
+  });
+
+  test("a role in both devRoles and guestRoles warns", () => {
+    const { warnings } = ok(
+      parseTeamConfig({ devRoles: ["1574338843925282826"], guestRoles: ["1574338843925282826"] }),
+    );
+    expect(warnings.some((w) => w.includes("both devRoles and guestRoles"))).toBe(true);
+  });
+
   test("an empty object gives the documented defaults", () => {
     const { config, warnings } = ok(parseTeamConfig({}));
     expect(config).toEqual({
       slot: "agent",
       devs: [],
       teammateBots: [],
+      devRoles: [],
+      agentRoles: [],
+      guestRoles: [],
       channels: {},
       loop: { maxConsecutiveBotMessages: 6, cooldownMinutes: 15, maxPairMessagesPer10Min: 4 },
       outsider: { mode: "reply", cooldownMinutes: 60, replies: [...DEFAULT_OUTSIDER_REPLIES] },

@@ -36,6 +36,12 @@ export type TeamConfig = {
   devs: string[];
   /** Discord user IDs of the team's bots. This bot's own ID may be listed too; it is ignored. */
   teammateBots: string[];
+  /** Discord role IDs: a person holding any of them counts as a dev. */
+  devRoles: string[];
+  /** Discord role IDs: a bot holding any of them counts as a teammate agent. */
+  agentRoles: string[];
+  /** Discord role IDs: a person holding any of them is a guest (heard, cannot answer permission prompts). */
+  guestRoles: string[];
   /** Channel name -> channel ID, so the model knows where #ai-chat or #pr are. */
   channels: Record<string, string>;
   loop: LoopSettings;
@@ -56,7 +62,17 @@ const OUTSIDER_MODES: readonly OutsiderMode[] = ["reply", "silent", "deliver"];
 /** Discord rejects messages over 2000 characters. */
 const MAX_REPLY_LENGTH = 2000;
 
-const TOP_KEYS = ["slot", "devs", "teammateBots", "channels", "loop", "outsider"];
+const TOP_KEYS = [
+  "slot",
+  "devs",
+  "teammateBots",
+  "devRoles",
+  "agentRoles",
+  "guestRoles",
+  "channels",
+  "loop",
+  "outsider",
+];
 const LOOP_KEYS = ["maxConsecutiveBotMessages", "cooldownMinutes", "maxPairMessagesPer10Min"];
 const OUTSIDER_KEYS = ["mode", "cooldownMinutes", "replies"];
 
@@ -76,6 +92,9 @@ export function defaultTeamConfig(): TeamConfig {
     slot: "agent",
     devs: [],
     teammateBots: [],
+    devRoles: [],
+    agentRoles: [],
+    guestRoles: [],
     channels: {},
     loop: { maxConsecutiveBotMessages: 6, cooldownMinutes: 15, maxPairMessagesPer10Min: 4 },
     outsider: { mode: "reply", cooldownMinutes: 60, replies: [...DEFAULT_OUTSIDER_REPLIES] },
@@ -284,6 +303,14 @@ export function parseTeamConfig(raw: unknown): ConfigResult {
   }
   config.devs = idList(raw.devs, "devs", p) ?? config.devs;
   config.teammateBots = idList(raw.teammateBots, "teammateBots", p) ?? config.teammateBots;
+  config.devRoles = idList(raw.devRoles, "devRoles", p) ?? config.devRoles;
+  config.agentRoles = idList(raw.agentRoles, "agentRoles", p) ?? config.agentRoles;
+  config.guestRoles = idList(raw.guestRoles, "guestRoles", p) ?? config.guestRoles;
+  for (const id of config.guestRoles) {
+    if (config.devRoles.includes(id)) {
+      p.warnings.push(`${id} is in both devRoles and guestRoles: holders count as dev`);
+    }
+  }
   for (const id of config.devs) {
     if (config.teammateBots.includes(id)) {
       p.warnings.push(

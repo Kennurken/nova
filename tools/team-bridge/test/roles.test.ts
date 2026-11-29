@@ -6,6 +6,50 @@ const KEN_1_BOT = "1574335746075005019";
 const TYOMA_BOT = "1574336208434237521";
 const team = { devs: [KEN], teammateBots: [KEN_1_BOT, TYOMA_BOT] };
 
+const DEV_ROLE = "1574338843925282826";
+const AGENT_ROLE = "1574339214462427146";
+const GUEST_ROLE = "1574340065004363847";
+const byRoles = {
+  devs: [],
+  teammateBots: [],
+  devRoles: [DEV_ROLE],
+  agentRoles: [AGENT_ROLE],
+  guestRoles: [GUEST_ROLE],
+};
+const STRANGER = "221773638772129792";
+
+describe("senderRole by Discord roles", () => {
+  test("a human with a dev role is a dev", () => {
+    expect(senderRole({ id: STRANGER, bot: false, roleIds: [DEV_ROLE] }, byRoles)).toBe("dev");
+  });
+  test("a human with a guest role is a guest", () => {
+    expect(senderRole({ id: STRANGER, bot: false, roleIds: [GUEST_ROLE] }, byRoles)).toBe("guest");
+  });
+  test("dev wins over guest", () => {
+    expect(senderRole({ id: STRANGER, bot: false, roleIds: [GUEST_ROLE, DEV_ROLE] }, byRoles)).toBe(
+      "dev",
+    );
+  });
+  test("a bot with an agent role is an agent", () => {
+    expect(
+      senderRole({ id: "999999999999999999", bot: true, roleIds: [AGENT_ROLE] }, byRoles),
+    ).toBe("agent");
+  });
+  test("a human with only the agent role is still a person", () => {
+    expect(senderRole({ id: STRANGER, bot: false, roleIds: [AGENT_ROLE] }, byRoles)).toBe(
+      "outsider",
+    );
+  });
+  test("a bot with a dev or guest role has no role", () => {
+    expect(
+      senderRole({ id: "999999999999999999", bot: true, roleIds: [DEV_ROLE, GUEST_ROLE] }, byRoles),
+    ).toBeNull();
+  });
+  test("no roles (DM) falls back to the ID lists", () => {
+    expect(senderRole({ id: STRANGER, bot: false }, byRoles)).toBe("outsider");
+  });
+});
+
 describe("senderRole", () => {
   test("a human in devs is a dev", () => {
     expect(senderRole({ id: KEN, bot: false }, team)).toBe("dev");

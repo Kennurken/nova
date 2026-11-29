@@ -631,3 +631,42 @@ describe("helpers", () => {
     if (d.action === "pair") expect(d.code).toMatch(/^[0-9a-f]{6}$/);
   });
 });
+
+describe("roles from Discord", () => {
+  const GUEST_ROLE = "1574340065004363847";
+  const AGENT_ROLE = "1574339214462427146";
+  const roleTeam = { guestRoles: [GUEST_ROLE], agentRoles: [AGENT_ROLE] };
+
+  test("a guest is heard in an opted-in channel when addressed", () => {
+    const { decide } = setup(roleTeam);
+    const d = decide(stranger({ authorRoleIds: [GUEST_ROLE], mentionsMe: true }));
+    expect(d).toEqual({ action: "deliver", role: "guest" });
+  });
+
+  test("a guest follows requireMention like a dev", () => {
+    const { decide } = setup(roleTeam);
+    expect(decide(stranger({ authorRoleIds: [GUEST_ROLE] })).action).toBe("drop");
+    expect(decide(stranger({ authorRoleIds: [GUEST_ROLE], channelId: PR }))).toEqual({
+      action: "deliver",
+      role: "guest",
+    });
+  });
+
+  test("a guest cannot answer a permission prompt", () => {
+    const { decide } = setup(roleTeam);
+    const a = access({ allowFrom: [KEN, STRANGER] });
+    const d = decide(
+      stranger({ authorRoleIds: [GUEST_ROLE], isDM: true, channelId: DM, content: "yes abcde" }),
+      a,
+    );
+    expect(d).toEqual({ action: "deliver", role: "guest" });
+  });
+
+  test("a bot holding an agent role is a teammate", () => {
+    const { decide } = setup(roleTeam);
+    const d = decide(
+      facts({ authorId: CI_BOT, authorIsBot: true, authorRoleIds: [AGENT_ROLE], mentionsMe: true }),
+    );
+    expect(d).toEqual({ action: "deliver", role: "agent" });
+  });
+});

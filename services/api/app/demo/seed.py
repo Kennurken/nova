@@ -152,7 +152,9 @@ async def _seed_grades(db: AsyncSession, university_id: uuid.UUID, today: date) 
     agent, and keeps the real time of the run: the log never pretends to be older.
     """
     until = min(today, grades.GRADES_UNTIL)
-    term = (await db.execute(select(Term).where(Term.code == data.TERM["code"]))).scalar_one()
+    term = (
+        await db.execute(select(Term).where(Term.code == engine.normalize_code(data.TERM["code"])))
+    ).scalar_one()
     lessons = (
         (await db.execute(select(Lesson).where(Lesson.term_id == term.id).order_by(Lesson.id)))
         .scalars()

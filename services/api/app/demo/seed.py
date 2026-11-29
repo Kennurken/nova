@@ -169,7 +169,7 @@ async def _seed_grades(db: AsyncSession, university_id: uuid.UUID, today: date) 
     for group_id, student_id, login in members:
         students.setdefault(group_id, []).append((student_id, login))
     # Points are keyed by subject code, not id: every database gets the same demo.
-    codes = dict((await db.execute(select(Subject.id, Subject.code))).tuples().all())
+    codes = {row.id: row.code for row in await db.execute(select(Subject.id, Subject.code))}
     teacher_ids = {lesson.teacher_id for lesson in lessons}
     roles = {
         row.id: row.role

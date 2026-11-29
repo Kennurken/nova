@@ -36,7 +36,9 @@ class Building(UuidPkMixin, TenantMixin, TimestampMixin, Base):
     name: Mapped[str] = mapped_column(String(255))
 
 
-# Register the auth (B1), structure (B2) and grades (B3) tables on the same metadata.
+# Register the auth (B1), structure (B2), grades (B3) and leads (DEMO-B5) tables on the same
+# metadata.
 from app.auth import models as _auth_models  # noqa: E402, F401
 from app.grades import models as _grades_models  # noqa: E402, F401
+from app.leads import models as _leads_models  # noqa: E402, F401
 from app.structure import models as _structure_models  # noqa: E402, F401

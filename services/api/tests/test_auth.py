@@ -323,7 +323,8 @@ async def test_temporary_password_must_be_changed(
     assert "password_changed" in await audit_events(app_engine, tenants.a, student.id)
 
 
-async def _enroll(client: httpx.AsyncClient, challenge: str) -> tuple[str, dict[str, Any]]:
+async def _enroll(client: httpx.AsyncClient, challenge: str) -> tuple[str, str, dict[str, Any]]:
+    """Enrol TOTP; returns (secret, the code that confirmed it, response body)."""
     enrollment = (
         await client.post("/auth/totp/enroll", json={"challenge_token": challenge})
     ).json()
@@ -333,14 +334,14 @@ async def _enroll(client: httpx.AsyncClient, challenge: str) -> tuple[str, dict[
         "/auth/totp/enroll/confirm", json={"challenge_token": challenge, "code": "000000"}
     )
     if wrong.status_code == 200:  # astronomically unlikely: 000000 was the real code
-        return secret, wrong.json()
+        return secret, "000000", wrong.json()
     assert wrong.json()["code"] == "invalid_totp_code"
+    code = pyotp.TOTP(secret).now()
     confirmed = await client.post(
-        "/auth/totp/enroll/confirm",
-        json={"challenge_token": challenge, "code": pyotp.TOTP(secret).now()},
+        "/auth/totp/enroll/confirm", json={"challenge_token": challenge, "code": code}
     )
     assert confirmed.status_code == 200, confirmed.text
-    return secret, confirmed.json()
+    return secret, code, confirmed.json()
 
 
 async def test_teacher_must_enrol_totp_and_then_use_it(
@@ -356,19 +357,19 @@ async def test_teacher_must_enrol_totp_and_then_use_it(
         )
     ).json()
     assert body["status"] == "totp_enrollment_required"
-    teacher.password, (teacher.totp_secret, done) = (
-        fresh,
-        await _enroll(client, body["challenge_token"]),
-    )
+    teacher.password = fresh
+    teacher.totp_secret, enrol_code, done = await _enroll(client, body["challenge_token"])
     assert done["status"] == "ok"
     assert len(done["recovery_codes"]) == 10
 
     # Next sign-in asks for the code; the code already used at enrolment is refused.
+    # Replay that exact code: a freshly generated one may belong to the next 30 s step
+    # and be accepted legitimately.
     body = (await login(client, teacher)).json()
     assert body["status"] == "totp_required"
     replay = await client.post(
         "/auth/login/totp",
-        json={"challenge_token": body["challenge_token"], "code": teacher.code()},
+        json={"challenge_token": body["challenge_token"], "code": enrol_code},
     )
     assert replay.json()["code"] == "invalid_totp_code"
     # A recovery code works once.
@@ -797,7 +798,7 @@ async def test_platform_admin_first_sign_in(
         )
     ).json()
     assert body["status"] == "totp_enrollment_required"
-    _, done = await _enroll(client, body["challenge_token"])
+    _, _, done = await _enroll(client, body["challenge_token"])
     assert done["status"] == "ok"
     me = (await client.get("/auth/me", headers=bearer(done["tokens"]))).json()
     assert me["kind"] == "platform"

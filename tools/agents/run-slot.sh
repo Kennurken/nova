@@ -81,8 +81,8 @@ CMD=(claude --mcp-config "$MCP" --dangerously-load-development-channels server:z
 
 echo "слот $SLOT · аккаунт $ACCOUNT · worktree $WORKTREE · мост $STATE_DIR"
 if [[ "$DRY" == 1 ]]; then
-  printf 'cd %q && env' "$WORKTREE"; printf ' %q' "${CONFIG_ENV[@]}" "${CMD[@]}"; echo
+  printf 'cd %q && env' "$WORKTREE"; printf ' %q' ${CONFIG_ENV[@]+"${CONFIG_ENV[@]}"} "${CMD[@]}"; echo
   exit 0
 fi
 cd "$WORKTREE"
-exec env "${CONFIG_ENV[@]}" "${CMD[@]}"
+exec env ${CONFIG_ENV[@]+"${CONFIG_ENV[@]}"} "${CMD[@]}"

@@ -65,7 +65,11 @@ function scheduleRefresh(expiresInSeconds: number): void {
   refreshTimer = setTimeout(() => void silentRefresh(), delayMs);
 }
 
-function storeTokens(tokens: { access_token: string; refresh_token: string; expires_in: number }): void {
+function storeTokens(tokens: {
+  access_token: string;
+  refresh_token: string;
+  expires_in: number;
+}): void {
   accessToken = tokens.access_token;
   refreshToken = tokens.refresh_token;
   writeRefreshToken(tokens.refresh_token);

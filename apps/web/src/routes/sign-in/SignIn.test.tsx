@@ -70,7 +70,9 @@ describe("SignIn", () => {
     await user.type(screen.getByLabelText(/^6-значный код/), "123456");
     await user.click(screen.getByRole("button", { name: "Продолжить" }));
 
-    expect(await screen.findByRole("heading", { name: "Сохраните коды восстановления" })).toBeTruthy();
+    expect(
+      await screen.findByRole("heading", { name: "Сохраните коды восстановления" }),
+    ).toBeTruthy();
     expect(screen.getByText("aaaa-1111")).toBeTruthy();
     expect(settleSignIn).toHaveBeenCalledTimes(1);
 

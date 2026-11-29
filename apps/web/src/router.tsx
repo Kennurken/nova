@@ -1,4 +1,10 @@
-import { createRootRoute, createRoute, createRouter, Outlet, redirect } from "@tanstack/react-router";
+import {
+  createRootRoute,
+  createRoute,
+  createRouter,
+  Outlet,
+  redirect,
+} from "@tanstack/react-router";
 import { ensureReady, getSnapshot } from "./lib/authStore";
 import { Home } from "./routes/Home";
 import { NotFound } from "./routes/NotFound";

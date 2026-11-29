@@ -35,6 +35,13 @@ def _table(name: str, rows: list[list[str]]) -> list[list[object]]:
 
 # Fictional on purpose: invented names, every reference resolves inside the file.
 SAMPLE: dict[str, list[list[object]]] = {
+    "terms": _table(
+        "terms",
+        [
+            ["2026-AUT", "Autumn term 2026", "2026-09-01", "2026-12-26"],
+            ["2027-SPR", "Spring term 2027", "2027-01-25", "2027-05-29"],
+        ],
+    ),
     "faculties": _table(
         "faculties",
         [["FIT", "Faculty of Imaginary Technology"], ["FHS", "Faculty of Fictional Studies"]],
@@ -83,10 +90,46 @@ SAMPLE: dict[str, list[list[object]]] = {
     "lessons": _table(
         "lessons",
         [
-            ["CS-21", "ALG", "teacher.one", "1", "09:00", "10:30", "", "Main Hall", "101"],
-            ["CS-21", "DB", "teacher.two", "2", "10:40", "12:10", "odd", "Main Hall", "102"],
-            ["SE-22", "DB", "teacher.two", "3", "09:00", "10:30", "even", "Main Hall", "102"],
-            ["SE-22", "LIT-1", "teacher.one", "4", "13:00", "14:30", "", "", ""],
+            [
+                "2026-AUT",
+                "CS-21",
+                "ALG",
+                "teacher.one",
+                "1",
+                "09:00",
+                "10:30",
+                "",
+                "lecture",
+                "Main Hall",
+                "101",
+            ],
+            [
+                "2026-AUT",
+                "CS-21",
+                "DB",
+                "teacher.two",
+                "2",
+                "10:40",
+                "12:10",
+                "odd",
+                "lab",
+                "Main Hall",
+                "102",
+            ],
+            [
+                "2026-AUT",
+                "SE-22",
+                "DB",
+                "teacher.two",
+                "3",
+                "09:00",
+                "10:30",
+                "even",
+                "practice",
+                "Main Hall",
+                "102",
+            ],
+            ["2027-SPR", "SE-22", "LIT-1", "teacher.one", "4", "13:00", "14:30", "", "", "", ""],
         ],
     ),
 }

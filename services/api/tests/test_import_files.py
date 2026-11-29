@@ -494,6 +494,7 @@ def test_template_has_every_sheet_and_a_readme() -> None:
 def test_cell_values_become_text() -> None:
     header: list[object] = [c.name for c in spec.SHEETS_BY_NAME["lessons"].columns]
     row: list[object] = [
+        "T",  # term_code
         "G",  # group_code
         "S",  # subject_code
         "t.one",  # teacher_login
@@ -501,6 +502,7 @@ def test_cell_values_become_text() -> None:
         datetime.time(9, 5),  # starts_at
         datetime.time(10, 30),  # ends_at
         "  odd  ",  # week_parity: stripped
+        "Lab",  # type: kept as typed, the engine lowercases it
         "Hall",
         102.0,  # room: integral float
     ]

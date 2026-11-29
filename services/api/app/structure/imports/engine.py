@@ -16,7 +16,7 @@ import unicodedata
 import uuid
 from collections.abc import Callable, Iterable, Sequence
 from dataclasses import asdict, dataclass, field
-from datetime import time
+from datetime import date, datetime, time
 from typing import Any, Final
 
 from sqlalchemy import Select, func, select, text
@@ -44,6 +44,8 @@ from app.structure.imports.spec import (
 )
 from app.structure.models import (
     CODE_MAX,
+    DEFAULT_LESSON_TYPE,
+    LESSON_TYPES,
     NAME_MAX,
     WEEK_PARITIES,
     Department,
@@ -55,6 +57,7 @@ from app.structure.models import (
     StructureImport,
     StudyGroup,
     Subject,
+    Term,
 )
 
 # Codes the engine itself reports; the parser adds `formula_not_allowed` and `too_long`.
@@ -69,6 +72,10 @@ ENGINE_ERROR_CODES: Final = frozenset(
         "invalid_time",
         "invalid_time_range",
         "invalid_week_parity",
+        "invalid_lesson_type",
+        "invalid_date",
+        "invalid_date_range",
+        "unknown_term",
         "duplicate_in_file",
         "unknown_faculty",
         "unknown_department",
@@ -96,6 +103,8 @@ _LOCK_SQL: Final = text(
 _CODE_PATTERN: Final = re.compile(rf"[^\W_][\w .\-/]{{0,{CODE_MAX - 1}}}")
 _TIME_PATTERN: Final = re.compile(r"([0-9]{1,2}):([0-9]{2})(?::00)?")
 _WEEKDAY_PATTERN: Final = re.compile(r"[0-9]{1,2}")
+_ISO_DATE_PATTERN: Final = re.compile(r"([0-9]{4})-([0-9]{2})-([0-9]{2})(?:T00:00:00)?")
+_DOTTED_DATE_PATTERN: Final = re.compile(r"([0-9]{1,2})\.([0-9]{1,2})\.([0-9]{4})")
 _UNIQUE_VIOLATION: Final = "23505"
 _FOREIGN_KEY_VIOLATION: Final = "23503"
 
@@ -188,6 +197,26 @@ def parse_week_parity(value: str) -> str | None:
     return parity if parity in WEEK_PARITIES else None
 
 
+def parse_lesson_type(value: str) -> str | None:
+    lesson_type = squash(value).lower()
+    return lesson_type if lesson_type in LESSON_TYPES else None
+
+
+def parse_date(value: str) -> date | None:
+    """`YYYY-MM-DD` (also what a date cell gives, with a midnight time) or `DD.MM.YYYY`."""
+    text_value = squash(value)
+    if match := _ISO_DATE_PATTERN.fullmatch(text_value):
+        year, month, day = int(match[1]), int(match[2]), int(match[3])
+    elif match := _DOTTED_DATE_PATTERN.fullmatch(text_value):
+        day, month, year = int(match[1]), int(match[2]), int(match[3])
+    else:
+        return None
+    try:
+        return datetime(year, month, day).date()
+    except ValueError:  # 31 February, month 13, year 0
+        return None
+
+
 def clean_file_name(name: str | None) -> str | None:
     """Last path component, without control/format characters, at most 255 chars."""
     if not name:
@@ -248,6 +277,7 @@ class _Plan:
 class _Snapshot:
     """The rows of the current university the file can refer to, read in bulk."""
 
+    terms: dict[str, Term] = field(default_factory=dict)
     faculties: dict[str, Faculty] = field(default_factory=dict)
     departments: dict[str, Department] = field(default_factory=dict)
     users: dict[str, User] = field(default_factory=dict)
@@ -257,7 +287,9 @@ class _Snapshot:
     memberships: dict[uuid.UUID, GroupMember] = field(default_factory=dict)
     buildings: dict[str, uuid.UUID] = field(default_factory=dict)
     rooms: dict[tuple[str, str], uuid.UUID] = field(default_factory=dict)
-    lessons: dict[tuple[uuid.UUID, uuid.UUID, int, time, str], Lesson] = field(default_factory=dict)
+    lessons: dict[tuple[uuid.UUID, uuid.UUID, uuid.UUID, int, time, str], Lesson] = field(
+        default_factory=dict
+    )
 
 
 @dataclass(frozen=True)
@@ -363,6 +395,15 @@ class _Cells:
             self.error(column, "invalid_week_parity")
         return parity
 
+    def lesson_type(self, column: str) -> str | None:
+        """None for an empty cell too: "the default for a new lesson, else unchanged"."""
+        if not self.raw(column):
+            return None
+        return self._parsed(column, parse_lesson_type, "invalid_lesson_type")
+
+    def date(self, column: str) -> date | None:
+        return self._parsed(column, parse_date, "invalid_date")
+
 
 class _Planner:
     """Walks the sheets in `spec.SHEETS` order. Every valid key is registered even when
@@ -382,6 +423,7 @@ class _Planner:
         # Natural key -> id: rows already stored, plus ids generated for rows this import
         # creates. Seeded from the database so a file without the parent sheet (a
         # students-only CSV) still resolves its references.
+        self.term_ids = {code: row.id for code, row in snap.terms.items()}
         self.faculty_ids = {code: row.id for code, row in snap.faculties.items()}
         self.department_ids = {code: row.id for code, row in snap.departments.items()}
         self.group_ids = {code: row.id for code, row in snap.groups.items()}
@@ -395,6 +437,7 @@ class _Planner:
 
     def run(self) -> _Plan:
         handlers: dict[str, Callable[[_Cells], None]] = {
+            "terms": self._term,
             "faculties": self._faculty,
             "departments": self._department,
             "staff": self._staff,
@@ -473,6 +516,24 @@ class _Planner:
         self._count(sheet, 0 if created else 1 if changed else 2)
 
     # sheets
+
+    def _term(self, cells: _Cells) -> None:
+        code, name = cells.code("code"), cells.name("name")
+        starts_on, ends_on = cells.date("starts_on"), cells.date("ends_on")
+        if starts_on is not None and ends_on is not None and ends_on <= starts_on:
+            cells.error("ends_on", "invalid_date_range")
+        if code is None or not self._first(cells, code, "code"):
+            return
+        existing = self.snap.terms.get(code)
+        self.term_ids[code] = existing.id if existing else uuid.uuid4()
+        if cells.failed:
+            return
+        values = {"name": name, "starts_on": starts_on, "ends_on": ends_on}
+        if existing is None:
+            self._write("terms", Term, None, id=self.term_ids[code], code=code, **values)
+            self._settle("terms", True, False)
+        else:
+            self._settle("terms", False, self._update("terms", existing, values))
 
     def _faculty(self, cells: _Cells) -> None:
         code, name = cells.code("code"), cells.name("name")
@@ -699,6 +760,10 @@ class _Planner:
         return True, room_id
 
     def _lesson(self, cells: _Cells) -> None:
+        term_code = cells.code("term_code")
+        term_id = self.term_ids.get(term_code) if term_code else None
+        if term_code and term_id is None:
+            cells.error("term_code", "unknown_term")
         group_code, subject_code = cells.code("group_code"), cells.code("subject_code")
         group_id = self.group_ids.get(group_code) if group_code else None
         if group_code and group_id is None:
@@ -718,21 +783,26 @@ class _Planner:
         if starts_at is not None and ends_at is not None and ends_at <= starts_at:
             cells.error("ends_at", "invalid_time_range")
         parity = cells.week_parity("week_parity")
+        lesson_type = cells.lesson_type("type")
         room_given, room_id = self._lesson_room(cells)
-        key = (group_code, subject_code, weekday, starts_at, parity)
+        # The type is not in the key: one class of a subject per group and slot.
+        key = (term_code, group_code, subject_code, weekday, starts_at, parity)
         if None in key or not self._first(cells, key, "group_code"):
             return
         if cells.failed or group_id is None or subject_id is None or teacher is None:
             return
-        if weekday is None or starts_at is None or parity is None:  # unreachable: in the key
-            return
-        existing = self.snap.lessons.get((group_id, subject_id, weekday, starts_at, parity))
+        if term_id is None or weekday is None or starts_at is None or parity is None:
+            return  # unreachable: all four are in the key or reported above
+        existing = self.snap.lessons.get(
+            (term_id, group_id, subject_id, weekday, starts_at, parity)
+        )
         if existing is None:
             self._write(
                 "lessons",
                 Lesson,
                 None,
                 id=uuid.uuid4(),
+                term_id=term_id,
                 group_id=group_id,
                 subject_id=subject_id,
                 teacher_id=teacher,
@@ -741,12 +811,15 @@ class _Planner:
                 starts_at=starts_at,
                 ends_at=ends_at,
                 week_parity=parity,
+                lesson_type=lesson_type or DEFAULT_LESSON_TYPE,
             )
             self._settle("lessons", True, False)
             return
         values: dict[str, Any] = {"teacher_id": teacher, "ends_at": ends_at}
         if room_given:  # empty: keep the current room
             values["room_id"] = room_id
+        if lesson_type is not None:  # empty: keep the current type
+            values["lesson_type"] = lesson_type
         self._settle("lessons", False, self._update("lessons", existing, values))
 
 
@@ -793,6 +866,9 @@ async def _snapshot(db: AsyncSession, parsed: ParsedFile) -> _Snapshot:
     def codes(*refs: tuple[str, str]) -> set[str]:
         return _column_values(parsed, refs, normalize_code)
 
+    term_codes = codes(("terms", "code"), ("lessons", "term_code"))
+    for term in await _fetch(db, term_codes, lambda c: select(Term).where(Term.code.in_(c))):
+        snap.terms[term.code] = term
     faculty_codes = codes(
         ("faculties", "code"), ("departments", "faculty_code"), ("staff", "faculty_code")
     )
@@ -857,6 +933,7 @@ async def _snapshot(db: AsyncSession, parsed: ParsedFile) -> _Snapshot:
         db, lesson_groups, lambda c: select(Lesson).where(Lesson.group_id.in_(c))
     ):
         key = (
+            lesson.term_id,
             lesson.group_id,
             lesson.subject_id,
             lesson.weekday,

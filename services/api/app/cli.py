@@ -1,9 +1,11 @@
 """Operator commands.
 
     uv run python -m app.cli create-platform-admin <login>
+    uv run python -m app.cli seed-demo [--reset-credentials] [--i-know-this-is-not-prod]
 
-Prints a temporary password once; the admin must change it and enrol TOTP at first
-sign-in. Uses DATABASE_URL (the app role).
+`create-platform-admin` prints a temporary password once; the admin must change it and
+enrol TOTP at first sign-in. `seed-demo` loads the fictional demo university (see
+`app/demo/`) and prints the demo credentials once. Both use DATABASE_URL (the app role).
 """
 
 import argparse

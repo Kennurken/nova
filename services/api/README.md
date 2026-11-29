@@ -12,8 +12,11 @@ uv sync
 uv run python -m app.db.bootstrap   # один раз: база и две роли (нужен DB_ADMIN_URL суперпользователя)
 uv run alembic upgrade head          # миграции от роли-владельца (MIGRATION_DATABASE_URL)
 uv run python -m app.cli create-platform-admin <login>   # первый админ платформы, временный пароль
+uv run python -m app.cli seed-demo     # демо-вуз `demo` на вымышленных данных, пароль и TOTP печатаются один раз
 uv run uvicorn app.main:app --reload --port 8000
 ```
+
+`seed-demo` (DEMO-B1) — только для разработки и показа: при `ENVIRONMENT` не `development`/`test` команда отказывается работать без `--i-know-this-is-not-prod`. Создаёт вуз `demo` с админом `demo.admin`, факультетом, тремя группами по 20 студентов, шестью преподавателями, куратором, предметами, корпусами и расписанием на осенний семестр 2026 (данные в `app/demo/data.py`, все имена выдуманы). Повторный запуск ничего не меняет. Пароль и секреты TOTP выдаются только новым аккаунтам и печатаются один раз; `--reset-credentials` выдаёт новые всем демо-аккаунтам. У каждой выдачи есть событие `demo_credentials_set` в журнале входа.
 
 - `GET /health` — процесс жив.
 - `GET /health/ready` — база отвечает и роль приложения не может обойти RLS (иначе 503).

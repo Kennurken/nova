@@ -1,6 +1,6 @@
 import { useNavigate } from "@tanstack/react-router";
 import type { SignInStep } from "@zofu/api-client";
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import { settleSignIn } from "../../lib/authStore";
 import { CredentialsStep } from "./CredentialsStep";
 import { EnrollStep } from "./EnrollStep";
@@ -15,6 +15,17 @@ type Step =
   | { kind: "enroll"; challengeToken: string }
   | { kind: "totp"; challengeToken: string }
   | { kind: "recovery"; codes: string[] };
+
+// Checked locally, not imported from `authStore.ts`: Vite replaces `import.meta.env.*`
+// with a literal in every file, but only a literal computed in *this* file folds the
+// ternary away at build time and drops the `import()` with it (verified against the
+// built `dist/`: a cross-module `isDemoMode` import left the dead branch in place and
+// shipped `demo/accounts.ts` into every build). A real build (no `VITE_DEMO`) must
+// never pull the fictional roster in.
+const DEMO_MODE = (import.meta.env.VITE_DEMO as string | undefined) === "1";
+const DemoHint = DEMO_MODE
+  ? lazy(() => import("../../demo/DemoHint").then((m) => ({ default: m.DemoHint })))
+  : null;
 
 /** `/sign-in`: login, forced password change, TOTP enrolment, the code, then the cabinet. */
 export function SignIn() {
@@ -53,6 +64,11 @@ export function SignIn() {
       )}
       {step.kind === "recovery" && (
         <RecoveryCodes codes={step.codes} onContinue={() => void navigate({ to: "/" })} />
+      )}
+      {DemoHint && (
+        <Suspense fallback={null}>
+          <DemoHint />
+        </Suspense>
       )}
     </SignInLayout>
   );

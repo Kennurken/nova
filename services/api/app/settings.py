@@ -50,6 +50,9 @@ class Settings(BaseSettings):
     login_window_seconds: int = 900
     login_max_failures_per_account: int = 10
     login_max_failures_per_ip: int = 50
+    # Public pilot request form (DEMO-B5, LND-080): accepted requests per IP per window.
+    leads_max_per_ip: int = 5
+    leads_window_seconds: int = 3600
     totp_max_failures: int = 5
 
     # Structure import (B2). Hard limits on what one uploaded file may cost the server.

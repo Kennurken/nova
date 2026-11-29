@@ -1,4 +1,4 @@
-"""Attempt limiting on Redis: fixed windows of failures per key.
+"""Attempt limiting on Redis: fixed windows of failures (sign-in) or requests (public forms).
 
 Keys never contain raw logins or IPs: they are SHA-256 digests. Failures are counted for
 unknown logins exactly like for real ones, so the limiter cannot reveal which accounts
@@ -37,6 +37,11 @@ def totp_key(kind: str, subject: str) -> str:
     return _key("totp", kind, subject)
 
 
+def public_key(form: str, ip: str) -> str:
+    """Requests to a public form (`pilot`, ...) from one IP."""
+    return _key("public", form, ip)
+
+
 _UNAVAILABLE = ApiError(503, "auth_unavailable", "Sign-in is temporarily unavailable")
 
 
@@ -68,3 +73,25 @@ async def clear(*keys: str) -> None:
         await get_redis().delete(*keys)
     except RedisError as exc:
         raise _UNAVAILABLE from exc
+
+
+async def hit(key: str, limit: int, window_seconds: int) -> None:
+    """Count one request against `key`; past `limit` in the window answer 429 + Retry-After.
+
+    Fails closed: without Redis the request is refused (503), never let through unlimited.
+    """
+    try:
+        async with get_redis().pipeline(transaction=True) as pipe:
+            pipe.incr(key)
+            pipe.expire(key, window_seconds, nx=True)
+            pipe.ttl(key)
+            count, _, ttl = await pipe.execute()
+    except RedisError as exc:
+        raise ApiError(503, "service_unavailable", "Temporarily unavailable, try later") from exc
+    if int(count) > limit:
+        raise ApiError(
+            429,
+            "rate_limited",
+            "Too many requests, try again later",
+            headers={"Retry-After": str(max(int(ttl), 1))},
+        )

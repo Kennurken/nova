@@ -97,7 +97,7 @@ def test_explicit_grants() -> None:
 # --- every route declares who may call it ---------------------------------------------
 
 PUBLIC_EXACT = frozenset({"/health", "/health/ready", "/openapi.json", "/docs", "/redoc"})
-PUBLIC_PREFIXES = ("/auth/", "/docs/")
+PUBLIC_PREFIXES = ("/auth/", "/docs/", "/public/")
 
 
 def is_public(path: str | None) -> bool:

@@ -51,6 +51,7 @@ ALL_TABLES = {
     "structure_imports",
     "grades",
     "grade_events",
+    "pilot_requests",
 }
 
 

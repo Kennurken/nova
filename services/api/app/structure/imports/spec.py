@@ -17,7 +17,9 @@ from app.structure.models import CODE_MAX, NAME_MAX
 FileFormat = Literal["xlsx", "csv"]
 
 LOGIN_MAX: Final = 64
-MAX_COLUMNS: Final = 16  # widest sheet has 9; anything wider is not our template
+DATE_MAX: Final = 19  # a date cell arrives as 2026-09-01T00:00:00
+LESSON_TYPE_MAX: Final = 16
+MAX_COLUMNS: Final = 16  # widest sheet has 11; anything wider is not our template
 MAX_SHEETS: Final = 16
 # XLSX is a zip archive: bounds checked before anything is decompressed.
 MAX_ZIP_ENTRIES: Final = 200
@@ -64,6 +66,17 @@ def _login(name: str, *, required: bool = True) -> Column:
 # In processing order: a sheet may refer to rows of the sheets above it (in the same
 # file or already in the database).
 SHEETS: Final[tuple[Sheet, ...]] = (
+    Sheet(
+        "terms",
+        (
+            _code("code"),
+            Column("name"),
+            # YYYY-MM-DD, DD.MM.YYYY or a date cell. Both days belong to the term; week 1
+            # is the Monday-to-Sunday week that contains `starts_on`.
+            Column("starts_on", max_length=DATE_MAX),
+            Column("ends_on", max_length=DATE_MAX),
+        ),
+    ),
     Sheet("faculties", (_code("code"), Column("name"))),
     Sheet("departments", (_code("code"), Column("name"), _code("faculty_code"))),
     Sheet(
@@ -88,6 +101,7 @@ SHEETS: Final[tuple[Sheet, ...]] = (
     Sheet(
         "lessons",
         (
+            _code("term_code"),  # the timetable of each term is loaded separately
             _code("group_code"),
             _code("subject_code"),
             _login("teacher_login"),
@@ -95,6 +109,8 @@ SHEETS: Final[tuple[Sheet, ...]] = (
             Column("starts_at", max_length=8),  # HH:MM, 24-hour
             Column("ends_at", max_length=8),
             Column("week_parity", required=False, max_length=4),  # all (default) | odd | even
+            # lecture | practice | lab. Empty: lecture for a new lesson, unchanged otherwise.
+            Column("type", required=False, max_length=LESSON_TYPE_MAX),
             Column("building", required=False),  # building and room: both or neither
             _code("room", required=False),
         ),
@@ -158,6 +174,10 @@ ROW_ERROR_CODES: Final = frozenset(
         "invalid_time",
         "invalid_time_range",
         "invalid_week_parity",
+        "invalid_lesson_type",
+        "invalid_date",
+        "invalid_date_range",  # ends_on is not after starts_on
+        "unknown_term",
         "duplicate_in_file",
         "unknown_faculty",
         "unknown_department",

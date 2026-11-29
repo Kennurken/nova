@@ -6,8 +6,8 @@ outside the caller's scope is never loaded and answers exactly like a missing ro
 """
 
 import uuid
-from datetime import time
-from typing import Annotated, Any
+from datetime import date, time
+from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends, Query, Request, status
 from pydantic import BaseModel
@@ -28,6 +28,7 @@ from app.structure.models import (
     Room,
     StudyGroup,
     Subject,
+    Term,
 )
 from app.structure.scope import (
     curator_assignable_groups,
@@ -36,6 +37,7 @@ from app.structure.scope import (
     visible_lessons,
     visible_subjects,
 )
+from app.structure.weeks import education_week, week_count
 
 router = APIRouter(
     prefix="/structure",
@@ -138,6 +140,72 @@ async def list_rooms(
         query = query.where(Room.building_id == building_id)
     rows = await db.execute(query.order_by(Room.building_id, Room.name).limit(limit).offset(offset))
     return [RoomOut(id=r.id, building_id=r.building_id, name=r.name) for r in rows]
+
+
+# --- terms -----------------------------------------------------------------------------
+
+
+class WeekOut(BaseModel):
+    number: int
+    parity: Literal["odd", "even"]
+
+
+class TermOut(BaseModel):
+    id: uuid.UUID
+    code: str
+    name: str
+    starts_on: date
+    ends_on: date
+    weeks: int  # how many education weeks the term spans
+    # The education week of the `date` query parameter in this term. null when no date
+    # was asked for, or the date is before the first or after the last day of the term.
+    week: WeekOut | None
+
+
+# The server does not guess "today": a university lives in its own time zone, so the
+# client sends its local date.
+OnDate = Annotated[
+    date | None,
+    Query(alias="date", description="Local date (YYYY-MM-DD) to find the education week of"),
+]
+
+
+def _term_out(term: Term, on: date | None) -> TermOut:
+    week = None if on is None else education_week(term.starts_on, term.ends_on, on)
+    return TermOut(
+        id=term.id,
+        code=term.code,
+        name=term.name,
+        starts_on=term.starts_on,
+        ends_on=term.ends_on,
+        weeks=week_count(term.starts_on, term.ends_on),
+        week=None if week is None else WeekOut(number=week.number, parity=week.parity),
+    )
+
+
+@router.get("/terms", summary="Academic terms, with the education week of a date")
+async def list_terms(
+    user: DirectoryReader,
+    db: TenantSession,
+    on: OnDate = None,
+    limit: Limit = 200,
+    offset: Offset = 0,
+) -> list[TermOut]:
+    rows = await db.execute(
+        select(Term).order_by(Term.starts_on, Term.code).limit(limit).offset(offset)
+    )
+    return [_term_out(term, on) for term in rows.scalars()]
+
+
+@router.get("/terms/{term_id}", summary="One term, with the education week of a date")
+async def get_term(
+    term_id: uuid.UUID, user: DirectoryReader, db: TenantSession, on: OnDate = None
+) -> TermOut:
+    # RLS limits this to the caller's university: a foreign id is simply unknown.
+    term = (await db.execute(select(Term).where(Term.id == term_id))).scalar_one_or_none()
+    if term is None:
+        raise NOT_FOUND
+    return _term_out(term, on)
 
 
 # --- groups ----------------------------------------------------------------------------
@@ -362,8 +430,18 @@ class RoomRef(BaseModel):
     building_name: str
 
 
+class TermRef(BaseModel):
+    id: uuid.UUID
+    code: str
+
+
+LessonType = Literal["lecture", "practice", "lab"]
+
+
 class LessonOut(BaseModel):
     id: uuid.UUID
+    term: TermRef
+    lesson_type: LessonType
     group: GroupRef
     subject: SubjectRef
     teacher: PersonRef
@@ -377,7 +455,8 @@ class LessonOut(BaseModel):
 def _lessons_query() -> Select[*tuple[Any, ...]]:
     """Lesson with everything the timetable shows, in one query (no N+1)."""
     return (
-        select(Lesson, StudyGroup, Subject, User, Room, Building)
+        select(Lesson, StudyGroup, Subject, User, Room, Building, Term)
+        .join(Term, Term.id == Lesson.term_id)
         .join(StudyGroup, StudyGroup.id == Lesson.group_id)
         .join(Subject, Subject.id == Lesson.subject_id)
         .join(User, User.id == Lesson.teacher_id)
@@ -388,9 +467,11 @@ def _lessons_query() -> Select[*tuple[Any, ...]]:
 
 def _lesson_out(row: Row[Any]) -> LessonOut:
     """From a `_lessons_query` row."""
-    lesson, group, subject, teacher, room, building = tuple(row)
+    lesson, group, subject, teacher, room, building, term = tuple(row)
     return LessonOut(
         id=lesson.id,
+        term=TermRef(id=term.id, code=term.code),
+        lesson_type=lesson.lesson_type,
         group=GroupRef(id=group.id, code=group.code),
         subject=SubjectRef(id=subject.id, code=subject.code, name=subject.name),
         teacher=PersonRef(id=teacher.id, full_name=teacher.full_name),
@@ -412,6 +493,8 @@ def _lesson_out(row: Row[Any]) -> LessonOut:
 async def list_lessons(
     user: LessonsReader,
     db: TenantSession,
+    term_id: uuid.UUID | None = None,
+    lesson_type: LessonType | None = None,
     group_id: uuid.UUID | None = None,
     teacher_id: uuid.UUID | None = None,
     subject_id: uuid.UUID | None = None,
@@ -420,6 +503,10 @@ async def list_lessons(
     offset: Offset = 0,
 ) -> list[LessonOut]:
     query = _lessons_query().where(visible_lessons(user))
+    if term_id is not None:
+        query = query.where(Lesson.term_id == term_id)
+    if lesson_type is not None:
+        query = query.where(Lesson.lesson_type == lesson_type)
     if group_id is not None:
         query = query.where(Lesson.group_id == group_id)
     if teacher_id is not None:
@@ -429,7 +516,15 @@ async def list_lessons(
     if weekday is not None:
         query = query.where(Lesson.weekday == weekday)
     rows = await db.execute(
-        query.order_by(Lesson.weekday, Lesson.starts_at, StudyGroup.code, Subject.code, Lesson.id)
+        query.order_by(
+            Term.starts_on,
+            Term.code,
+            Lesson.weekday,
+            Lesson.starts_at,
+            StudyGroup.code,
+            Subject.code,
+            Lesson.id,
+        )
         .limit(limit)
         .offset(offset)
     )
@@ -474,6 +569,8 @@ async def delete_lesson(
         actor_id=user.account_id,
         actor_kind="user",
         lesson_id=str(lesson.id),
+        term_id=str(lesson.term_id),
+        lesson_type=lesson.lesson_type,
         group_id=str(lesson.group_id),
         # Not `subject_id`: that name is the audit event's own account column.
         lesson_subject_id=str(lesson.subject_id),

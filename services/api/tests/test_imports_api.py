@@ -47,6 +47,7 @@ SAMPLE_COUNTS = {
 }
 NEW_LOGINS = {str(row[0]) for sheet in ("staff", "students") for row in SAMPLE[sheet][1:]}
 TABLES = (
+    "terms",
     "faculties",
     "departments",
     "faculty_staff",

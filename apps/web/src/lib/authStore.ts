@@ -27,9 +27,11 @@ function writeRefreshToken(token: string | null): void {
   }
 }
 
-// The access token lives in memory only, never in storage, so it cannot be
-// read back after the tab closes; the refresh token survives a reload but
-// not a closed tab (sessionStorage), per the team's token-storage decision.
+// The access token lives in memory only: an XSS payload that runs can still steal it
+// for as long as the tab is open, but it leaves nothing behind in storage for a later
+// read. The refresh token sits in sessionStorage instead of localStorage so it dies
+// with the tab, trading "survives a reload" for "doesn't survive a closed tab" (see
+// docs/SECURITY_MODEL.md, "Хранение токенов в вебе").
 let accessToken: string | null = null;
 let refreshToken: string | null = readRefreshToken();
 let refreshTimer: ReturnType<typeof setTimeout> | undefined;

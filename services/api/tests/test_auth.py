@@ -637,6 +637,46 @@ async def test_admin_reset_totp(
     assert (await login(client, teacher)).json()["status"] == "totp_enrollment_required"
 
 
+async def test_forced_password_change_still_asks_for_totp(
+    client: httpx.AsyncClient, app_engine: AsyncEngine, owner_engine: AsyncEngine, tenants: Tenants
+) -> None:
+    # An admin reset leaves TOTP on: the temporary password alone must not open a session.
+    teacher = await make_user(
+        app_engine, owner_engine, tenants.a, "teacher", must_change=True, with_totp=True
+    )
+    body = (await login(client, teacher)).json()
+    assert body["status"] == "password_change_required"
+    body = (
+        await client.post(
+            "/auth/password/initial",
+            json={"challenge_token": body["challenge_token"], "new_password": new_password()},
+        )
+    ).json()
+    assert body["status"] == "totp_required"
+    assert "tokens" not in body or body["tokens"] is None
+    done = await client.post(
+        "/auth/login/totp",
+        json={"challenge_token": body["challenge_token"], "code": teacher.code()},
+    )
+    assert done.json()["status"] == "ok"
+
+
+async def test_admin_cannot_take_over_another_admin(
+    client: httpx.AsyncClient, app_engine: AsyncEngine, owner_engine: AsyncEngine, tenants: Tenants
+) -> None:
+    admin = await make_user(app_engine, owner_engine, tenants.a, "university_admin", with_totp=True)
+    peer = await make_user(app_engine, owner_engine, tenants.a, "university_admin", with_totp=True)
+    h = bearer(await sign_in(client, admin))
+    for call in (
+        client.post(f"/admin/users/{peer.id}/reset-password", headers=h),
+        client.post(f"/admin/users/{peer.id}/reset-totp", headers=h),
+        client.patch(f"/admin/users/{peer.id}/role", json={"role": "teacher"}, headers=h),
+    ):
+        assert (await call).json()["code"] == "role_not_assignable"
+    # The peer signs in as before: password and second factor untouched.
+    assert (await sign_in(client, peer))["access_token"]
+
+
 async def test_admin_sees_and_touches_only_own_university(
     client: httpx.AsyncClient, app_engine: AsyncEngine, owner_engine: AsyncEngine, tenants: Tenants
 ) -> None:

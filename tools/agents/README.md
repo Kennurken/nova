@@ -45,3 +45,7 @@
 `--dry-run` печатает команду, ничего не запуская. Свой канал в research preview запускается только с флагом `--dangerously-load-development-channels` и только в интерактивной сессии: Claude Code спросит подтверждение при старте.
 
 Обновить мост и карточки: `git -C ~/zofu-tools pull --ff-only` (это стабильная копия, в ней не работают и не переключают ветки).
+
+## Windows (Git Bash)
+
+Слот можно запустить на Windows из Git Bash: `bash ~/zofu-tools/tools/agents/run-slot.sh ken-1 --account default`. `default` — обычный `~/.claude` без отдельного `CLAUDE_CONFIG_DIR`, резервным аккаунтом он не считается. Проверки прав `600` на `.env` на Windows нет: NTFS не хранит права POSIX, каталог слота защищает профиль пользователя. Пути для `bun` и `claude` скрипт переводит в вид `C:/...`.

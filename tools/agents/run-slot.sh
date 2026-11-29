@@ -38,8 +38,19 @@ MCP="$STATE_DIR/mcp.json"
 [[ -f "$BRIDGE/server.ts" ]] || die "нет моста: $BRIDGE (обнови $TOOLS до свежего main)"
 [[ -f "$STATE_DIR/.env" ]] || die "нет $STATE_DIR/.env с DISCORD_BOT_TOKEN"
 [[ -f "$STATE_DIR/team.json" ]] || die "нет $STATE_DIR/team.json (пример: tools/team-bridge/examples/)"
-perm="$(stat -f '%Lp' "$STATE_DIR/.env" 2>/dev/null || stat -c '%a' "$STATE_DIR/.env")"
-[[ "$perm" == "600" ]] || die "права на $STATE_DIR/.env должны быть 600, сейчас $perm"
+# Windows (Git Bash): NTFS не хранит права POSIX, stat всегда показывает 644 — там проверки нет,
+# каталог слота защищает профиль пользователя. Пути для bun и claude — в виде C:/...
+WINDOWS=0
+[[ "$(uname -s)" == MINGW* || "$(uname -s)" == MSYS* ]] && WINDOWS=1
+if [[ "$WINDOWS" == 0 ]]; then
+  perm="$(stat -f '%Lp' "$STATE_DIR/.env" 2>/dev/null || stat -c '%a' "$STATE_DIR/.env")"
+  [[ "$perm" == "600" ]] || die "права на $STATE_DIR/.env должны быть 600, сейчас $perm"
+else
+  STATE_DIR="$(cygpath -m "$STATE_DIR")"
+  BRIDGE="$(cygpath -m "$BRIDGE")"
+  MCP="$(cygpath -m "$MCP")"
+  CARD="$(cygpath -m "$CARD")"
+fi
 
 CONFIG_ENV=()
 if [[ "$ACCOUNT" != "default" ]]; then
@@ -63,15 +74,15 @@ cat > "$MCP" <<JSON
 JSON
 
 ROLE_NOTE=""
-[[ "$ACCOUNT" != "$DEFAULT_ACCOUNT" ]] && ROLE_NOTE=", резервный аккаунт: ты подменяешь слот и ничего не помнишь о прошлой сессии"
+[[ "$ACCOUNT" != "$DEFAULT_ACCOUNT" && "$ACCOUNT" != "default" ]] && ROLE_NOTE=", резервный аккаунт: ты подменяешь слот и ничего не помнишь о прошлой сессии"
 PROMPT="Ты слот $SLOT (аккаунт $ACCOUNT$ROLE_NOTE). Прочитай свой хендофф handoff/$SLOT.md в ветке team/handoff (git fetch origin team/handoff && git show origin/team/handoff:handoff/$SLOT.md), сделай git status и git log -5, напиши в #standup и продолжай по docs/team/PROTOCOL.md."
 
 CMD=(claude --mcp-config "$MCP" --dangerously-load-development-channels server:zofu-team --append-system-prompt-file "$CARD" "$PROMPT")
 
 echo "слот $SLOT · аккаунт $ACCOUNT · worktree $WORKTREE · мост $STATE_DIR"
 if [[ "$DRY" == 1 ]]; then
-  printf 'cd %q && env' "$WORKTREE"; printf ' %q' "${CONFIG_ENV[@]}" "${CMD[@]}"; echo
+  printf 'cd %q && env' "$WORKTREE"; printf ' %q' ${CONFIG_ENV[@]+"${CONFIG_ENV[@]}"} "${CMD[@]}"; echo
   exit 0
 fi
 cd "$WORKTREE"
-exec env "${CONFIG_ENV[@]}" "${CMD[@]}"
+exec env ${CONFIG_ENV[@]+"${CONFIG_ENV[@]}"} "${CMD[@]}"

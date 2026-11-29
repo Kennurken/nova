@@ -138,7 +138,7 @@ jobs:
       - run: pnpm --filter @zofu/web build
       - name: Bundle size (JS and CSS under 250 KB gzip)
         run: node .github/scripts/bundle-size.mjs apps/web/dist 250
-      - name: Lighthouse CI (LCP under 2 s, TBT under 200 ms)
+      - name: Lighthouse CI (LCP under 2.5 s, TBT under 200 ms)
         uses: treosh/lighthouse-ci-action@3e7e23fb74242897f95c0ba9cabad3d0227b9b18 # 12.6.2
         with:
           configPath: infra/lighthouserc.json

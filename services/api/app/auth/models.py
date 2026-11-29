@@ -93,6 +93,8 @@ class User(UuidPkMixin, TenantMixin, TimestampMixin, AccountMixin, Base):
     )
 
     role: Mapped[str] = mapped_column(String(32))
+    # The only personal data besides the login (B2 import). NULL for accounts issued by hand.
+    full_name: Mapped[str | None] = mapped_column(String(200))
     # Room for university SSO (Q5): `password` today; later e.g. `saml`/`oidc` + subject.
     auth_provider: Mapped[str] = mapped_column(String(32), server_default=text("'password'"))
     external_subject: Mapped[str | None] = mapped_column(String(255))

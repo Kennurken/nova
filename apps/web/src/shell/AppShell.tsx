@@ -46,7 +46,7 @@ function LanguageSwitch() {
           className={cx(
             "min-h-control touch:min-h-tap flex-1 rounded-sm px-8 text-small font-medium transition-colors",
             "text-on-rail-sub hover:bg-rail-hover hover:text-on-rail",
-            "aria-pressed:bg-rail-raised aria-pressed:text-on-rail aria-pressed:inset-ring aria-pressed:inset-ring-rail-line",
+            "aria-pressed:bg-rail-raised aria-pressed:text-on-rail aria-pressed:inset-ring aria-pressed:inset-ring-rail-field",
             railFocus,
           )}
         >
@@ -72,7 +72,7 @@ function ThemeSelect({ compact = false }: { compact?: boolean }) {
           value={theme}
           onChange={(event) => setTheme(event.target.value as ThemePreference)}
           className={cx(
-            "h-control touch:h-tap touch:text-control w-full appearance-none rounded-sm border border-rail-line bg-rail-raised pr-32 pl-10",
+            "h-control touch:h-tap touch:text-control w-full appearance-none rounded-sm border border-rail-field bg-rail-raised pr-32 pl-10",
             "text-small text-on-rail",
             railFocus,
           )}

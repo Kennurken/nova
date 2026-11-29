@@ -69,4 +69,25 @@ API не стартует, если `DATABASE_URL` указывает на су�
 
 В ручках: `CurrentUser`, `require_role("teacher")`, `UniversityAdmin`, `PlatformAdminPrincipal` из `app/auth/deps.py`. Каждое событие безопасности пишется через `audit(...)` (`app/auth/realm.py`) в `auth_events`. Пользователю возвращается только стабильный `code`, переводы живут в клиентах.
 
+## Права (AS2)
+
+Каждая новая ручка объявляет право: `user: Annotated[Principal, Depends(permit(Permission.X))]` (`app/auth/permissions.py`, таблица `GRANTS`). Строки с ограниченной видимостью достаются только через условие из `app/structure/scope.py` прямо в запросе (`select(StudyGroup).where(StudyGroup.id == group_id, visible_groups(user))`); чужая строка отвечает `404 not_found`. `tests/test_permissions.py` падает на ручке без проверки.
+
+## Структура вуза и импорт (B2)
+
+- `GET /structure/faculties|departments|buildings|rooms` — справочники, все роли вуза.
+- `GET /structure/terms`, `/terms/{id}` — учебные периоды, все роли вуза; `?date=YYYY-MM-DD` добавляет номер и чётность учебной недели этой даты (неделя 1 — с понедельника недели, где начало периода).
+- `GET /structure/groups`, `/groups/{id}`, `/groups/{id}/members`, `/structure/subjects`, `/structure/lessons` — только свои строки; `/structure/lessons?term_id=` — расписание одного периода.
+- `PUT /structure/groups/{id}/curator` — деканат своего факультета и выше; `DELETE /structure/lessons/{id}` — админ вуза.
+- `GET /admin/imports/template` — пустой шаблон XLSX. Образец с вымышленными данными: `tests/data/structure_sample.xlsx`.
+- `POST /admin/imports/preview`, затем `POST /admin/imports/apply?sha256=<из предпросмотра>` — файл идёт телом запроса (`Content-Type` XLSX или `text/csv`; для CSV `?sheet=<лист>`). `GET /admin/imports` — журнал.
+
+```bash
+curl -X POST "$API/admin/imports/preview" -H "Authorization: Bearer $TOKEN" \
+  -H "Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" \
+  --data-binary @tests/data/structure_sample.xlsx
+```
+
+Листы, колонки и коды ошибок — в `app/structure/imports/spec.py`. Первый лист — `terms` (код, название, даты начала и конца: `YYYY-MM-DD`, `DD.MM.YYYY` или ячейка-дата); у каждого занятия обязательный `term_code`, тип `lecture`, `practice` или `lab` (пусто — лекция для нового занятия, без изменений для существующего). Лимиты: `IMPORT_MAX_BYTES` (2 МиБ), `IMPORT_MAX_ROWS_PER_SHEET` (2000). Импорт только добавляет и обновляет, роли и пароли существующих аккаунтов не трогает.
+
 Подробно — в `docs/SECURITY_MODEL.md`.

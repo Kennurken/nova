@@ -145,3 +145,5 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
 }
 
 export * from "./auth.js";
+export * from "./grades.js";
+export * from "./structure.js";

@@ -8,7 +8,7 @@ import unicodedata
 import uuid
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
-from typing import Any, Literal
+from typing import Any, Final, Literal
 
 from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -131,6 +131,9 @@ def _challenge(
     return Outcome(_NEXT_STATUS[purpose], challenge_token=token)
 
 
+_SECOND_FACTOR_METHODS: Final = frozenset({"totp", "recovery_code"})
+
+
 def _next_step(
     db: AsyncSession,
     realm: Realm,
@@ -145,7 +148,8 @@ def _next_step(
         return _challenge(realm, account, university_id, "password_change", device_name)
     if account.totp_enabled_at is None and realm.requires_totp(account):
         return _challenge(realm, account, university_id, "totp_enrollment", device_name)
-    if account.totp_enabled_at is not None and method == "password":
+    # Skip the code only when this flow has just proven the second factor.
+    if account.totp_enabled_at is not None and method not in _SECOND_FACTOR_METHODS:
         return _challenge(realm, account, university_id, "totp", device_name)
     tokens = _open_session(db, realm, account, university_id, client, device_name, method)
     return Outcome("ok", tokens=tokens)

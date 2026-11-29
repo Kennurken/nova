@@ -10,7 +10,20 @@
  */
 
 import { isAtLeast, type UniversityRole } from "@zofu/types";
+import { educationWeek } from "../lib/weeks";
 import { DEMO_ACCOUNTS, DEMO_PASSWORD, DEMO_UNIVERSITY, type DemoAccount } from "./accounts";
+import { accountId, uuidFor } from "./ids";
+import {
+  GROUP,
+  LESSON,
+  SUBJECT,
+  TERM,
+  gradeHistory,
+  lessonOut,
+  listGrades,
+  members,
+  setClassGrade,
+} from "./structureFixtures";
 import { verifyCode } from "./totp";
 
 type ChallengePurpose = "password_change" | "totp_enrollment" | "totp";
@@ -38,35 +51,6 @@ interface AccountState {
 interface Challenge {
   login: string;
   purpose: ChallengePurpose;
-}
-
-/**
- * A stable, real-shaped (version 4) UUID derived from `seed` — not cryptographically
- * random, but not a visibly fake placeholder either: FNV-1a seeds a 32-bit xorshift,
- * which (unlike a plain LCG's low bits) gives each output byte a good spread.
- */
-function uuidFor(seed: string): string {
-  let state = 0x811c9dc5;
-  for (let i = 0; i < seed.length; i++) {
-    state ^= seed.charCodeAt(i);
-    state = Math.imul(state, 0x01000193);
-  }
-  state >>>= 0;
-  if (state === 0) state = 0x9e3779b9;
-
-  const bytes = new Uint8Array(16);
-  for (let i = 0; i < 16; i++) {
-    state ^= state << 13;
-    state >>>= 0;
-    state ^= state >>> 17;
-    state ^= state << 5;
-    state >>>= 0;
-    bytes[i] = state & 0xff;
-  }
-  bytes[6] = ((bytes[6] ?? 0) & 0x0f) | 0x40; // version 4
-  bytes[8] = ((bytes[8] ?? 0) & 0x3f) | 0x80; // RFC 4122 variant
-  const hex = Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
-  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
 }
 
 const UNIVERSITY_ID = uuidFor("university:demo");
@@ -191,7 +175,11 @@ function passwordProblem(password: string, login: string): string | null {
   return null;
 }
 
-type Handler = (body: Record<string, unknown>, headers: Headers) => Promise<unknown> | unknown;
+type Handler = (
+  body: Record<string, unknown>,
+  headers: Headers,
+  url: URL,
+) => Promise<unknown> | unknown;
 
 function bearerLogin(headers: Headers): AccountState {
   const auth = headers.get("authorization") ?? "";
@@ -287,7 +275,7 @@ const ROUTES: Record<string, Handler> = {
   "GET /auth/me": (_body, headers) => {
     const account = bearerLogin(headers);
     return {
-      id: uuidFor(`account:${account.login}`),
+      id: accountId(account.login),
       kind: "user",
       login: account.login,
       role: account.role,
@@ -302,7 +290,143 @@ const ROUTES: Record<string, Handler> = {
     sessions.delete(token);
     return undefined;
   },
+
+  // --- structure & grades (DEMO-U3): one group, one subject, one weekly lesson -------
+
+  "GET /structure/groups": () => [
+    {
+      id: GROUP.id,
+      code: GROUP.code,
+      department_id: GROUP.department_id,
+      curator: {
+        id: accountId("c.kassymova"),
+        full_name: accounts.get("c.kassymova")?.fullName ?? null,
+      },
+    },
+  ],
+
+  "GET /structure/subjects": () => [
+    {
+      id: SUBJECT.id,
+      code: SUBJECT.code,
+      name: SUBJECT.name,
+      department_id: SUBJECT.department_id,
+    },
+  ],
+
+  "GET /structure/terms": (_body, _headers, url) => {
+    const on = url.searchParams.get("date");
+    const week = on ? educationWeek(TERM.starts_on, TERM.ends_on, on) : null;
+    const weeks = educationWeek(TERM.starts_on, TERM.ends_on, TERM.ends_on)?.number ?? 1;
+    return [{ ...TERM, weeks, week }];
+  },
+
+  "GET /structure/lessons": (_body, _headers, url) => {
+    const q = url.searchParams;
+    const matches =
+      (!q.get("term_id") || q.get("term_id") === TERM.id) &&
+      (!q.get("group_id") || q.get("group_id") === GROUP.id) &&
+      (!q.get("subject_id") || q.get("subject_id") === SUBJECT.id) &&
+      (!q.get("teacher_id") || q.get("teacher_id") === accountId("t.abenov")) &&
+      (!q.get("lesson_type") || q.get("lesson_type") === LESSON.lesson_type) &&
+      (!q.get("weekday") || Number(q.get("weekday")) === LESSON.weekday);
+    return matches ? [lessonOut()] : [];
+  },
+
+  "GET /grades": (_body, _headers, url) => {
+    const q = url.searchParams;
+    return listGrades({
+      group_id: q.get("group_id") ?? undefined,
+      subject_id: q.get("subject_id") ?? undefined,
+      term_id: q.get("term_id") ?? undefined,
+      student_id: q.get("student_id") ?? undefined,
+    });
+  },
 };
+
+const CAN_WRITE_GRADES: ReadonlySet<UniversityRole> = new Set([
+  "teacher",
+  "curator",
+  "dean_office",
+  "university_admin",
+]);
+
+type DynamicHandler = (
+  params: Record<string, string>,
+  body: Record<string, unknown>,
+  headers: Headers,
+) => unknown;
+
+interface DynamicRoute {
+  method: string;
+  segments: readonly string[];
+  handler: DynamicHandler;
+}
+
+function route(method: string, path: string, handler: DynamicHandler): DynamicRoute {
+  return { method, segments: path.split("/").filter(Boolean), handler };
+}
+
+const DYNAMIC_ROUTES: readonly DynamicRoute[] = [
+  route("GET", "/structure/groups/:id/members", (params) => {
+    if (params["id"] !== GROUP.id) throw new MockError(404, "not_found", "Not found");
+    return members();
+  }),
+
+  route("PUT", "/grades/:student_id/lessons/:lesson_id", (params, body, headers) => {
+    const actor = bearerLogin(headers);
+    if (!CAN_WRITE_GRADES.has(actor.role)) {
+      throw new MockError(403, "forbidden", "Only the teacher of this class sets its grades");
+    }
+    const reason = typeof body["reason"] === "string" ? body["reason"].trim() : "";
+    if (actor.role === "university_admin" && !reason) {
+      throw new MockError(422, "reason_required", "A university admin must give a reason");
+    }
+    const points = Number(body["points"]);
+    const heldOn = String(body["held_on"] ?? "");
+    if (!Number.isInteger(points) || points < 0 || points > 100) {
+      throw new MockError(422, "invalid_points", "Points must be 0 to 100");
+    }
+    return setClassGrade(
+      params["student_id"] ?? "",
+      params["lesson_id"] ?? "",
+      heldOn,
+      points,
+      { id: accountId(actor.login), fullName: actor.fullName, role: actor.role },
+      reason || null,
+    );
+  }),
+
+  route("GET", "/grades/:grade_id/history", (params) => {
+    const history = gradeHistory(params["grade_id"] ?? "");
+    if (!history) throw new MockError(404, "not_found", "Not found");
+    return history;
+  }),
+];
+
+function matchDynamic(
+  method: string,
+  pathname: string,
+): { handler: DynamicHandler; params: Record<string, string> } | null {
+  const pathSegments = pathname.split("/").filter(Boolean);
+  for (const candidate of DYNAMIC_ROUTES) {
+    if (candidate.method !== method || candidate.segments.length !== pathSegments.length) continue;
+    const params: Record<string, string> = {};
+    let matched = true;
+    for (let i = 0; i < candidate.segments.length; i++) {
+      const routeSegment = candidate.segments[i] ?? "";
+      const pathSegment = pathSegments[i] ?? "";
+      if (routeSegment.startsWith(":"))
+        params[routeSegment.slice(1)] = decodeURIComponent(pathSegment);
+      else if (routeSegment !== pathSegment) {
+        matched = false;
+        break;
+      }
+    }
+    if (matched) return { handler: candidate.handler, params };
+  }
+  return null;
+}
 
 async function delay(): Promise<void> {
   // Skipped under Vitest so the flow tests run at full speed; real browsers still feel
@@ -320,18 +444,26 @@ export async function demoFetch(input: RequestInfo | URL, init?: RequestInit): P
   // URLs, so `location` always exists by the time that path runs.
   const base = typeof location === "undefined" ? "http://localhost/" : location.href;
   const url = new URL(href, base);
-  const key = `${(init?.method ?? "GET").toUpperCase()} ${url.pathname}`;
-  const handler = ROUTES[key];
-  if (!handler) {
+  const method = (init?.method ?? "GET").toUpperCase();
+  const key = `${method} ${url.pathname}`;
+  const headers = new Headers(init?.headers);
+  const body = typeof init?.body === "string" && init.body !== "" ? JSON.parse(init.body) : {};
+
+  const staticHandler = ROUTES[key];
+  const dynamic = staticHandler ? null : matchDynamic(method, url.pathname);
+  const call: (() => Promise<unknown> | unknown) | null = staticHandler
+    ? () => staticHandler(body, headers, url)
+    : dynamic
+      ? () => dynamic.handler(dynamic.params, body, headers)
+      : null;
+  if (!call) {
     return new Response(JSON.stringify({ message: "Not found", code: "not_found" }), {
       status: 404,
       headers: { "content-type": "application/json" },
     });
   }
-  const headers = new Headers(init?.headers);
-  const body = typeof init?.body === "string" && init.body !== "" ? JSON.parse(init.body) : {};
   try {
-    const result = await handler(body, headers);
+    const result = await call();
     if (result === undefined) return new Response(null, { status: 204 });
     return new Response(JSON.stringify(result), {
       status: 200,

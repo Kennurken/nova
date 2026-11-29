@@ -1,4 +1,11 @@
-import { createApiClient, createAuthApi, type Me, type SignInStep } from "@zofu/api-client";
+import {
+  createApiClient,
+  createAuthApi,
+  createGradesApi,
+  createStructureApi,
+  type Me,
+  type SignInStep,
+} from "@zofu/api-client";
 import { readLocale } from "./prefs";
 
 /**
@@ -76,6 +83,8 @@ export const apiClient = createApiClient({
 });
 
 export const authApi = createAuthApi(apiClient);
+export const gradesApi = createGradesApi(apiClient);
+export const structureApi = createStructureApi(apiClient);
 
 function scheduleRefresh(expiresInSeconds: number): void {
   clearTimeout(refreshTimer);

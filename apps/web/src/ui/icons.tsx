@@ -76,6 +76,28 @@ export function CopyIcon(props: IconProps) {
   );
 }
 
+export function HistoryIcon(props: IconProps) {
+  return (
+    <svg {...base} {...props}>
+      <circle cx="8" cy="8.5" r="5.25" stroke="currentColor" strokeWidth="1.5" />
+      <path
+        d="M8 5.75V8.5l2.25 1.25"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M4.5 3.25 3 4.75m0 0L4.5 6.25M3 4.75h3.5"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
 /** Room status shapes: the shape differs per status, so colour is never the only cue. */
 export function StatusFreeIcon(props: IconProps) {
   return (

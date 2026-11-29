@@ -44,6 +44,7 @@
   "nav": {
     "label": "Main navigation",
     "home": "Home",
+    "grades": "Grade journal",
     "kit": "Components",
     "skip": "Skip to content"
   },
@@ -185,5 +186,38 @@
     "password": "Password for every account: {password}",
     "totp": "code {code} ({seconds}s left)",
     "noTotp": "no second factor"
+  },
+  "lessonType": {
+    "lecture": "Lecture",
+    "practice": "Practice",
+    "lab": "Lab"
+  },
+  "grades": {
+    "title": "Grade journal",
+    "lede": "Group, subject and term — a table of classes by date.",
+    "groupLabel": "Group",
+    "subjectLabel": "Subject",
+    "termLabel": "Term",
+    "studentColumn": "Student",
+    "pointsLabel": "Points for {date}",
+    "pickTitle": "Choose a group and a subject",
+    "pickText": "The grade table shows up here.",
+    "noLessonsTitle": "No classes",
+    "noLessonsText": "This group and subject have no classes in this term.",
+    "reasonLabel": "Reason for the correction",
+    "reasonRequired": "A university admin must give a reason",
+    "save": "Save",
+    "cancel": "Cancel",
+    "history": {
+      "open": "History",
+      "close": "Hide history",
+      "title": "History: {name}, {date}",
+      "intact": "The audit chain is intact",
+      "broken": "The audit chain is broken",
+      "setTo": "set it to {points}",
+      "changedTo": "corrected it to {points} (was {previous})",
+      "noReason": "no reason given",
+      "reason": "reason: {reason}"
+    }
   }
 }

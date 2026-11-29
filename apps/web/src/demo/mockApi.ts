@@ -14,7 +14,8 @@ import { DEMO_ACCOUNTS, DEMO_PASSWORD, DEMO_UNIVERSITY, type DemoAccount } from 
 import { verifyCode } from "./totp";
 
 type ChallengePurpose = "password_change" | "totp_enrollment" | "totp";
-type SignInStatus = "ok" | "password_change_required" | "totp_enrollment_required" | "totp_required";
+type SignInStatus =
+  "ok" | "password_change_required" | "totp_enrollment_required" | "totp_required";
 
 const STATUS_FOR: Record<ChallengePurpose, SignInStatus> = {
   password_change: "password_change_required",
@@ -39,7 +40,36 @@ interface Challenge {
   purpose: ChallengePurpose;
 }
 
-const UNIVERSITY_ID = "00000000-0000-0000-0000-00000000demo";
+/**
+ * A stable, real-shaped (version 4) UUID derived from `seed` — not cryptographically
+ * random, but not a visibly fake placeholder either: FNV-1a seeds a 32-bit xorshift,
+ * which (unlike a plain LCG's low bits) gives each output byte a good spread.
+ */
+function uuidFor(seed: string): string {
+  let state = 0x811c9dc5;
+  for (let i = 0; i < seed.length; i++) {
+    state ^= seed.charCodeAt(i);
+    state = Math.imul(state, 0x01000193);
+  }
+  state >>>= 0;
+  if (state === 0) state = 0x9e3779b9;
+
+  const bytes = new Uint8Array(16);
+  for (let i = 0; i < 16; i++) {
+    state ^= state << 13;
+    state >>>= 0;
+    state ^= state >>> 17;
+    state ^= state << 5;
+    state >>>= 0;
+    bytes[i] = state & 0xff;
+  }
+  bytes[6] = ((bytes[6] ?? 0) & 0x0f) | 0x40; // version 4
+  bytes[8] = ((bytes[8] ?? 0) & 0x3f) | 0x80; // RFC 4122 variant
+  const hex = Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+}
+
+const UNIVERSITY_ID = uuidFor("university:demo");
 
 const accounts = new Map<string, AccountState>(
   DEMO_ACCOUNTS.map((a: DemoAccount) => [
@@ -118,7 +148,12 @@ function openSession(account: AccountState): TokenPair {
 function challenge(login: string, purpose: ChallengePurpose): Outcome {
   const token = randomToken();
   challenges.set(token, { login, purpose });
-  return { status: STATUS_FOR[purpose], challenge_token: token, tokens: null, recovery_codes: null };
+  return {
+    status: STATUS_FOR[purpose],
+    challenge_token: token,
+    tokens: null,
+    recovery_codes: null,
+  };
 }
 
 /** Mirrors `service._next_step`: forced change, then TOTP enrolment or code, then a session. */
@@ -128,12 +163,21 @@ function nextStep(account: AccountState, method: "password" | "totp" | "recovery
     return challenge(account.login, "totp_enrollment");
   }
   if (account.totpEnabled && method === "password") return challenge(account.login, "totp");
-  return { status: "ok", challenge_token: null, tokens: openSession(account), recovery_codes: null };
+  return {
+    status: "ok",
+    challenge_token: null,
+    tokens: openSession(account),
+    recovery_codes: null,
+  };
 }
 
-function requireChallenge(token: string, purpose: ChallengePurpose): { login: string; account: AccountState } {
+function requireChallenge(
+  token: string,
+  purpose: ChallengePurpose,
+): { login: string; account: AccountState } {
   const found = challenges.get(token);
-  if (!found || found.purpose !== purpose) throw new MockError(401, "invalid_token", "Invalid or expired token");
+  if (!found || found.purpose !== purpose)
+    throw new MockError(401, "invalid_token", "Invalid or expired token");
   const account = accounts.get(found.login);
   if (!account) throw new MockError(401, "invalid_token", "Invalid or expired token");
   return { login: found.login, account };
@@ -196,7 +240,8 @@ const ROUTES: Record<string, Handler> = {
   "POST /auth/totp/enroll/confirm": async (body) => {
     const token = String(body["challenge_token"]);
     const { account } = requireChallenge(token, "totp_enrollment");
-    if (!account.pendingTotpSecret) throw new MockError(401, "invalid_token", "Invalid or expired token");
+    if (!account.pendingTotpSecret)
+      throw new MockError(401, "invalid_token", "Invalid or expired token");
     const ok = await verifyCode(account.pendingTotpSecret, String(body["code"] ?? ""));
     if (!ok) throw new MockError(401, "invalid_totp_code", "Invalid verification code");
     account.totpSecret = account.pendingTotpSecret;
@@ -242,12 +287,12 @@ const ROUTES: Record<string, Handler> = {
   "GET /auth/me": (_body, headers) => {
     const account = bearerLogin(headers);
     return {
-      id: `demo-${account.login}`,
+      id: uuidFor(`account:${account.login}`),
       kind: "user",
       login: account.login,
       role: account.role,
       university_id: UNIVERSITY_ID,
-      session_id: `demo-session-${account.login}`,
+      session_id: uuidFor(`session:${account.login}`),
     };
   },
 
@@ -267,20 +312,21 @@ async function delay(): Promise<void> {
 }
 
 /** Drop-in `fetch` for `createApiClient({ fetch: demoFetch })` when `VITE_DEMO=1`. */
-export async function demoFetch(
-  input: RequestInfo | URL,
-  init?: RequestInit,
-): Promise<Response> {
+export async function demoFetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
   await delay();
   const href = input instanceof Request ? input.url : input.toString();
-  const url = new URL(href);
+  // A relative path (as a direct caller, or a test, might pass) resolves against the
+  // page like a real `fetch` would; `createApiClient` itself only ever sends absolute
+  // URLs, so `location` always exists by the time that path runs.
+  const base = typeof location === "undefined" ? "http://localhost/" : location.href;
+  const url = new URL(href, base);
   const key = `${(init?.method ?? "GET").toUpperCase()} ${url.pathname}`;
   const handler = ROUTES[key];
   if (!handler) {
-    return new Response(
-      JSON.stringify({ message: "Not found", code: "not_found" }),
-      { status: 404, headers: { "content-type": "application/json" } },
-    );
+    return new Response(JSON.stringify({ message: "Not found", code: "not_found" }), {
+      status: 404,
+      headers: { "content-type": "application/json" },
+    });
   }
   const headers = new Headers(init?.headers);
   const body = typeof init?.body === "string" && init.body !== "" ? JSON.parse(init.body) : {};
@@ -293,10 +339,10 @@ export async function demoFetch(
     });
   } catch (cause) {
     if (cause instanceof MockError) {
-      return new Response(
-        JSON.stringify({ message: cause.message, code: cause.code }),
-        { status: cause.status, headers: { "content-type": "application/json" } },
-      );
+      return new Response(JSON.stringify({ message: cause.message, code: cause.code }), {
+        status: cause.status,
+        headers: { "content-type": "application/json" },
+      });
     }
     throw cause;
   }

@@ -20,7 +20,12 @@ interface MockBody {
   code?: string;
   secret?: string;
   login?: string;
+  id?: string;
+  session_id?: string;
+  university_id?: string;
 }
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 
 async function json(response: Response): Promise<MockBody> {
   const text = await response.text();
@@ -35,6 +40,18 @@ function required<T>(value: T | null | undefined, what: string): T {
 
 beforeEach(() => {
   vi.resetModules();
+});
+
+describe("demoFetch with a relative URL", () => {
+  it("resolves against the page instead of throwing", async () => {
+    const { demoFetch } = await import("./mockApi");
+    const res = await demoFetch("/auth/login", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ university: "demo", login: "t.abenov", password: "wrong" }),
+    });
+    expect(res.status).toBe(401);
+  });
 });
 
 describe("demoFetch /auth/login", () => {
@@ -173,7 +190,13 @@ describe("demoFetch /auth/me and /auth/logout", () => {
       method: "GET",
       headers: { authorization: `Bearer ${tokens.access_token}` },
     });
-    expect((await json(me)).login).toBe("st.se241.01");
+    const meBody = await json(me);
+    expect(meBody.login).toBe("st.se241.01");
+    // Regression: these were once "demo-<login>" strings, not real UUIDs.
+    expect(meBody.id).toMatch(UUID_RE);
+    expect(meBody.session_id).toMatch(UUID_RE);
+    expect(meBody.university_id).toMatch(UUID_RE);
+    expect(meBody.id).not.toBe(meBody.session_id);
 
     await post("/auth/logout", {}, tokens.access_token);
     const after = await demoFetch("https://zofu.demo/auth/me", {

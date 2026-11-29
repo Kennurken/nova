@@ -27,10 +27,15 @@ class Building(UuidPkMixin, TenantMixin, TimestampMixin, Base):
     """
 
     __tablename__ = "buildings"
-    __table_args__ = (UniqueConstraint("university_id", "name"),)
+    __table_args__ = (
+        UniqueConstraint("university_id", "name"),
+        # Target of tenant-consistent foreign keys: (university_id, building_id).
+        UniqueConstraint("university_id", "id", name="uq_buildings_tenant_id"),
+    )
 
     name: Mapped[str] = mapped_column(String(255))
 
 
-# Register the auth tables on the same metadata (B1).
+# Register the auth (B1) and structure (B2) tables on the same metadata.
 from app.auth import models as _auth_models  # noqa: E402, F401
+from app.structure import models as _structure_models  # noqa: E402, F401

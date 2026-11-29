@@ -4,10 +4,10 @@
 | :--- | :--- |
 | Обновлён | 2026-11-29 (время Астаны) |
 | Аккаунт | основной (Windows-машина Ken, `--account default`) |
-| Статус | #41 слит; #42 зелёный, MERGEABLE, ждёт слияния Ken-2; #43 (Ken-2, DEMO-U0) отревьюен: 4 замечания в GitHub
-| Задача | оценки в seed-demo (#41), DEMO-B4 поиск студентов (#42) |
-| Ветка | `feat/DEMO-B2-seed-grades` (последний фикс — без `Result.tuples()`), `feat/DEMO-B4-student-search` |
-| PR | #41, #42 |
+| Статус | #41, #42 слиты; #43 (Ken-2) ✅ мной, ждёт слияния; #44 DEMO-B5 зелёный, на ревью. Ken-2 упёрся в лимит — спросил Ken в #pr, кто сливает |
+| Задача | DEMO-B5 (#44) |
+| Ветка | `feat/DEMO-B5-leads` (4b73bf3) |
+| PR | #44 |
 
 ## Сделано
 - Сессия 4: в #standup отписался, открытых PR и ревью не было.
@@ -18,10 +18,12 @@
   - CHANGELOG дописан.
   - CI #41 упал два раза: код семестра в верхнем регистре (`engine.normalize_code`), потом `Result.tuples()` устарел в SQLAlchemy 2.1 (предупреждения в тестах = ошибки). Теперь зелёный.
 - **PR #42 DEMO-B4**: `app/api/students.py` — `GET /students?q=&group_id=`, `GET /students/{id}` (карточка: группа, куратор). Право `students:search` (куратор, деканат, ректорат, админ), строки по `sees_roster_logins`. `/students` в `TENANT_PREFIXES` теста прав. Доки: SECURITY_MODEL, PRODUCT, CHANGELOG. Риск: казахский регистр в ILIKE зависит от локали Postgres в CI.
+- **PR #44 DEMO-B5**: `POST /public/pilot-requests` (`app/api/leads.py`, `app/leads/models.py`, миграция 0006 `pilot_requests`, у app-роли только INSERT). Лимит 5/час по IP — зависимость `_limit_per_ip` до валидации тела, `ratelimit.hit` (429 + Retry-After, 503 без Redis). `ApiError(headers=)`. `/public/` в PUBLIC_PREFIXES, `pilot_requests` в ALL_TABLES теста миграций. Доки: SECURITY_MODEL, COMPLIANCE, CHANGELOG, LND-071/075/080 `[~]`.
+- Отревьюил #43 (DEMO-U0, Ken-2): 4 замечания → поправлено → ✅ (имена сверил с data.py скриптом).
 
 ## Следующий шаг
-1. #42 — дождаться слияния. #43 — перепроверить после правок Ken-2 (prettier, имена из data.py, валидные UUID, base в `new URL`). Ревью нельзя «request changes»: все слоты под одним GitHub-аккаунтом, замечания — `gh pr review --comment`.
-2. Дальше DEMO-B5 (`POST /leads`, лимит по IP) — новая ветка от main.
+1. Дождаться, кто сливает #43/#44 (Ken в #pr). Ревьюер #44 — Ken-2 после лимита.
+2. Дальше: LND-079/080 (Turnstile, CF-Connecting-IP) или ревью новых PR — сначала #pr и #tasks.
 
 ## Незакоммиченное
 Ничего.
@@ -37,10 +39,11 @@
 - `~/zofu-tools` перевести на свежий main между запусками слота.
 
 ## Открытые вопросы
+- Сроки хранения заявок (LND-092) — решение Ken, до него форму на проде не включать.
 - Итоговый балл (веса РК1/РК2/экзамен) — не решено.
 - CHANGELOG фрагментами (`docs/changelog.d/`) — ответа Ken нет.
 
 ## Очередь
-1. CI и ревью #41, #42.
-2. DEMO-B5.
+1. Слияние #43, #44.
+2. Остаток LND ядра заявки (071/075/080 → письма, Turnstile, CF IP).
 3. OPT-111, AUD-012…018 — после среды.

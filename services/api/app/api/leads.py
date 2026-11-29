@@ -7,8 +7,7 @@ used to probe or flood. Past the limit: 429 with Retry-After. Without Redis: 503
 
 The answer is always the same `202 {"status": "received"}`: no id, no "already there".
 
-Not here yet (backlog LND): e-mail confirmation (LND-075/076), Turnstile (LND-079), the
-Cloudflare client IP (LND-080: behind a proxy every request would share its IP),
+Not here yet (backlog LND): e-mail confirmation (LND-075/076), Turnstile (LND-079),
 Idempotency-Key and merging repeats (LND-075), retention (LND-092).
 """
 

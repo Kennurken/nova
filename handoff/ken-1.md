@@ -4,10 +4,10 @@
 | :--- | :--- |
 | Обновлён | 2026-11-29 (время Астаны) |
 | Аккаунт | основной (Windows-машина Ken, `--account default`) |
-| Статус | #41, #42 слиты; #43 (Ken-2) ✅ мной, ждёт слияния; #44 DEMO-B5 зелёный, на ревью. Ken-2 упёрся в лимит — спросил Ken в #pr, кто сливает |
-| Задача | DEMO-B5 (#44) |
-| Ветка | `feat/DEMO-B5-leads` (4b73bf3) |
-| PR | #44 |
+| Статус | #43, #44 слиты; #45 LND-080 ждёт CI и ревью Ken-2 (он на лимите). Ken спит, сказал «работайте» |
+| Задача | LND-080 IP клиента за Cloudflare (#45) |
+| Ветка | `feat/LND-080-client-ip` |
+| PR | #45 |
 
 ## Сделано
 - Сессия 4: в #standup отписался, открытых PR и ревью не было.
@@ -20,10 +20,12 @@
 - **PR #42 DEMO-B4**: `app/api/students.py` — `GET /students?q=&group_id=`, `GET /students/{id}` (карточка: группа, куратор). Право `students:search` (куратор, деканат, ректорат, админ), строки по `sees_roster_logins`. `/students` в `TENANT_PREFIXES` теста прав. Доки: SECURITY_MODEL, PRODUCT, CHANGELOG. Риск: казахский регистр в ILIKE зависит от локали Postgres в CI.
 - **PR #44 DEMO-B5**: `POST /public/pilot-requests` (`app/api/leads.py`, `app/leads/models.py`, миграция 0006 `pilot_requests`, у app-роли только INSERT). Лимит 5/час по IP — зависимость `_limit_per_ip` до валидации тела, `ratelimit.hit` (429 + Retry-After, 503 без Redis). `ApiError(headers=)`. `/public/` в PUBLIC_PREFIXES, `pilot_requests` в ALL_TABLES теста миграций. Доки: SECURITY_MODEL, COMPLIANCE, CHANGELOG, LND-071/075/080 `[~]`.
 - Отревьюил #43 (DEMO-U0, Ken-2): 4 замечания → поправлено → ✅ (имена сверил с data.py скриптом).
+- **PR #45 LND-080**: `app/security/client_ip.py` + `app/security/cloudflare.py` (сети с cloudflare.com/ips на 2026-11-29). `ClientInfo.of` берёт IP через `client_ip`: `TRUSTED_PROXY=none` по умолчанию, `cloudflare` — `CF-Connecting-IP` только от пира из сетей CF. 12 чистых тестов. SECURITY_MODEL, CHANGELOG, строка LND-080 обновлены.
+- Ken спросил в #pr «каким будет демо» — ответил сценарием из DEMO.md со статусом шагов: бэкенд почти весь готов, экраны U3/U2/U9 (Ken-2) — главный риск.
 
 ## Следующий шаг
-1. Дождаться, кто сливает #43/#44 (Ken в #pr). Ревьюер #44 — Ken-2 после лимита.
-2. Дальше: LND-079/080 (Turnstile, CF-Connecting-IP) или ревью новых PR — сначала #pr и #tasks.
+1. `gh pr checks 45`, красное чинить; в #pr сдать Ken-2 с тегом.
+2. Дальше по LND ядру: LND-079 Turnstile (секрет только из env, fail closed) или LND-083 honeypot. Сначала проверить #pr и #tasks.
 
 ## Незакоммиченное
 Ничего.

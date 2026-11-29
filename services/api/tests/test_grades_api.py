@@ -149,11 +149,16 @@ async def test_teacher_sets_and_corrects_a_class_grade(
         ]
         assert history["events"][0]["actor_name"] == fresh.names[c.teacher_x.id]
         assert "ip" not in history["events"][0]
-        # The link is shown as stored: genesis, then the first event's hash.
-        assert [(e["prev_hash"], e["hash"]) for e in history["events"]] == [
-            (GENESIS, events[0]["hash"]),
-            (events[0]["hash"], events[1]["hash"]),
-        ]
+        # The link as stored, only for those who verify the chain: to anyone else the
+        # hash would let them brute-force the hidden IP and user agent.
+        links = [(e["prev_hash"], e["hash"]) for e in history["events"]]
+        if who in ("rector", "admin"):
+            assert links == [
+                (GENESIS, events[0]["hash"]),
+                (events[0]["hash"], events[1]["hash"]),
+            ]
+        else:
+            assert links == [(None, None), (None, None)], who
 
     chain = await client.get("/grades/chain", headers=await fresh.h(client, c.admin))
     assert chain.json() == {"ok": True, "events": 2, "first_broken_seq": None, "unlogged_grades": 0}

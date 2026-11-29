@@ -36,6 +36,8 @@ class Permission(StrEnum):
     GRADES_READ = "grades:read"
     GRADES_WRITE = "grades:write"
     GRADES_CHAIN_VERIFY = "grades:verify_chain"
+    # Student search and card (DEMO-B4): rows scoped by app/structure/scope.py.
+    STUDENTS_SEARCH = "students:search"
 
 
 _EVERYONE: Final = frozenset(UNIVERSITY_ROLES)
@@ -55,6 +57,11 @@ GRANTS: Final[dict[Permission, frozenset[UniversityRole]]] = {
     # grade with a reason (ruling 2026-11-12). Rectorate reads only.
     Permission.GRADES_WRITE: frozenset({"teacher", "curator", "dean_office", "university_admin"}),
     Permission.GRADES_CHAIN_VERIFY: frozenset({"rectorate", "university_admin"}),
+    # Those who see logins in a roster: the curator, the dean's office, the rectorate and
+    # the admin. Teachers and students read rosters through /structure/groups.
+    Permission.STUDENTS_SEARCH: frozenset(
+        {"curator", "dean_office", "rectorate", "university_admin"}
+    ),
 }
 
 # Marker attribute on dependencies produced by `permit`, read by the route coverage test.

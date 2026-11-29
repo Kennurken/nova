@@ -11,6 +11,7 @@ from app.api.health import router as health_router
 from app.api.imports import router as imports_router
 from app.api.platform import router as platform_router
 from app.api.structure import router as structure_router
+from app.api.students import router as students_router
 from app.db.guard import role_problems
 from app.db.session import get_engine
 from app.errors import install_error_handlers
@@ -61,6 +62,7 @@ def create_app() -> FastAPI:
     app.include_router(structure_router)
     app.include_router(imports_router)
     app.include_router(grades_router)
+    app.include_router(students_router)
     return app
 
 

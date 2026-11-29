@@ -84,6 +84,12 @@ def test_explicit_grants() -> None:
         "university_admin",
     ]
     assert holders(Permission.GRADES_CHAIN_VERIFY) == ["rectorate", "university_admin"]
+    assert holders(Permission.STUDENTS_SEARCH) == [
+        "curator",
+        "dean_office",
+        "rectorate",
+        "university_admin",
+    ]
     assert not allowed("platform_admin", Permission.DIRECTORY_READ)
     assert not allowed("", Permission.DIRECTORY_READ)
 
@@ -184,7 +190,7 @@ def test_the_route_walk_catches_an_unprotected_route() -> None:
 
 # --- the platform admin reaches no tenant route ---------------------------------------
 
-TENANT_PREFIXES = ("/structure", "/admin", "/grades")
+TENANT_PREFIXES = ("/structure", "/admin", "/grades", "/students")
 
 
 def tenant_routes() -> list[tuple[str, str]]:
@@ -204,6 +210,7 @@ def test_the_sweep_sees_the_known_routes() -> None:
     assert ("GET", "/admin/users") in swept
     assert ("PUT", "/grades/{student_id}/lessons/{lesson_id}") in swept
     assert ("GET", "/grades/chain") in swept
+    assert ("GET", "/students/{student_id}") in swept
     assert len(swept) >= 22
 
 

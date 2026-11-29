@@ -33,6 +33,7 @@ def test_logins_are_valid_and_unique() -> None:
     logins.append(data.ADMIN_LOGIN)
     assert len(logins) == len(set(logins))
     assert all(valid_login(login) for login in logins)
+    assert data.logins() == set(logins)
 
 
 def test_nobody_is_booked_twice() -> None:

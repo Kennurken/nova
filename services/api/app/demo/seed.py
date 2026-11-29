@@ -19,6 +19,7 @@ from typing import Final
 
 from sqlalchemy import func, select, text
 
+from app.auth import service
 from app.auth.deps import Principal
 from app.auth.models import User
 from app.auth.realm import USERS, audit, transaction
@@ -152,20 +153,29 @@ async def seed_demo(*, reset_credentials: bool = False, force: bool = False) -> 
         applied = await engine.apply(
             db, parsed_file(), actor=actor, client=None, file_name="seed-demo"
         )
-        new_logins = {c.login for c in applied.credentials}
-        query = select(User).order_by(User.role, User.login)
-        if not reset_credentials:
-            # A fresh admin still has the platform's temporary password.
-            new_logins |= {data.ADMIN_LOGIN} if admin.must_change_password else set()
-            query = query.where(User.login.in_(new_logins))
-        users = list((await db.execute(query)).scalars()) if new_logins or reset_credentials else []
+        if reset_credentials:
+            # Only the accounts this file defines: anything added by hand is left alone.
+            logins = data.logins()
+        else:
+            logins = {c.login for c in applied.credentials}
+            if admin.must_change_password:  # a fresh admin has the platform's temporary one
+                logins.add(data.ADMIN_LOGIN)
         result = SeedResult(university_id, university_created, applied.counts)
-        if not users:
+        if not logins:
             return result
+        users = list(
+            (
+                await db.execute(
+                    select(User).where(User.login.in_(logins)).order_by(User.role, User.login)
+                )
+            ).scalars()
+        )
         result.password = passwords.generate_temporary_password()
         password_hash = await asyncio.to_thread(passwords.hash_password, result.password)
         for user in users:
             result.accounts.append(_set_credentials(user, password_hash))
+            # New credentials end every old session, as an admin password reset does.
+            await service.revoke_sessions(db, USERS, user.id, "demo_credentials_reset")
             audit(
                 db,
                 USERS,

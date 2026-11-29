@@ -124,6 +124,12 @@ def student_login(group: str, number: int) -> str:
     return f"st.{group.lower().replace('-', '')}.{number:02d}"
 
 
+def logins() -> set[str]:
+    """Every account the demo defines, the admin included."""
+    rows = sheets()
+    return {row["login"] for row in rows["staff"] + rows["students"]} | {ADMIN_LOGIN}
+
+
 def _student_name(index: int) -> str:
     first, gender = _FIRST_NAMES[index % len(_FIRST_NAMES)]
     # A step coprime with 20 spreads surnames so neighbours in a list differ.

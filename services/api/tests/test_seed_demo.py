@@ -80,6 +80,14 @@ async def test_seed_demo_is_idempotent_and_signs_in(
     assert lessons.status_code == 200
     assert lessons.json()
 
+    # New credentials end the old sessions.
+    await seed_demo(reset_credentials=True)
+    stale = await client.get("/structure/lessons", headers=bearer(tokens))
+    assert stale.status_code == 401
+    fresh = await seed_demo(reset_credentials=True)
+    assert fresh.password is not None
+    by_login = {a.login: a for a in fresh.accounts}
+
     student_login = data.student_login(data.GROUPS[0], 1)
     assert by_login[student_login].totp_uri is None
     student = Account(uuid.uuid4(), data.SLUG, student_login, fresh.password)

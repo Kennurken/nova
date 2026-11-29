@@ -76,6 +76,14 @@ def test_explicit_grants() -> None:
         Permission.LESSONS_READ,
     ):
         assert holders(permission) == list(UNIVERSITY_ROLES), permission
+    assert holders(Permission.GRADES_READ) == list(UNIVERSITY_ROLES)
+    assert holders(Permission.GRADES_WRITE) == [
+        "teacher",
+        "curator",
+        "dean_office",
+        "university_admin",
+    ]
+    assert holders(Permission.GRADES_CHAIN_VERIFY) == ["rectorate", "university_admin"]
     assert not allowed("platform_admin", Permission.DIRECTORY_READ)
     assert not allowed("", Permission.DIRECTORY_READ)
 
@@ -176,7 +184,7 @@ def test_the_route_walk_catches_an_unprotected_route() -> None:
 
 # --- the platform admin reaches no tenant route ---------------------------------------
 
-TENANT_PREFIXES = ("/structure", "/admin")
+TENANT_PREFIXES = ("/structure", "/admin", "/grades")
 
 
 def tenant_routes() -> list[tuple[str, str]]:
@@ -194,7 +202,9 @@ def test_the_sweep_sees_the_known_routes() -> None:
     assert ("PUT", "/structure/groups/{group_id}/curator") in swept
     assert ("DELETE", "/structure/lessons/{lesson_id}") in swept
     assert ("GET", "/admin/users") in swept
-    assert len(swept) >= 17
+    assert ("PUT", "/grades/{student_id}/lessons/{lesson_id}") in swept
+    assert ("GET", "/grades/chain") in swept
+    assert len(swept) >= 22
 
 
 @pytest.fixture

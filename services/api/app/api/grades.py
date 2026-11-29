@@ -1,0 +1,374 @@
+"""Grades (B3) with the hash-chained audit log (AS3).
+
+- `GET /grades` lists grades in the caller's scope (`app/grades/scope.py`).
+- `PUT /grades/{student_id}/lessons/{lesson_id}` sets a class grade for a date.
+- `PUT /grades/{student_id}/subjects/{subject_id}/{kind}` sets a midterm or the exam.
+- `GET /grades/{grade_id}/history` is the audit trail of one grade.
+- `GET /grades/chain` walks the whole chain of the university.
+
+Every write takes the university's chain lock first, then changes `grades` and appends
+the event in the same transaction: there is no code path that changes a grade without
+an event, and the database refuses to commit one (trigger in migration 0005).
+"""
+
+import uuid
+from datetime import UTC, date, datetime, timedelta
+from typing import Annotated, Any, Literal
+
+from fastapi import APIRouter, Depends, Query, Request
+from pydantic import BaseModel, Field
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.auth.deps import Principal, TenantSession
+from app.auth.models import User
+from app.auth.permissions import Permission, permit
+from app.auth.realm import ClientInfo
+from app.errors import ApiError, ErrorBody
+from app.grades import chain
+from app.grades.models import CLASS, MAX_POINTS, REASON_MAX, Grade, GradeEvent
+from app.grades.scope import may_teach, visible_grades, writes_everywhere
+from app.structure.models import GroupMember, Lesson, Term
+from app.structure.scope import visible_lessons
+from app.structure.weeks import education_week
+
+router = APIRouter(
+    prefix="/grades",
+    tags=["grades"],
+    responses={
+        401: {"model": ErrorBody},
+        403: {"model": ErrorBody},
+        404: {"model": ErrorBody},
+        422: {"model": ErrorBody},
+    },
+)
+
+NOT_FOUND = ApiError(404, "not_found", "Not found")
+NOT_YOUR_CLASS = ApiError(403, "forbidden", "Only the teacher of this class sets its grades")
+
+Reader = Annotated[Principal, Depends(permit(Permission.GRADES_READ))]
+Writer = Annotated[Principal, Depends(permit(Permission.GRADES_WRITE))]
+ChainVerifier = Annotated[Principal, Depends(permit(Permission.GRADES_CHAIN_VERIFY))]
+
+Points = Annotated[int, Field(ge=0, le=MAX_POINTS)]
+Reason = Annotated[str | None, Field(default=None, max_length=REASON_MAX)]
+MilestoneKind = Literal["midterm1", "midterm2", "exam"]
+
+# A class on "today" in Kazakhstan (UTC+5) may still be "yesterday" in UTC.
+_FUTURE_SLACK = timedelta(days=1)
+
+
+class GradeOut(BaseModel):
+    id: uuid.UUID
+    student_id: uuid.UUID
+    group_id: uuid.UUID
+    term_id: uuid.UUID
+    subject_id: uuid.UUID
+    kind: str
+    lesson_id: uuid.UUID | None
+    held_on: date | None
+    points: int
+    updated_at: datetime
+
+
+def _out(grade: Grade) -> GradeOut:
+    return GradeOut(
+        id=grade.id,
+        student_id=grade.student_id,
+        group_id=grade.group_id,
+        term_id=grade.term_id,
+        subject_id=grade.subject_id,
+        kind=grade.kind,
+        lesson_id=grade.lesson_id,
+        held_on=grade.held_on,
+        points=grade.points,
+        updated_at=grade.updated_at,
+    )
+
+
+@router.get("", summary="Grades I may see, filtered by group, subject, term or student")
+async def list_grades(
+    user: Reader,
+    db: TenantSession,
+    group_id: uuid.UUID | None = None,
+    subject_id: uuid.UUID | None = None,
+    term_id: uuid.UUID | None = None,
+    student_id: uuid.UUID | None = None,
+    limit: Annotated[int, Query(ge=1, le=5000)] = 2000,
+    offset: Annotated[int, Query(ge=0)] = 0,
+) -> list[GradeOut]:
+    query = select(Grade).where(visible_grades(user))
+    for column, value in (
+        (Grade.group_id, group_id),
+        (Grade.subject_id, subject_id),
+        (Grade.term_id, term_id),
+        (Grade.student_id, student_id),
+    ):
+        if value is not None:
+            query = query.where(column == value)
+    query = query.order_by(Grade.student_id, Grade.kind, Grade.held_on, Grade.id)
+    grades = (await db.execute(query.limit(limit).offset(offset))).scalars().all()
+    return [_out(g) for g in grades]
+
+
+# --- writes ----------------------------------------------------------------------------
+
+
+class ClassGradeIn(BaseModel):
+    held_on: date
+    points: Points
+    reason: Reason = None
+
+
+class MilestoneGradeIn(BaseModel):
+    term_id: uuid.UUID
+    points: Points
+    reason: Reason = None
+
+
+def _reason(user: Principal, reason: str | None) -> str | None:
+    cleaned = reason.strip() if reason else None
+    if writes_everywhere(user) and not cleaned:
+        # Ruling 2026-11-12: a correction by the university admin always has a reason.
+        raise ApiError(422, "reason_required", "A university admin must give a reason")
+    return cleaned or None
+
+
+async def _student_group(db: AsyncSession, student_id: uuid.UUID) -> uuid.UUID | None:
+    return await db.scalar(select(GroupMember.group_id).where(GroupMember.student_id == student_id))
+
+
+async def _save(
+    db: AsyncSession,
+    user: Principal,
+    request: Request,
+    existing: Grade | None,
+    key: dict[str, Any],
+    points: int,
+    reason: str | None,
+) -> Grade:
+    """Insert or update the grade and append its event. Caller holds the chain lock."""
+    if existing is not None and existing.points == points:
+        return existing  # nothing changed, nothing to log
+    old_points = existing.points if existing is not None else None
+    if existing is None:
+        grade = Grade(**key, points=points)
+        db.add(grade)
+    else:
+        grade = existing
+        grade.points = points
+        grade.updated_at = datetime.now(UTC)
+    await db.flush()
+    client = ClientInfo.of(request)
+    assert user.university_id is not None  # noqa: S101  # a tenant session implies it
+    await chain.append(
+        db,
+        user.university_id,
+        grade_id=grade.id,
+        student_id=grade.student_id,
+        group_id=grade.group_id,
+        term_id=grade.term_id,
+        subject_id=grade.subject_id,
+        kind=grade.kind,
+        lesson_id=grade.lesson_id,
+        held_on=grade.held_on,
+        old_points=old_points,
+        new_points=points,
+        actor_id=user.account_id,
+        actor_role=user.role,
+        reason=reason,
+        ip=client.ip,
+        user_agent=client.user_agent,
+    )
+    await db.refresh(grade)
+    return grade
+
+
+async def _lock_chain(db: AsyncSession, user: Principal) -> None:
+    """Serialise grade writes of one university: no duplicate insert races, no forks."""
+    assert user.university_id is not None  # noqa: S101
+    await chain.lock(db, user.university_id)
+
+
+@router.put(
+    "/{student_id}/lessons/{lesson_id}",
+    summary="Set a student's points for a class on a date",
+)
+async def set_class_grade(
+    student_id: uuid.UUID,
+    lesson_id: uuid.UUID,
+    body: ClassGradeIn,
+    user: Writer,
+    db: TenantSession,
+    request: Request,
+) -> GradeOut:
+    reason = _reason(user, body.reason)
+    lesson = await db.scalar(select(Lesson).where(Lesson.id == lesson_id, visible_lessons(user)))
+    if lesson is None:
+        raise NOT_FOUND
+    if not (writes_everywhere(user) or (may_teach(user) and lesson.teacher_id == user.account_id)):
+        raise NOT_YOUR_CLASS
+    if await _student_group(db, student_id) != lesson.group_id:
+        raise NOT_FOUND  # not a student of this lesson's group
+    term = await db.get(Term, lesson.term_id)
+    assert term is not None  # noqa: S101  # FK
+    week = education_week(term.starts_on, term.ends_on, body.held_on)
+    if week is None:
+        raise ApiError(422, "outside_term", "The date is outside the lesson's term")
+    if body.held_on.isoweekday() != lesson.weekday:
+        raise ApiError(422, "no_class_that_day", "The lesson is not held on that weekday")
+    if body.held_on > datetime.now(UTC).date() + _FUTURE_SLACK:
+        raise ApiError(422, "in_future", "The class has not happened yet")
+    if lesson.week_parity not in ("all", week.parity):
+        raise ApiError(422, "no_class_that_week", "The lesson is not held in that week")
+
+    await _lock_chain(db, user)
+    existing = await db.scalar(
+        select(Grade)
+        .where(
+            Grade.kind == CLASS,
+            Grade.student_id == student_id,
+            Grade.lesson_id == lesson.id,
+            Grade.held_on == body.held_on,
+        )
+        .with_for_update()
+    )
+    key = {
+        "student_id": student_id,
+        "group_id": lesson.group_id,
+        "term_id": lesson.term_id,
+        "subject_id": lesson.subject_id,
+        "kind": CLASS,
+        "lesson_id": lesson.id,
+        "held_on": body.held_on,
+    }
+    return _out(await _save(db, user, request, existing, key, body.points, reason))
+
+
+@router.put(
+    "/{student_id}/subjects/{subject_id}/{kind}",
+    summary="Set a student's points for a midterm or the exam of a subject in a term",
+)
+async def set_milestone_grade(
+    student_id: uuid.UUID,
+    subject_id: uuid.UUID,
+    kind: MilestoneKind,
+    body: MilestoneGradeIn,
+    user: Writer,
+    db: TenantSession,
+    request: Request,
+) -> GradeOut:
+    reason = _reason(user, body.reason)
+    group_id = await _student_group(db, student_id)
+    if group_id is None:
+        raise NOT_FOUND
+    taught = (
+        select(Lesson.teacher_id)
+        .where(
+            Lesson.term_id == body.term_id,
+            Lesson.group_id == group_id,
+            Lesson.subject_id == subject_id,
+        )
+        .where(visible_lessons(user))
+    )
+    teachers = set((await db.execute(taught)).scalars().all())
+    if not teachers:
+        raise NOT_FOUND  # the subject is not taught to the group in that term, or not yours
+    if not (writes_everywhere(user) or (may_teach(user) and user.account_id in teachers)):
+        raise NOT_YOUR_CLASS
+
+    await _lock_chain(db, user)
+    existing = await db.scalar(
+        select(Grade)
+        .where(
+            Grade.kind == kind,
+            Grade.student_id == student_id,
+            Grade.term_id == body.term_id,
+            Grade.subject_id == subject_id,
+        )
+        .with_for_update()
+    )
+    key = {
+        "student_id": student_id,
+        "group_id": group_id,
+        "term_id": body.term_id,
+        "subject_id": subject_id,
+        "kind": kind,
+        "lesson_id": None,
+        "held_on": None,
+    }
+    return _out(await _save(db, user, request, existing, key, body.points, reason))
+
+
+# --- audit -----------------------------------------------------------------------------
+
+
+class GradeEventOut(BaseModel):
+    seq: int
+    occurred_at: datetime
+    actor_id: uuid.UUID
+    actor_name: str | None
+    actor_role: str
+    old_points: int | None
+    new_points: int
+    reason: str | None
+
+
+class GradeHistory(BaseModel):
+    grade: GradeOut
+    events: list[GradeEventOut]
+    intact: bool = Field(
+        description="Every event hashes correctly and links to its stored predecessor"
+    )
+
+
+class ChainOut(BaseModel):
+    ok: bool
+    events: int
+    first_broken_seq: int | None
+    unlogged_grades: int
+
+
+@router.get("/chain", summary="Verify the grade audit chain of my university")
+async def verify_chain(user: ChainVerifier, db: TenantSession) -> ChainOut:
+    assert user.university_id is not None  # noqa: S101
+    check = await chain.verify(db, user.university_id)
+    return ChainOut(
+        ok=check.ok,
+        events=check.events,
+        first_broken_seq=check.first_broken_seq,
+        unlogged_grades=check.unlogged_grades,
+    )
+
+
+@router.get("/{grade_id}/history", summary="Who changed a grade, when and why")
+async def grade_history(grade_id: uuid.UUID, user: Reader, db: TenantSession) -> GradeHistory:
+    grade = await db.scalar(select(Grade).where(Grade.id == grade_id, visible_grades(user)))
+    if grade is None:
+        raise NOT_FOUND
+    rows = (
+        await db.execute(
+            select(GradeEvent, User.full_name)
+            .outerjoin(User, User.id == GradeEvent.actor_id)
+            .where(GradeEvent.grade_id == grade.id)
+            .order_by(GradeEvent.seq)
+        )
+    ).all()
+    events = [row[0] for row in rows]
+    return GradeHistory(
+        grade=_out(grade),
+        events=[
+            GradeEventOut(
+                seq=e.seq,
+                occurred_at=e.occurred_at,
+                actor_id=e.actor_id,
+                actor_name=name,
+                actor_role=e.actor_role,
+                old_points=e.old_points,
+                new_points=e.new_points,
+                reason=e.reason,
+            )
+            for e, name in rows
+        ],
+        intact=await chain.verify_events(db, events),
+    )

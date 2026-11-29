@@ -7,11 +7,12 @@ set -euo pipefail
 die() { echo "run-slot: $*" >&2; exit 1; }
 
 SLOT="${1:-}"; [[ -n "$SLOT" ]] || die "укажи слот: ken-1 | ken-2 | tyoma"; shift
-ACCOUNT=""; DRY=0
+ACCOUNT=""; DRY=0; INTERACTIVE_PERMS=0
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --account) ACCOUNT="${2:-}"; [[ -n "$ACCOUNT" ]] || die "--account без значения"; shift 2 ;;
     --dry-run) DRY=1; shift ;;
+    --interactive-permissions) INTERACTIVE_PERMS=1; shift ;;
     *) die "неизвестный аргумент: $1" ;;
   esac
 done
@@ -77,7 +78,13 @@ ROLE_NOTE=""
 [[ "$ACCOUNT" != "$DEFAULT_ACCOUNT" && "$ACCOUNT" != "default" ]] && ROLE_NOTE=", резервный аккаунт: ты подменяешь слот и ничего не помнишь о прошлой сессии"
 PROMPT="Ты слот $SLOT (аккаунт $ACCOUNT$ROLE_NOTE). Прочитай свой хендофф handoff/$SLOT.md в ветке team/handoff (git fetch origin team/handoff && git show origin/team/handoff:handoff/$SLOT.md), сделай git status и git log -5, напиши в #standup и продолжай по docs/team/PROTOCOL.md."
 
-CMD=(claude --mcp-config "$MCP" --dangerously-load-development-channels server:zofu-team --append-system-prompt-file "$CARD" "$PROMPT")
+CMD=(claude --mcp-config "$MCP" --dangerously-load-development-channels server:zofu-team --append-system-prompt-file "$CARD")
+# По умолчанию без диалогов прав: слот работает без человека рядом, а классификатор
+# auto mode иначе блокирует разрешённые самим протоколом действия (например, слияние PR
+# после зелёного CI). Гарантии — в правилах роли (AGENTS.md, карточка слота), не в проверке
+# на каждое действие. Ruling 2026-11-29 (#blockers): --interactive-permissions возвращает диалоги.
+[[ "$INTERACTIVE_PERMS" == 0 ]] && CMD+=(--permission-mode bypassPermissions)
+CMD+=("$PROMPT")
 
 echo "слот $SLOT · аккаунт $ACCOUNT · worktree $WORKTREE · мост $STATE_DIR"
 if [[ "$DRY" == 1 ]]; then

@@ -51,7 +51,32 @@ const nonTextPairs: readonly (readonly [ColorToken, ColorToken])[] = [
   ["field", "surface"],
   ["signal", "paper"],
   ["signal", "surface"],
+  ["railField", "rail"],
+  ["railField", "railRaised"],
+  ["planWall", "planCorridor"],
 ];
+
+// Tokens with no contrast requirement: dividers, hover tints and fills that sit next to
+// a tested border or label. Every other token must appear in a pair above.
+const decorative: readonly ColorToken[] = [
+  "line",
+  "lineStrong",
+  "railLine",
+  "railHover",
+  "railRaised",
+  "signalRing",
+  "muted",
+];
+
+describe("pair coverage", () => {
+  it("puts every colour token in a tested pair or the decorative list", () => {
+    const covered = new Set<ColorToken>([...textPairs, ...nonTextPairs].flat());
+    const untested = (Object.keys(color) as ColorToken[]).filter(
+      (token) => !covered.has(token) && !decorative.includes(token),
+    );
+    expect(untested).toEqual([]);
+  });
+});
 
 describe.each(THEMES)("%s palette", (theme) => {
   const palette = palettes[theme];

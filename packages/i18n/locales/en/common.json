@@ -178,5 +178,12 @@
       "passwordMatchesLogin": "Password can't be the same as your login.",
       "passwordReused": "Choose a password you haven't used here before."
     }
+  },
+  "demo": {
+    "badge": "Demo",
+    "toggle": "Sign-in details",
+    "password": "Password for every account: {password}",
+    "totp": "code {code} ({seconds}s left)",
+    "noTotp": "no second factor"
   }
 }

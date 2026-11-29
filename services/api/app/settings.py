@@ -1,9 +1,12 @@
 """Application settings, read from environment variables (and `.env` for local runs)."""
 
 from functools import lru_cache
+from typing import Literal
 
 from pydantic import Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+from app.security.cloudflare import CLOUDFLARE_NETWORKS
 
 
 def to_async_url(url: str) -> str:
@@ -28,6 +31,12 @@ class Settings(BaseSettings):
     db_app_role: str = "zofu_app"
 
     redis_url: str = "redis://localhost:6379/0"
+
+    # Whose forwarding header to trust for the client IP (app/security/client_ip.py):
+    # "none" (the API faces clients directly) or "cloudflare" (CF-Connecting-IP, only
+    # from a peer inside cloudflare_networks).
+    trusted_proxy: Literal["none", "cloudflare"] = "none"
+    cloudflare_networks: tuple[str, ...] = CLOUDFLARE_NETWORKS
 
     # Auth (B1/AS1). The signing key is required to serve requests; migrations and tools
     # do not need it. At least 32 random bytes, e.g. `openssl rand -base64 48`.

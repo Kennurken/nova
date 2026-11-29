@@ -312,6 +312,11 @@ class GradeEventOut(BaseModel):
     old_points: int | None
     new_points: int
     reason: str | None
+    # The chain link, to show it: `prev_hash` is the `hash` of event `seq - 1` of the
+    # university (64 zeros for the first). The hashed fields include the IP and user
+    # agent, which are not returned; SHA-256 does not give them away.
+    prev_hash: str
+    hash: str
 
 
 class GradeHistory(BaseModel):
@@ -367,6 +372,8 @@ async def grade_history(grade_id: uuid.UUID, user: Reader, db: TenantSession) ->
                 old_points=e.old_points,
                 new_points=e.new_points,
                 reason=e.reason,
+                prev_hash=e.prev_hash,
+                hash=e.hash,
             )
             for e, name in rows
         ],

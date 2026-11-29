@@ -15,7 +15,8 @@
     "cancel": "Cancel",
     "retry": "Try again",
     "back": "Back",
-    "search": "Search"
+    "search": "Search",
+    "continue": "Continue"
   },
   "state": {
     "loading": "Loading…",
@@ -124,5 +125,58 @@
       "button": "Export the final grade sheet for the spring semester"
     },
     "tableState": "Table state"
+  },
+  "signIn": {
+    "title": "Sign in to your cabinet",
+    "lede": "Your login and password come from the dean's office.",
+    "universityLabel": "University",
+    "loginLabel": "Login or IIN",
+    "passwordLabel": "Password",
+    "signedInAs": "Signed in as {login}",
+    "side": {
+      "title": "Built to withstand scrutiny",
+      "point1": "Every university's data stays apart, enforced by the database itself, not just the app",
+      "point2": "A second factor beyond the password for every member of staff",
+      "point3": "Every grade change is kept forever, each entry linked to the one before it"
+    },
+    "password": {
+      "title": "Set a new password",
+      "lede": "This is a temporary password. Choose your own before continuing.",
+      "newLabel": "New password",
+      "newHint": "At least 12 characters",
+      "confirmLabel": "Confirm password",
+      "mismatch": "Passwords don't match"
+    },
+    "enroll": {
+      "title": "Turn on the second factor",
+      "lede": "Add this key to an authenticator app (Google Authenticator, Authy, 1Password), then enter the 6-digit code it shows.",
+      "secretLabel": "Secret key",
+      "copySecret": "Copy",
+      "copied": "Copied",
+      "codeLabel": "6-digit code"
+    },
+    "totp": {
+      "title": "Enter the code",
+      "lede": "Open your authenticator app and enter the current code.",
+      "codeLabel": "Code",
+      "useRecovery": "Use a recovery code instead",
+      "useCode": "Use the 6-digit code instead",
+      "recoveryLabel": "Recovery code"
+    },
+    "recovery": {
+      "title": "Save your recovery codes",
+      "lede": "Each code works once, if you ever lose access to your authenticator app. Save them somewhere safe — they won't be shown again.",
+      "confirmSaved": "I've saved these codes",
+      "continue": "Continue to the cabinet"
+    },
+    "error": {
+      "invalidCredentials": "Wrong login, password or university.",
+      "invalidCode": "Wrong code. Try again.",
+      "tooManyAttempts": "Too many attempts. Try again later.",
+      "passwordTooShort": "Password must be at least 12 characters.",
+      "passwordTooLong": "Password is too long.",
+      "passwordMatchesLogin": "Password can't be the same as your login.",
+      "passwordReused": "Choose a password you haven't used here before."
+    }
   }
 }

@@ -1,21 +1,52 @@
-import { createRootRoute, createRoute, createRouter } from "@tanstack/react-router";
+import {
+  createRootRoute,
+  createRoute,
+  createRouter,
+  Outlet,
+  redirect,
+} from "@tanstack/react-router";
+import { ensureReady, getSnapshot } from "./lib/authStore";
 import { Home } from "./routes/Home";
 import { NotFound } from "./routes/NotFound";
+import { SignIn } from "./routes/sign-in/SignIn";
 import { AppShell } from "./shell/AppShell";
 import { LoadingState } from "./ui/States";
 
-const rootRoute = createRootRoute({ component: AppShell, notFoundComponent: NotFound });
+const rootRoute = createRootRoute({ component: Outlet, notFoundComponent: NotFound });
 
-const homeRoute = createRoute({ getParentRoute: () => rootRoute, path: "/", component: Home });
+const signInRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/sign-in",
+  component: SignIn,
+  pendingComponent: () => <LoadingState />,
+  beforeLoad: async () => {
+    await ensureReady();
+    if (getSnapshot().status === "signed-in") throw redirect({ to: "/" });
+  },
+});
+
+/** Pathless layout: every cabinet route lives here, guarded behind a signed-in session. */
+const appRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  id: "app",
+  component: AppShell,
+  pendingComponent: () => <LoadingState />,
+  beforeLoad: async () => {
+    await ensureReady();
+    if (getSnapshot().status !== "signed-in") throw redirect({ to: "/sign-in" });
+  },
+});
+
+const homeRoute = createRoute({ getParentRoute: () => appRoute, path: "/", component: Home });
 
 /** Internal showcase of the design system. Loaded on demand, outside the main bundle. */
 const kitRoute = createRoute({
-  getParentRoute: () => rootRoute,
+  getParentRoute: () => appRoute,
   path: "/_kit",
   pendingComponent: () => <LoadingState />,
 }).lazy(() => import("./routes/kit.lazy").then((module) => module.Route));
 
-const routeTree = rootRoute.addChildren([homeRoute, kitRoute]);
+const routeTree = rootRoute.addChildren([signInRoute, appRoute.addChildren([homeRoute, kitRoute])]);
 
 export const createAppRouter = () => createRouter({ routeTree, defaultPreload: "intent" });
 

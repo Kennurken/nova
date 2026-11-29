@@ -1,6 +1,21 @@
 import { createApiClient, createAuthApi, type Me, type SignInStep } from "@zofu/api-client";
 import { readLocale } from "./prefs";
 
+/**
+ * Static hosting with no API behind it (DEMO-U0): `demo/mockApi.ts` answers from
+ * `demo/accounts.ts` instead. Loaded through a dynamic import so a real build (no
+ * `VITE_DEMO`) never pulls the fictional roster into its bundle — `pnpm build` ships
+ * none of this, only `pnpm build:demo` does.
+ */
+const isDemoMode = (import.meta.env.VITE_DEMO as string | undefined) === "1";
+const demoFetchModule = isDemoMode ? import("../demo/mockApi") : null;
+
+async function demoFetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
+  if (!demoFetchModule) throw new Error("demoFetch called without VITE_DEMO");
+  const { demoFetch: fetchImpl } = await demoFetchModule;
+  return fetchImpl(input, init);
+}
+
 const REFRESH_KEY = "zofu.refresh";
 
 export type AuthStatus = "loading" | "signed-out" | "signed-in";
@@ -57,6 +72,7 @@ export const apiClient = createApiClient({
   baseUrl: apiBaseUrl,
   getAccessToken: () => accessToken,
   getLocale: () => readLocale(),
+  ...(isDemoMode ? { fetch: demoFetch } : {}),
 });
 
 export const authApi = createAuthApi(apiClient);

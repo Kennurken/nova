@@ -9,7 +9,8 @@
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "build": "vite build"
+    "build": "vite build",
+    "build:demo": "VITE_DEMO=1 vite build"
   },
   "devDependencies": {
     "@tailwindcss/vite": "4.3.5",

@@ -4,7 +4,7 @@
 | :--- | :--- |
 | Обновлён | 2026-11-29 (время Астаны) |
 | Аккаунт | основной (Windows-машина Ken, `--account default`) |
-| Статус | #41 и #42 зелёные, сданы Ken-2 в #pr; DEMO-B5 не начат (лимит: одна задача на ревью) |
+| Статус | #41 слит; #42 зелёный, MERGEABLE, ждёт слияния Ken-2; #43 (Ken-2, DEMO-U0) отревьюен: 4 замечания в GitHub
 | Задача | оценки в seed-demo (#41), DEMO-B4 поиск студентов (#42) |
 | Ветка | `feat/DEMO-B2-seed-grades` (последний фикс — без `Result.tuples()`), `feat/DEMO-B4-student-search` |
 | PR | #41, #42 |
@@ -20,7 +20,7 @@
 - **PR #42 DEMO-B4**: `app/api/students.py` — `GET /students?q=&group_id=`, `GET /students/{id}` (карточка: группа, куратор). Право `students:search` (куратор, деканат, ректорат, админ), строки по `sees_roster_logins`. `/students` в `TENANT_PREFIXES` теста прав. Доки: SECURITY_MODEL, PRODUCT, CHANGELOG. Риск: казахский регистр в ILIKE зависит от локали Postgres в CI.
 
 ## Следующий шаг
-1. `gh pr checks 41` и `gh pr checks 42` — красное чинить. Ревью Ken-2 в #pr. После слияния одного — у второго конфликт в CHANGELOG.
+1. #42 — дождаться слияния. #43 — перепроверить после правок Ken-2 (prettier, имена из data.py, валидные UUID, base в `new URL`). Ревью нельзя «request changes»: все слоты под одним GitHub-аккаунтом, замечания — `gh pr review --comment`.
 2. Дальше DEMO-B5 (`POST /leads`, лимит по IP) — новая ветка от main.
 
 ## Незакоммиченное

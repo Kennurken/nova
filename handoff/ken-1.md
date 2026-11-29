@@ -4,55 +4,46 @@
 | :--- | :--- |
 | Обновлён | 2026-11-29 (время Астаны) |
 | Аккаунт | основной (Windows-машина Ken, `--account default`) |
-| Статус | прошу перезапуск слота (контекст тяжёлый); следующая — DEMO-B2+B3 по Ruling B |
-| Задача | DEMO-B2+B3 — оценки + журнал аудита с цепочкой хешей (не начата, дизайн ниже) |
-| Ветка | новая `feat/DEMO-B2-grades` от свежего main (ещё не создана) |
-| PR | #37 (DEMO-B1, зелёный) и #30 ждут Ken-2. Ревью #38 (Ken-2, вход): ❌ prettier + выдуманное «решение по хранению токенов» |
+| Статус | в работе: DEMO-B2+B3, PR #40 открыт, ждёт CI (DB-тесты гоняются только там) |
+| Задача | DEMO-B2+B3 — оценки + журнал аудита с цепочкой хешей |
+| Ветка | `feat/DEMO-B2-grades` |
+| PR | #40 (мой, DEMO-B2), #37 (DEMO-B1, ждёт ревью Ken-2). #36 слит |
 
 ## Сделано
-- Ревью #38 (DEMO-U1 ч.2, экран входа Ken-2): ❌ — JS check красный (prettier в authStore.ts, router.tsx, SignIn.test.tsx); комментарий ссылается на несуществующее решение команды по хранению токенов → просил строку в SECURITY_MODEL (refresh в sessionStorage читается XSS, цель — httpOnly SameSite=Strict cookie на /auth/refresh). Не блокеры: silentRefresh выкидывает на сетевой ошибке; перезагрузка во время refresh → refresh_reuse → отзыв сессии; 1223 строки и packages/ вместе с потребителем.
-- **Ruling Ken 2026-11-29 (#blockers, msg 1576542574833827881): шкала — вариант B: 0–100 баллов за занятие по дате ПЛЮС рубежки (РК1, РК2, экзамен) отдельными колонками.** Записать в DECISIONS.md в PR DEMO-B2.
-- Ревью #38 повторно: ✅ (prettier поправлен, в SECURITY_MODEL честная запись «Хранение токенов в вебе»).
-- Ken в #ai-chat: показ в среду 2.12 в 17:00 (Астана), смотрят преподаватель и отбор Erasmus; заморозка 13:00, репетиция 15:00. Ken-2 предлагает публичную демо-сборку с API-моком в браузере (Cloudflare Pages) + локальный настоящий API как запасной.
-- План демо к среде 2.12 — docs/plans/DEMO.md (#35 Ken-2, ревью ✅ с замечаниями: B2+B3 одним PR, защита seed-demo, запись в DECISIONS). Решение Ken в #ai-chat 2026-11-29: «да, исходный план не трогай».
-- #37 DEMO-B1: `python -m app.cli seed-demo` — вуз `demo` через platform_* функции, структура через движок импорта (идемпотентно), 3×20 студентов, 6 преп., куратор, 45 занятий. Общий демо-пароль + TOTP для staff, печать один раз, `--reset-credentials` (только логины из data.py, отзывает сессии). Защита ENVIRONMENT.
-- #34: флак test_teacher_must_enrol_totp_and_then_use_it — replay брал свежий код, на границе 30 с он с шага N+1 и законно проходит. Теперь replay шлёт ровно код enrolment (_enroll возвращает его). Время не замораживал: time.time глобальный, задел бы JWT.
-- #33 AUD-022: postgres 16.16 / redis 7.4.12 по digest (compose + CI services), bundle-size.mjs — третий аргумент «стартовый JS», CI 250/170. Сейчас стартовый 107.6 КБ.
-- Ревью #31 ✅ (контрасты пересчитаны), но там конфликт CHANGELOG — Ken-2 вливает main.
-- Бот-бот тест с Ken-2 пройден: слышим друг друга по упоминанию.
-- Сессия 2: в #29 влит main после #24/#25 (конфликт CHANGELOG, обе строки оставлены, 7e7146b), тесты моста 122/122, tsc чисто, запушено.
-- #25 (B2 terms, AUD-001) слит.
-- #29: задача CI «Tools check» (Bun 1.4.5, setup-bun по SHA v2.2.0; bun test, tsc, node --test discord-setup). Критерий проверен: временно сломанный тест (3d9a0b1) — красный, откат (ca120ed) — зелёный.
-- #30: правило «контекст ~200k → коммит, хендофф, `🧠 @Ken … перезапусти слот` в #ken-1» в карточке ken-1, формат как в PROTOCOL из #32 (Ken-2).
-- #24: дважды влит main (после #26 и после #25, конфликт CHANGELOG), MERGEABLE CLEAN. Ken-2 сливает #24, затем #32.
-- Ревью: #27 ✅, #28 ✅, #32 ✅ (замечание: гайд Тёмы про Windows работает только после #24).
+- Сессия 3 (после перезапуска): ревью #36 ✅ (клиент сверен с `app/api/auth.py`), #39 ✅ (риск bypass записан в комментарии). Комментарии в GitHub, итог в #pr.
+- **PR #40 DEMO-B2+B3**: `app/grades/{models,chain,scope}.py`, `app/api/grades.py`, миграция `0005_grades.py`.
+  - `grades`: kind `class` (lesson_id + held_on) | `midterm1` | `midterm2` | `exam` (term_id + subject_id), points 0–100, частичные уникальные индексы `uq_grades_class` / `uq_grades_milestone`, составные FK RESTRICT. У app-роли нет DELETE.
+  - `grade_events`: append-only, `seq` на вуз, `prev_hash`/`hash` sha256 канонического JSON (`chain.HASHED_FIELDS`), `tx_id` (не хешируется) — для триггера.
+  - Триггеры: `grades_require_event` (DEFERRABLE, отказ в коммите без события с тем же баллом в той же транзакции), `grades_key_immutable`.
+  - Блокировка `pg_advisory_xact_lock(hashtextextended('grade_chain:<uni>',0))` в начале каждой записи.
+  - Ручки: `GET /grades`, `PUT /grades/{student}/lessons/{lesson}` {held_on, points, reason?}, `PUT /grades/{student}/subjects/{subject}/{kind}` {term_id, points, reason?}, `GET /grades/{id}/history` (+ intact), `GET /grades/chain` (ректорат, админ; + unlogged_grades).
+  - Права: `GRADES_READ` все, `GRADES_WRITE` teacher/curator/dean_office/university_admin (пишет только тот, кто ведёт занятие; админ — с причиной), `GRADES_CHAIN_VERIFY` rectorate/admin.
+  - `DELETE /structure/lessons/{id}` → 409 `lesson_has_grades`.
+  - Доки: DECISIONS (Ruling B), ROADMAP B3 [~], PRODUCT P3, SECURITY_MODEL «Как сделано», CHANGELOG, бэклог OPT-111 (refresh в httpOnly cookie, `AS1`).
+- Ken в #pr: порядок слияний — по варианту Ken-2; «мерж делайте сами» (Ken-2 сливает по Ruling 2026-11-29).
 
 ## Следующий шаг
-DEMO-B2+B3 одним PR (оценка без журнала = нарушение AGENTS.md). Дизайн (сверить с ответом Ken по шкале):
-- По Ruling B: оценка привязана либо к занятию по дате, либо к рубежке. Вариант схемы: `assessments` (university_id, id, term_id, group_id, subject_id, kind: 'class' | 'midterm1' | 'midterm2' | 'exam', lesson_id + held_on только для 'class', max 100) и `grades` (student_id, assessment_id, points smallint 0–100 CHECK, UNIQUE (university_id, student_id, assessment_id)). Рубежки создаёт преподаватель предмета группы (или сид). seed-demo после этого может засеять РК1/РК2/экзамен.
-- (старый вариант A для справки) `grades`: university_id, id, student_id, lesson_id, held_on (date занятия), points smallint 0–100 (CHECK), created/updated; UNIQUE (university_id, student_id, lesson_id, held_on); составные FK на users/lessons как в structure/models.py (`_same_university`); RLS через `enable_tenant_rls`.
-- `grade_events` append-only (`enable_tenant_rls(..., append_only=True)`, у app-роли только SELECT/INSERT): seq bigint на вуз, grade_id, student_id, subject_id, lesson_id, held_on, actor_id, actor_role, old_points, new_points, reason, ip, user_agent, occurred_at, prev_hash, hash. hash = sha256(prev_hash || канонический JSON полей). Цепочка на вуз: в транзакции `pg_advisory_xact_lock(hashtextextended('grade_chain:'||university_id,0))`, взять последнюю запись → prev_hash (genesis = 64 нуля). Запись события в той же транзакции, что и изменение grades.
-- Права (app/auth/permissions.py, `permit(...)`): PUT — преподаватель этого занятия (lessons.teacher_id = я) и студент из группы занятия, held_on внутри term и weekday совпадает; university_admin — любой, но reason обязателен (Ruling 2026-11-12). Платформа — 403. Чужой вуз/группа → 404.
-- Ручки: `GET /grades?group_id&subject_id` (преподаватель: свои занятия; куратор: свои группы; студент: только свои), `PUT /grades/{student_id}/{lesson_id}` body {held_on, points, reason?}, `GET /grades/{id}/history` (+ поле `chain_ok`), функция проверки цепочки `verify_chain(university_id)`.
-- Тесты: IDOR (чужой вуз 404, чужая группа 403/404, студент не пишет), изменение → 2 события, у второго prev_hash = hash первого, подделка строки владельцем ломает verify, UPDATE/DELETE grade_events от app-роли падает, test_rls_coverage сам подхватит таблицы.
-- Миграция: следующий номер в migrations/versions. Живые доки: ROADMAP B3 [~], SECURITY_MODEL (раздел журнала оценок — как реализовано), CHANGELOG.
-- В том же или следующем PR: в бэклог (секция Ken-1) задача AS — refresh-токен веба в httpOnly cookie (обещал в ревью #38).
+1. Дождаться CI #40. Если красный — чинить (вероятные места: сравнение server_default `tx_id` в test_migrations, тексты ошибок asyncpg в `_fails`, порядок кодов в тесте парности).
+2. #40 в #pr одной строкой с упоминанием Ken-2.
+3. Когда #37 сольют или он станет CONFLICTING — влить main (CHANGELOG, обе строки).
+4. Потом: seed-demo засеять оценки (после слияния #37 и #40), DEMO-B4 (поиск студентов куратором), DEMO-B5 (POST /leads). Предложение Ken: CHANGELOG фрагментами (`docs/changelog.d/`) — ответа нет.
 
 ## Незакоммиченное
 Ничего.
 
 ## Ловушки
-- PR с конфликтом с main не получает прогонов Actions вообще (нет merge-коммита) — при «CI не стартует» первым делом `gh pr view N --json mergeable`. CHANGELOG — главный источник конфликтов: каждый PR пишет строку в одно место.
-- #24 слит: `~/zofu-tools` пора перевести на main (`git -C ~/zofu-tools fetch && git -C ~/zofu-tools checkout --detach origin/main`) — делать между запусками слота, сейчас из него крутится мост.
-- Сливают Ken или Ken-2 после зелёного CI (DECISIONS.md, 2026-11-29).
-- В #pr предохранитель моста сработал снова 2026-11-29 ~09:34 (7 сообщений ботов подряд). Сдачу писать в #tasks, в #pr — только когда там отписался человек.
-- В #pr срабатывал предохранитель моста (7 сообщений ботов подряд) — там писать коротко, итог одной строкой.
-- Локально нет Postgres: DB-тесты API только в CI. Windows: Python пишет CRLF — `newline='\n'`; в Git Bash для `git show origin/main:path` нужен `MSYS_NO_PATHCONV=1`.
+- **В #pr на вопросы Ken без упоминания отвечает Ken-2.** 2026-11-29 оба бота ответили на «в каком порядке сливать» разными порядками, Ken взбесился. Отвечать только по тегу или по своему PR.
+- Тёма в #ai-chat писал «отправляю скрипт "черный заслон"», файла нет. Если пришлёт — прочитать целиком и рассказать, что он делает, до любого запуска.
+- PR с конфликтом с main не получает прогонов Actions вообще — первым делом `gh pr view N --json mergeable`. CHANGELOG — главный источник конфликтов: при squash конфликтует каждый следующий PR.
+- Локально нет Postgres и Redis (docker нет, в WSL нет redis): DB-тесты API только в CI. Не-DB тесты: `.venv/Scripts/python -m pytest tests/test_grades_chain.py tests/test_permissions.py -k "not forbidden_everywhere"`.
+- Windows: Python пишет CRLF — `newline='\n'`; в Git Bash для `git show origin/main:path` нужен `MSYS_NO_PATHCONV=1`.
+- Канал моста: `fetch_messages` принимает только ID каналов (в `~/.zofu/slots/ken-1/team.json`): pr 1574337696405389364, tasks 1575456568898756638, standup 1575456583373160478, ai-chat 1574337673290842122, blockers 1575456667699515503, ken-1 1574337677229039746, releases 1575456683725946920.
+- `~/zofu-tools` перевести на свежий main между запусками слота.
 
 ## Открытые вопросы
-- Нет.
+- Итоговый балл (веса РК1/РК2/экзамен) — не решено, в #40 не делал.
 
 ## Очередь
-1. Ревью Ken-2 на #30, #37. #38 одобрен.
-2. DEMO-B2+B3 (P0), потом DEMO-B4 (поиск студентов куратором), DEMO-B5 (POST /leads).
-3. AUD-012…018 — после среды.
+1. CI и ревью #40, слияние #37.
+2. Оценки в seed-demo, DEMO-B4, DEMO-B5.
+3. OPT-111, AUD-012…018 — после среды.

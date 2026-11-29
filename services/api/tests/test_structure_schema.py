@@ -315,18 +315,10 @@ async def test_lesson_term_is_part_of_the_natural_key(
     app_engine: AsyncEngine, campus: Campus, tenants: Tenants
 ) -> None:
     """The same slot in another term is another lesson: terms do not overwrite each other."""
-    spring = await _insert_as(
-        app_engine,
-        tenants.a,
-        "terms",
-        {
-            "code": "2027-SPRING",
-            "name": "Spring 2027",
-            "starts_on": date(2027, 2, 1),
-            "ends_on": date(2027, 5, 30),
-        },
+    # campus.term already holds this slot (Monday 09:00, group A1, PROG).
+    row = _lesson_row(
+        campus.term_spring, campus.group_a1, campus.subj_prog, campus.teacher_x.id, None
     )
-    row = _lesson_row(spring, campus.group_a1, campus.subj_prog, campus.teacher_x.id, None)
     await _insert_as(app_engine, tenants.a, "lessons", row)
     with pytest.raises(DBAPIError, match="uq_lessons_slot"):
         await _insert_as(app_engine, tenants.a, "lessons", row)

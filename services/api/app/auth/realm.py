@@ -23,6 +23,7 @@ from app.auth.models import (
 )
 from app.auth.roles import PLATFORM_ADMIN, totp_required
 from app.db.session import bind_tenant, get_sessionmaker
+from app.security.client_ip import client_ip
 from app.security.tokens import PrincipalKind
 
 
@@ -70,8 +71,9 @@ class ClientInfo:
     @classmethod
     def of(cls, request: Request) -> "ClientInfo":
         agent = request.headers.get("user-agent")
+        peer = request.client.host if request.client else None
         return cls(
-            ip=request.client.host if request.client else None,
+            ip=client_ip(peer, request.headers),  # CF-Connecting-IP only from Cloudflare
             user_agent=agent[:300] if agent else None,
         )
 

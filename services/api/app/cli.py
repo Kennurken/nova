@@ -46,15 +46,31 @@ async def create_platform_admin(login: str) -> str:
     return temporary
 
 
+async def _seed_demo(*, reset_credentials: bool, force: bool) -> str:
+    from app.demo.seed import report, seed_demo  # pulls the import engine: load on demand
+
+    try:
+        return report(await seed_demo(reset_credentials=reset_credentials, force=force))
+    finally:
+        await get_engine().dispose()
+
+
 def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(prog="python -m app.cli")
     commands = parser.add_subparsers(dest="command", required=True)
     create = commands.add_parser("create-platform-admin")
     create.add_argument("login")
+    seed = commands.add_parser("seed-demo")
+    seed.add_argument("--reset-credentials", action="store_true")
+    seed.add_argument("--i-know-this-is-not-prod", dest="force", action="store_true")
     args = parser.parse_args(argv)
     if args.command == "create-platform-admin":
         temporary = asyncio.run(create_platform_admin(args.login))
         sys.stdout.write(f"temporary password (shown once): {temporary}\n")
+    elif args.command == "seed-demo":
+        sys.stdout.write(
+            asyncio.run(_seed_demo(reset_credentials=args.reset_credentials, force=args.force))
+        )
 
 
 if __name__ == "__main__":

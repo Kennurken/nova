@@ -91,6 +91,18 @@ async def append(session: AsyncSession, university_id: uuid.UUID, **values: Any)
     `values` are every hashed field except `university_id`, `seq` and `occurred_at`.
     Call inside the transaction that changes the grade.
     """
+    (event,) = await append_many(session, university_id, [values])
+    return event
+
+
+async def append_many(
+    session: AsyncSession, university_id: uuid.UUID, rows: Sequence[dict[str, Any]]
+) -> list[GradeEvent]:
+    """Add consecutive events of `university_id`'s chain, one per item of `rows`, and flush.
+
+    Each item holds the same fields as `append`'s `values`. One lock and one read of the
+    chain's tail for the whole batch: the seeding of thousands of grades stays fast.
+    """
     await lock(session, university_id)
     last = (
         await session.execute(
@@ -100,18 +112,23 @@ async def append(session: AsyncSession, university_id: uuid.UUID, **values: Any)
             .limit(1)
         )
     ).one_or_none()
-    seq, prev_hash = (last.seq + 1, last.hash) if last is not None else (1, GENESIS)
-    # Postgres keeps microseconds: the stored time hashes to the same string.
-    fields = {
-        **values,
-        "university_id": university_id,
-        "seq": seq,
-        "occurred_at": datetime.now(UTC),
-    }
-    event = GradeEvent(**fields, prev_hash=prev_hash, hash=event_hash(prev_hash, fields))
-    session.add(event)
+    seq, prev_hash = (last.seq, last.hash) if last is not None else (0, GENESIS)
+    events = []
+    for values in rows:
+        seq += 1
+        # Postgres keeps microseconds: the stored time hashes to the same string.
+        fields = {
+            **values,
+            "university_id": university_id,
+            "seq": seq,
+            "occurred_at": datetime.now(UTC),
+        }
+        event = GradeEvent(**fields, prev_hash=prev_hash, hash=event_hash(prev_hash, fields))
+        events.append(event)
+        prev_hash = event.hash
+    session.add_all(events)
     await session.flush()
-    return event
+    return events
 
 
 @dataclass(frozen=True)

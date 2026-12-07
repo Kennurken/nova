@@ -24,7 +24,8 @@ export const buttonClass = (variant: ButtonVariant = "primary", className?: stri
   cx(
     "relative inline-flex max-w-full items-center justify-center gap-8 rounded-md px-16 py-8",
     "min-h-control touch:min-h-tap text-body font-semibold text-balance text-center",
-    "transition-[background-color,color,scale] select-none active:scale-97",
+    // Hover 180 ms, press 120 ms (FE1.4, LND-054).
+    "transition-[background-color,color,scale] duration-state select-none active:scale-97 active:duration-press",
     "disabled:cursor-not-allowed disabled:active:scale-100",
     variants[variant],
     className,

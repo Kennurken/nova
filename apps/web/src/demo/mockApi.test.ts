@@ -23,6 +23,8 @@ interface MockBody {
   id?: string;
   session_id?: string;
   university_id?: string;
+  full_name?: string | null;
+  university?: { id: string; slug: string; name: string } | null;
   curator_name?: string | null;
 }
 
@@ -232,6 +234,12 @@ describe("demoFetch /auth/me and /auth/logout", () => {
     expect(meBody.session_id).toMatch(UUID_RE);
     expect(meBody.university_id).toMatch(UUID_RE);
     expect(meBody.id).not.toBe(meBody.session_id);
+    // Same shape as the API: the name from the import and the university (DEMO-P1).
+    expect(typeof meBody.full_name).toBe("string");
+    expect(meBody.full_name).not.toBe("");
+    const university = required(meBody.university, "university");
+    expect(university.slug).toBe("demo");
+    expect(university.id).toBe(meBody.university_id);
 
     await post("/auth/logout", {}, tokens.access_token);
     const after = await demoFetch("https://nova.demo/auth/me", {

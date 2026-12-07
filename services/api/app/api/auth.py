@@ -10,7 +10,9 @@ from sqlalchemy import func, select, update
 
 from app.auth import service
 from app.auth.deps import CurrentPrincipal
+from app.auth.models import User
 from app.auth.realm import ClientInfo, audit, realm_for, transaction
+from app.db.models import University
 from app.errors import ApiError, ErrorBody
 from app.security import passwords, ratelimit, totp
 
@@ -166,23 +168,50 @@ async def refresh(body: RefreshRequest, request: Request) -> TokenPair:
     )
 
 
+class UniversityRef(BaseModel):
+    id: uuid.UUID
+    slug: str
+    name: str
+
+
 class Me(BaseModel):
     id: uuid.UUID
     kind: Literal["user", "platform"]
     login: str
+    # From the structure import; NULL for accounts issued by hand and for platform admins.
+    full_name: str | None
     role: str
     university_id: uuid.UUID | None
+    university: UniversityRef | None
     session_id: uuid.UUID
 
 
 @router.get("/me", responses={401: {"model": ErrorBody}})
 async def me(principal: CurrentPrincipal) -> Me:
+    full_name: str | None = None
+    university: UniversityRef | None = None
+    if not principal.is_platform and principal.university_id is not None:
+        async with transaction(principal.university_id) as db:
+            full_name = (
+                await db.execute(select(User.full_name).where(User.id == principal.account_id))
+            ).scalar_one_or_none()
+            row = (
+                await db.execute(
+                    select(University.id, University.slug, University.name).where(
+                        University.id == principal.university_id
+                    )
+                )
+            ).one_or_none()
+            if row is not None:
+                university = UniversityRef(id=row.id, slug=row.slug, name=row.name)
     return Me(
         id=principal.account_id,
         kind=principal.kind,
         login=principal.login,
+        full_name=full_name,
         role=principal.role,
         university_id=principal.university_id,
+        university=university,
         session_id=principal.session_id,
     )
 

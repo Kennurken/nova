@@ -156,7 +156,7 @@ export function AppShell() {
                 aria-hidden="true"
                 className="grid size-24 place-items-center rounded-sm bg-signal text-body font-extrabold text-on-signal"
               >
-                Z
+                N
               </span>
               <span translate="no" className="text-brand font-extrabold">
                 {t("app.name")}

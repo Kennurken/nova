@@ -10,6 +10,7 @@ import { Home } from "./routes/Home";
 import { NotFound } from "./routes/NotFound";
 import { SignIn } from "./routes/sign-in/SignIn";
 import { AppShell } from "./shell/AppShell";
+import { routeTransitionTypes, supportsRouteTransitions } from "./shell/routeMotion";
 import { LoadingState } from "./ui/States";
 
 const rootRoute = createRootRoute({ component: Outlet, notFoundComponent: NotFound });
@@ -87,7 +88,13 @@ const routeTree = rootRoute.addChildren([
   appRoute.addChildren([homeRoute, gradesRoute, studentsRoute, scheduleRoute, mapRoute, kitRoute]),
 ]);
 
-export const createAppRouter = () => createRouter({ routeTree, defaultPreload: "intent" });
+export const createAppRouter = () =>
+  createRouter({
+    routeTree,
+    defaultPreload: "intent",
+    // Cabinet screens change through a typed View Transition (shell/routeMotion.ts).
+    defaultViewTransition: supportsRouteTransitions() ? { types: routeTransitionTypes } : false,
+  });
 
 declare module "@tanstack/react-router" {
   interface Register {

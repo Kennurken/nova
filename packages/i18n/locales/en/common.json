@@ -49,7 +49,10 @@
     "skip": "Skip to content",
     "students": "Students",
     "schedule": "Schedule",
-    "map": "Map"
+    "map": "Map",
+    "menu": "Menu",
+    "close": "Close the menu",
+    "settings": "Settings"
   },
   "theme": {
     "label": "Theme",
@@ -214,7 +217,10 @@
     "toggle": "Sign-in details",
     "password": "Password for every account: {password}",
     "totp": "code {code} ({seconds}s left)",
-    "noTotp": "no second factor"
+    "noTotp": "no second factor",
+    "banner": "Demo. The data is fictional.",
+    "bannerCta": "I want this for my university",
+    "university": "Nova demo university"
   },
   "lessonType": {
     "lecture": "Lecture",

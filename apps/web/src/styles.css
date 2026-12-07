@@ -76,6 +76,13 @@
     min-height: 100dvh;
   }
 
+  /* Below 900 px the cabinet's top bar is sticky: keep focused and anchored content clear of it. */
+  @media (width < 900px) {
+    html:has(.nova-drawer) {
+      scroll-padding-top: 56px;
+    }
+  }
+
   h1,
   h2,
   h3 {
@@ -104,6 +111,41 @@
     animation-timing-function: var(--nova-ease-out);
   }
 
+  /*
+   * A move between cabinet screens (shell/routeMotion.ts, type `route`): the
+   * sidebar and the top bar stay still, the old page fades out, the new one
+   * rises 8 px into place, and the sidebar's active bar slides to its item.
+   */
+  :active-view-transition-type(route) {
+    &::view-transition-old(root),
+    &::view-transition-new(root) {
+      animation: none;
+    }
+
+    /* Pages differ in height: no stretching between them, the new box is taken at once. */
+    &::view-transition-group(nova-page) {
+      animation: none;
+    }
+
+    &::view-transition-old(nova-page) {
+      animation: nova-page-out var(--nova-dur-exit) var(--nova-ease-out) both;
+    }
+
+    &::view-transition-new(nova-page) {
+      animation: nova-page-in var(--nova-dur-route) var(--nova-ease-out) both;
+    }
+
+    &::view-transition-group(nova-nav-current) {
+      animation-duration: var(--nova-dur-enter);
+      animation-timing-function: var(--nova-ease-in-out);
+    }
+  }
+
+  /* A focused page heading (after a screen change) needs no ring: it is not a control. */
+  h1[tabindex="-1"]:focus {
+    outline: none;
+  }
+
   @media (prefers-reduced-motion: reduce) {
     *,
     *::before,
@@ -116,7 +158,136 @@
   }
 }
 
+@keyframes nova-page-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes nova-page-in {
+  from {
+    opacity: 0;
+    translate: 0 8px;
+  }
+}
+
+/* Route loading line: creeps toward 85 % while the screen loads. */
+@keyframes nova-route-creep {
+  from {
+    opacity: 1;
+    scale: 0 1;
+  }
+  to {
+    opacity: 1;
+    scale: 0.85 1;
+  }
+}
+
 @layer components {
+  .nova-page {
+    view-transition-name: nova-page;
+  }
+
+  .nova-nav-current {
+    view-transition-name: nova-nav-current;
+  }
+
+  /*
+   * Route loading line (shell/AppShell.tsx). At rest it is full and transparent, so
+   * when loading ends it shows as filled and fades out in 160 ms. While loading it
+   * waits 150 ms first: a fast screen change never shows it.
+   */
+  .nova-route-progress {
+    position: absolute;
+    inset-inline: 0;
+    top: 0;
+    height: 2px;
+    background-color: var(--color-signal);
+    transform-origin: left;
+    opacity: 0;
+    transition: opacity var(--nova-dur-exit) var(--nova-ease-out);
+  }
+
+  .nova-route-progress[data-pending] {
+    animation: nova-route-creep 2400ms var(--nova-ease-out) 150ms both;
+  }
+
+  /*
+   * Navigation drawer below 900 px: slides in from the left edge in 240 ms and
+   * leaves in 160 ms; the backdrop fades with it. `allow-discrete` keeps the
+   * dialog in the top layer until the exit is over.
+   */
+  .nova-drawer {
+    translate: -100% 0;
+    transition:
+      translate var(--nova-dur-exit) var(--nova-ease-out),
+      overlay var(--nova-dur-exit) allow-discrete,
+      display var(--nova-dur-exit) allow-discrete;
+  }
+
+  .nova-drawer[open] {
+    translate: 0 0;
+    transition-duration: var(--nova-dur-enter);
+
+    @starting-style {
+      translate: -100% 0;
+    }
+  }
+
+  .nova-drawer::backdrop {
+    background-color: transparent;
+    transition:
+      background-color var(--nova-dur-exit) var(--nova-ease-out),
+      overlay var(--nova-dur-exit) allow-discrete,
+      display var(--nova-dur-exit) allow-discrete;
+  }
+
+  .nova-drawer[open]::backdrop {
+    background-color: color-mix(in srgb, var(--color-ink) 40%, transparent);
+    transition-duration: var(--nova-dur-enter);
+
+    @starting-style {
+      background-color: transparent;
+    }
+  }
+
+  /*
+   * Settings popover in the sidebar: grows from its button (bottom left) from
+   * 97 % with a fade, 240 ms in, 160 ms out.
+   */
+  .nova-popover {
+    transform-origin: bottom left;
+    opacity: 0;
+    scale: 0.97;
+    transition:
+      opacity var(--nova-dur-exit) var(--nova-ease-out),
+      scale var(--nova-dur-exit) var(--nova-ease-out),
+      overlay var(--nova-dur-exit) allow-discrete,
+      display var(--nova-dur-exit) allow-discrete;
+  }
+
+  .nova-popover:popover-open {
+    opacity: 1;
+    scale: 1;
+    transition-duration: var(--nova-dur-enter);
+
+    @starting-style {
+      opacity: 0;
+      scale: 0.97;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .nova-drawer,
+    .nova-drawer[open] {
+      translate: 0 0;
+    }
+
+    .nova-popover {
+      scale: 1;
+    }
+  }
+
   /*
    * <Reveal> (ui/Reveal.tsx): hidden until the shared observer marks it
    * `data-revealed`, then rises 12 px into place. Reduced motion and print

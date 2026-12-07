@@ -18,7 +18,7 @@ function NavLink({
   to,
   children,
 }: {
-  to: "/" | "/grades" | "/students" | "/_kit";
+  to: "/" | "/grades" | "/students" | "/schedule" | "/map" | "/_kit";
   children: ReactNode;
 }) {
   return (
@@ -174,7 +174,15 @@ export function AppShell() {
                 </li>
                 <li>
                   <NavLink to="/grades">{t("nav.grades")}</NavLink>
+                </li>
+                <li>
                   <NavLink to="/students">{t("nav.students")}</NavLink>
+                </li>
+                <li>
+                  <NavLink to="/schedule">{t("nav.schedule")}</NavLink>
+                </li>
+                <li>
+                  <NavLink to="/map">{t("nav.map")}</NavLink>
                 </li>
                 <li>
                   <NavLink to="/_kit">{t("nav.kit")}</NavLink>

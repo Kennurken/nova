@@ -1,0 +1,102 @@
+import { screen } from "@testing-library/react";
+import { userEvent } from "@testing-library/user-event";
+import type { ReactNode } from "react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { renderWithProviders } from "../../test/render";
+import { Schedule, shortName } from "./Schedule";
+
+const { structureApi } = vi.hoisted(() => ({
+  structureApi: { listTerms: vi.fn(), listLessons: vi.fn() },
+}));
+vi.mock("../../lib/authStore", () => ({ structureApi }));
+vi.mock("../../lib/useAuth", () => ({ useAuth: () => ({ me: null }) }));
+vi.mock("@tanstack/react-router", () => ({
+  Link: ({ children, ...props }: { children: ReactNode; "aria-label"?: string }) => (
+    <a href="/map" aria-label={props["aria-label"]}>
+      {children}
+    </a>
+  ),
+}));
+
+const room = { id: "r1", name: "201", building_id: "b1", building_name: "Главный корпус" };
+function lesson(id: string, over: Record<string, unknown> = {}) {
+  return {
+    id,
+    term: { id: "t1", code: "2026-FALL" },
+    lesson_type: "practice",
+    group: { id: "g1", code: "SE-24-1" },
+    subject: { id: "s1", code: "ALG", name: "Алгоритмы и структуры данных" },
+    teacher: { id: "p1", full_name: "Абенов Ерлан Маратович" },
+    room,
+    weekday: 1,
+    starts_at: "10:00",
+    ends_at: "11:20",
+    week_parity: "all",
+    ...over,
+  };
+}
+
+beforeEach(() => {
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+  vi.setSystemTime(new Date(2026, 11, 7, 10, 30)); // Monday, week 15 (odd), 10:30
+  structureApi.listTerms.mockResolvedValue([
+    {
+      id: "t1",
+      code: "2026-FALL",
+      name: "Осенний семестр 2026",
+      starts_on: "2026-09-01",
+      ends_on: "2026-12-31",
+      weeks: 18,
+      week: { number: 15, parity: "odd" },
+    },
+  ]);
+  structureApi.listLessons.mockResolvedValue([
+    lesson("now"),
+    lesson("odd", {
+      weekday: 2,
+      week_parity: "odd",
+      subject: { id: "s2", code: "DB", name: "Базы данных" },
+    }),
+    lesson("even", {
+      weekday: 3,
+      week_parity: "even",
+      subject: { id: "s3", code: "WEB", name: "Веб" },
+    }),
+  ]);
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+});
+
+describe("Schedule", () => {
+  it("shows the week's number and parity, and only lessons of that parity", async () => {
+    renderWithProviders(<Schedule />);
+    expect(await screen.findByText("Неделя 15, нечётная")).toBeTruthy();
+    expect(screen.getByText("Базы данных")).toBeTruthy();
+    expect(screen.queryByText("Веб")).toBeNull();
+  });
+
+  it("marks the class on now and links its room to the map", async () => {
+    renderWithProviders(<Schedule />);
+    expect(await screen.findByText("идёт сейчас")).toBeTruthy();
+    expect(screen.getAllByLabelText("Аудитория 201 на карте").length).toBeGreaterThan(0);
+  });
+
+  it("moves to the next week, where the even-week class appears", async () => {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    renderWithProviders(<Schedule />);
+    await screen.findByText("Неделя 15, нечётная");
+    await user.click(screen.getByRole("button", { name: "Следующая неделя" }));
+    expect(screen.getByText("Неделя 16, чётная")).toBeTruthy();
+    expect(screen.getByText("Веб")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Текущая неделя" })).toBeTruthy();
+  });
+});
+
+describe("shortName", () => {
+  it("keeps the surname and initials", () => {
+    expect(shortName("Абенов Ерлан Маратович")).toBe("Абенов Е. М.");
+    expect(shortName("Ким")).toBe("Ким");
+  });
+});

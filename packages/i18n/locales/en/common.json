@@ -47,7 +47,9 @@
     "grades": "Grade journal",
     "kit": "Components",
     "skip": "Skip to content",
-    "students": "Students"
+    "students": "Students",
+    "schedule": "Schedule",
+    "map": "Map"
   },
   "theme": {
     "label": "Theme",
@@ -257,5 +259,59 @@
       "scheduleTitle": "The group's schedule",
       "noLessons": "No classes found"
     }
+  },
+  "weekdayLong": {
+    "1": "Monday",
+    "2": "Tuesday",
+    "3": "Wednesday",
+    "4": "Thursday",
+    "5": "Friday",
+    "6": "Saturday",
+    "7": "Sunday"
+  },
+  "schedule": {
+    "title": "Schedule",
+    "lede": "A group's week by the term's education weeks, odd and even weeks included.",
+    "groupLabel": "Group",
+    "allMine": "All my classes",
+    "weekNav": "Choose a week",
+    "prevWeek": "Previous week",
+    "nextWeek": "Next week",
+    "thisWeek": "This week",
+    "weekTitle": "Week {number}, {parity}",
+    "parity": {
+      "odd": "odd",
+      "even": "even"
+    },
+    "only": {
+      "odd": "odd weeks",
+      "even": "even weeks"
+    },
+    "outsideTerm": "Outside the term",
+    "today": "today",
+    "now": "on now",
+    "noClasses": "No classes",
+    "emptyTitle": "No classes this week",
+    "emptyText": "Pick another week or group.",
+    "whereIs": "Room {room} on the map"
+  },
+  "map": {
+    "title": "Map",
+    "lede": "Where a room is and whether it is free now, by the timetable.",
+    "planTitle": "Plan: {building}, floor {floor}",
+    "searchLabel": "Room number",
+    "searchHint": "For example 204 or L2",
+    "results": "Rooms found",
+    "noResults": "No such room",
+    "pickHint": "Pick a room on the plan or find it by number.",
+    "building": "Building",
+    "floor": "Floor",
+    "stairs": "Stairs",
+    "legend": "Bar by the door: green is free, orange frees up soon, red has a class on. Status by the timetable.",
+    "nowClass": "Now: {subject}, {group}",
+    "nextClass": "Next at {time}: {subject}, {group}",
+    "noMoreToday": "No more classes today",
+    "emptyTitle": "No rooms yet",
+    "emptyText": "The university admin adds buildings and rooms when importing the structure."
   }
 }

@@ -58,9 +58,23 @@ const studentsRoute = createRoute({
   pendingComponent: () => <LoadingState />,
 }).lazy(() => import("./routes/students/students.lazy").then((module) => module.Route));
 
+const scheduleRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: "/schedule",
+  pendingComponent: () => <LoadingState />,
+}).lazy(() => import("./routes/schedule/schedule.lazy").then((module) => module.Route));
+
+const mapRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: "/map",
+  validateSearch: (search: Record<string, unknown>): { room?: string } =>
+    typeof search["room"] === "string" ? { room: search["room"] } : {},
+  pendingComponent: () => <LoadingState />,
+}).lazy(() => import("./routes/map/map.lazy").then((module) => module.Route));
+
 const routeTree = rootRoute.addChildren([
   signInRoute,
-  appRoute.addChildren([homeRoute, gradesRoute, studentsRoute, kitRoute]),
+  appRoute.addChildren([homeRoute, gradesRoute, studentsRoute, scheduleRoute, mapRoute, kitRoute]),
 ]);
 
 export const createAppRouter = () => createRouter({ routeTree, defaultPreload: "intent" });

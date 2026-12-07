@@ -107,7 +107,15 @@ export const font = {
   weight: { regular: 400, medium: 500, semibold: 600, bold: 700, extrabold: 800 },
 } as const;
 
-/** Sizes in px. `lineHeight` is unitless, `letterSpacing` is in em. */
+/**
+ * Sizes in px. `lineHeight` is unitless, `letterSpacing` is in em.
+ *
+ * Fluid steps (`display`, `headline`) also carry `min` and `fluid`: on the
+ * web the size is `clamp(min, fluid, size)`; mobile uses `size` or `min`.
+ * The landing steps (`display`, `headline`, `lead`, `plateXl`) bring their
+ * weight into the utility, so `text-display` alone is the whole style; the
+ * cabinet steps leave weight to `font-*` classes, as before FE0.
+ */
 export const text = {
   body: { size: 15, lineHeight: 1.5, weight: 400 },
   small: { size: 13, lineHeight: 1.5, weight: 400 },
@@ -123,7 +131,37 @@ export const text = {
   brand: { size: 22, lineHeight: 1.1, weight: 800, letterSpacing: -0.02 },
   roomPlate: { size: 26, lineHeight: 1, weight: 800, letterSpacing: -0.02 },
   roomPlateLarge: { size: 44, lineHeight: 1, weight: 800, letterSpacing: -0.03 },
+  /** Hero heading on the landing. */
+  display: {
+    size: 72,
+    min: 40,
+    fluid: "6vw",
+    lineHeight: 1.02,
+    weight: 800,
+    letterSpacing: -0.035,
+  },
+  /** Section headings on the landing, large empty states. */
+  headline: {
+    size: 44,
+    min: 28,
+    fluid: "3.4vw",
+    lineHeight: 1.08,
+    weight: 700,
+    letterSpacing: -0.025,
+  },
+  /** Subheading under the hero and section headings. */
+  lead: { size: 18, lineHeight: 1.5, weight: 400 },
+  /** Door plate in the landing hero and on the map. */
+  plateXl: { size: 64, lineHeight: 1, weight: 800, letterSpacing: -0.02 },
 } as const;
+
+/** Steps whose utility sets the weight too (see `text`). */
+export const weightedText = [
+  "display",
+  "headline",
+  "lead",
+  "plateXl",
+] as const satisfies readonly (keyof typeof text)[];
 
 export type TextToken = keyof typeof text;
 
@@ -160,16 +198,54 @@ export const breakpoint = { stack: 900, phone: 480 } as const;
 
 export const focus = { width: 2, offset: 2, color: color.signal } as const;
 
-/** Durations in ms and easing curves. Motion is micro: state changes only. */
+/**
+ * Durations in ms and easing curves (docs/plans/FRONTEND.md, section 2).
+ * Motion answers an action or shows "where": exits are faster than entries,
+ * only `transform`, `opacity`, colour and `stroke-dashoffset` animate.
+ */
 export const motion = {
-  fast: 120,
-  base: 180,
+  /** Press feedback, `scale(0.97)`. */
+  press: 120,
+  /** Colour change, hover. */
+  state: 180,
+  /** A panel, menu or toast appears. */
+  enter: 240,
+  /** It leaves: faster than it came. */
+  exit: 160,
+  /** Screen change (View Transitions). */
+  route: 200,
+  /** Route drawn on the floor plan (landing only). */
+  draw: 1200,
+  /** Delay between list items, and the most items that get one. */
+  stagger: 40,
+  staggerMax: 6,
+  /** Largest travel of an element revealed on scroll, px. */
+  revealShift: 12,
+  /** The only motion left under `prefers-reduced-motion`: a short fade. */
+  reducedFade: 120,
   /** One turn of the loading spinner. */
   spin: 700,
   /** One cycle of the skeleton pulse. */
   pulse: 1400,
+  /** Everything that appears. */
   easeOut: "cubic-bezier(0.23, 1, 0.32, 1)",
+  /** Movement across the screen. */
+  easeInOut: "cubic-bezier(0.65, 0, 0.35, 1)",
+  /** @deprecated Use `press`. */
+  fast: 120,
+  /** @deprecated Use `state`. */
+  base: 180,
 } as const;
+
+export type MotionDuration = "press" | "state" | "enter" | "exit" | "route" | "draw";
+export const motionDurations: readonly MotionDuration[] = [
+  "press",
+  "state",
+  "enter",
+  "exit",
+  "route",
+  "draw",
+];
 
 const kebab = (name: string) => name.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
 
@@ -188,6 +264,17 @@ export function cssVariables(theme: Theme = "light"): Record<string, string> {
   for (const [name, value] of Object.entries(radius)) vars[`--nova-radius-${name}`] = `${value}px`;
   for (const value of space) vars[`--nova-space-${value}`] = `${value}px`;
   vars["--nova-font-family"] = font.family;
+  return { ...vars, ...motionVariables() };
+}
+
+/** Motion tokens as CSS custom properties: `--nova-dur-enter: 240ms`, `--nova-ease-out`. */
+export function motionVariables(): Record<string, string> {
+  const vars: Record<string, string> = {};
+  for (const name of motionDurations) vars[`--nova-dur-${name}`] = `${motion[name]}ms`;
+  vars["--nova-stagger"] = `${motion.stagger}ms`;
+  vars["--nova-reveal-shift"] = `${motion.revealShift}px`;
+  vars["--nova-ease-out"] = motion.easeOut;
+  vars["--nova-ease-in-out"] = motion.easeInOut;
   return vars;
 }
 
@@ -225,11 +312,17 @@ export function webStylesheet(): string {
   add("font-sans", font.family);
 
   add("text-*", "initial");
+  const weighted = new Set<string>(weightedText);
   for (const [name, value] of Object.entries(text)) {
-    add(`text-${kebab(name)}`, px(value.size));
+    const size =
+      "fluid" in value
+        ? `clamp(${px(value.min)}, ${value.fluid}, ${px(value.size)})`
+        : px(value.size);
+    add(`text-${kebab(name)}`, size);
     add(`text-${kebab(name)}--line-height`, String(value.lineHeight));
     if ("letterSpacing" in value)
       add(`text-${kebab(name)}--letter-spacing`, `${value.letterSpacing}em`);
+    if (weighted.has(name)) add(`text-${kebab(name)}--font-weight`, String(value.weight));
   }
 
   add("radius-*", "initial");
@@ -259,7 +352,8 @@ export function webStylesheet(): string {
 
   add("ease-*", "initial");
   add("ease-out", motion.easeOut);
-  add("default-transition-duration", `${motion.base}ms`);
+  add("ease-in-out", motion.easeInOut);
+  add("default-transition-duration", `${motion.state}ms`);
   add("default-transition-timing-function", motion.easeOut);
 
   add("animate-*", "initial");
@@ -272,6 +366,7 @@ export function webStylesheet(): string {
   return [
     "/* Generated by @nova/ui-tokens (pnpm --filter @nova/ui-tokens gen). Do not edit. */",
     "",
+    block(":root", motionVariables()),
     block(':root,\n[data-theme="light"]', { ...colorVariables(color), "color-scheme": "light" }),
     block('[data-theme="dark"]', { ...dark, "color-scheme": "dark" }),
     "@media (prefers-color-scheme: dark) {",

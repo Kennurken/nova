@@ -1,9 +1,13 @@
 /**
- * The whole demo university for demo mode (DEMO-U0 + DEMO-B1): the same terms, staff,
- * groups, subjects, 60 students, 45 timetable lessons and ~4.7k grades that
+ * The whole demo university for demo mode (DEMO-U0, DEMO-P2): the same two terms,
+ * staff, eight groups, subjects, 200 students and timetable that
  * `python -m app.cli seed-demo` puts in a real database. `university.json` is the output
  * of `python -m app.cli export-demo-fixture` (regenerate with `pnpm demo:fixture`); an
  * API test fails when the two drift apart.
+ *
+ * The ~28k grades are not in the JSON: `planGrades` computes them from the seed's rules
+ * (`gradeRules.ts`), up to yesterday, and a test checks them against the fixture's
+ * `grades_check`.
  *
  * Grades are mutable in memory and every change appends to a per-university event log
  * linked by SHA-256 like `grade_events` on the server, so the history and chain check
@@ -11,7 +15,15 @@
  */
 
 import type { UniversityRole } from "@nova/types";
-import { educationWeek } from "../lib/weeks";
+import { addDaysIso, educationWeek, todayIso } from "../lib/weeks";
+import {
+  classDays,
+  gradedInClass,
+  milestoneDay,
+  milestonesDue,
+  points,
+  type GradeRuleSettings,
+} from "./gradeRules";
 import { uuidFor } from "./ids";
 import raw from "./university.json";
 
@@ -86,10 +98,9 @@ interface Fixture {
   subjects: Subject[];
   students: Student[];
   lessons: Lesson[];
-  /** `[student index, lesson index, held_on, points]`. */
-  class_grades: [number, number, string, number][];
-  /** `[student index, subject index, kind, points]`; the group is the student's. */
-  milestone_grades: [number, number, MilestoneKind, number][];
+  grade_rules: GradeRuleSettings;
+  /** Per term id, up to `grades_until`: what `planGrades` must give (drift check). */
+  grades_check: Record<string, { class: number; milestones: number; points: number }>;
 }
 
 const data = raw as unknown as Fixture;
@@ -210,15 +221,35 @@ function canonical(event: Omit<GradeEvent, "hash">): string {
   ]);
 }
 
-async function append(
+/**
+ * Events are logged at once and hashed in order behind them: seeding ~28k grades with
+ * one SHA-256 await each kept the demo busy for most of a second, and only the history
+ * and the chain check need the hashes. `hashed()` resolves once every event logged so
+ * far has its `prev_hash` and `hash`; whoever reads them awaits it first.
+ */
+let hashedCount = 0;
+let hashing: Promise<void> = Promise.resolve();
+
+export function hashed(): Promise<void> {
+  hashing = hashing.then(async () => {
+    for (; hashedCount < log.length; hashedCount += 1) {
+      const event = log[hashedCount];
+      if (!event) break;
+      event.prev_hash = log[hashedCount - 1]?.hash ?? GENESIS;
+      event.hash = await sha256Hex(canonical(event));
+    }
+  });
+  return hashing;
+}
+
+function record(
   row: GradeRow,
   oldPoints: number | null,
   actor: Actor,
   reason: string | null,
   at: string,
-): Promise<void> {
-  const prev = log.at(-1);
-  const event: Omit<GradeEvent, "hash"> = {
+): void {
+  log.push({
     seq: log.length + 1,
     grade_id: row.id,
     occurred_at: at,
@@ -228,9 +259,9 @@ async function append(
     old_points: oldPoints,
     new_points: row.points,
     reason,
-    prev_hash: prev?.hash ?? GENESIS,
-  };
-  log.push({ ...event, hash: await sha256Hex(canonical(event)) });
+    prev_hash: "",
+    hash: "",
+  });
 }
 
 interface SaveInput {
@@ -250,6 +281,12 @@ export async function saveGrade(
   reason: string | null,
   at: string = new Date().toISOString(),
 ): Promise<GradeRow> {
+  const row = putGrade(input, actor, reason, at);
+  await hashed();
+  return row;
+}
+
+function putGrade(input: SaveInput, actor: Actor, reason: string | null, at: string): GradeRow {
   const student = studentById(input.studentId);
   if (!student) throw new Error("unknown student");
   const key = naturalKey(
@@ -275,7 +312,7 @@ export async function saveGrade(
   };
   rows.set(key, row);
   rowsById.set(row.id, row);
-  await append(row, existing?.points ?? null, actor, reason, at);
+  record(row, existing?.points ?? null, actor, reason, at);
   return row;
 }
 
@@ -310,6 +347,7 @@ export async function verifyChain(): Promise<{
   events: number;
   first_broken_seq: number | null;
 }> {
+  await hashed();
   let prev = GENESIS;
   for (const event of log) {
     const { hash, ...rest } = event;
@@ -322,6 +360,7 @@ export async function verifyChain(): Promise<{
 }
 
 export async function chainIntact(gradeId: string): Promise<boolean> {
+  await hashed();
   const mine = new Set(eventsOf(gradeId).map((e) => e.seq));
   let prev = GENESIS;
   for (const event of log) {
@@ -340,53 +379,125 @@ function subjectTeacher(groupId: string, subjectId: string): PersonRef | undefin
   return (lessons.find((l) => l.lesson_type === "lecture") ?? lessons[0])?.teacher;
 }
 
-function at<T>(array: readonly T[], index: number): T {
-  const value = array[index];
-  if (value === undefined) throw new Error(`fixture index ${index} out of range`);
-  return value;
+export interface PlannedGrade {
+  term: Term;
+  student: Student;
+  subject: { id: string; code: string };
+  kind: GradeKind;
+  lesson: Lesson | null;
+  heldOn: string | null;
+  points: number;
+  /** When the grade reads as set: the class day, or the milestone's day. */
+  on: string;
 }
 
-async function seed(): Promise<void> {
-  const term = at(TERMS, 0);
-  for (const [s, l, heldOn, points] of data.class_grades) {
-    const student = at(STUDENTS, s);
-    const lesson = at(LESSONS, l);
-    await saveGrade(
-      {
-        studentId: student.id,
-        subjectId: lesson.subject.id,
-        termId: lesson.term.id,
-        kind: "class",
-        lessonId: lesson.id,
-        heldOn,
-        points,
-      },
-      { id: lesson.teacher.id, fullName: lesson.teacher.full_name, role: "teacher" },
-      "seed-demo",
-      `${heldOn}T12:00:00Z`,
-    );
+/**
+ * Every grade the seed rules give up to `until` (`app/demo/fixture.py` `planned`), in
+ * the order the log reads: by day, classes before milestones.
+ */
+export function planGrades(until: string): PlannedGrade[] {
+  const rules = data.grade_rules;
+  const byGroup = new Map<string, Student[]>();
+  for (const s of STUDENTS) byGroup.set(s.group_id, [...(byGroup.get(s.group_id) ?? []), s]);
+  const out: PlannedGrade[] = [];
+  for (const term of TERMS) {
+    const mine = LESSONS.filter((l) => l.term.id === term.id);
+    for (const lesson of mine) {
+      for (const day of classDays(rules, lesson, term.starts_on, term.ends_on, until)) {
+        const key = [lesson.subject.code, lesson.lesson_type, day] as const;
+        for (const student of byGroup.get(lesson.group.id) ?? []) {
+          if (!gradedInClass(rules, student.login, ...key)) continue;
+          out.push({
+            term,
+            student,
+            subject: lesson.subject,
+            kind: "class",
+            lesson,
+            heldOn: day,
+            points: points(student.login, ...key),
+            on: day,
+          });
+        }
+      }
+    }
+    const taught = new Map<string, Lesson["subject"] & { groupId: string }>();
+    for (const l of mine)
+      taught.set(`${l.group.id}|${l.subject.code}`, { ...l.subject, groupId: l.group.id });
+    for (const kind of milestonesDue(rules, term.starts_on, term.ends_on, until)) {
+      const on = milestoneDay(rules, term.starts_on, term.ends_on, kind);
+      for (const subject of taught.values()) {
+        for (const student of byGroup.get(subject.groupId) ?? []) {
+          out.push({
+            term,
+            student,
+            subject,
+            kind,
+            lesson: null,
+            heldOn: null,
+            points: points(student.login, subject.code, kind),
+            on: on < until ? on : until,
+          });
+        }
+      }
+    }
   }
-  for (const [s, j, kind, points] of data.milestone_grades) {
-    const student = at(STUDENTS, s);
-    const subject = at(SUBJECTS, j);
-    const teacher = subjectTeacher(student.group_id, subject.id);
+  return out.sort((a, b) =>
+    a.on === b.on ? Number(a.kind !== "class") - Number(b.kind !== "class") : a.on < b.on ? -1 : 1,
+  );
+}
+
+/** What the fixture's `grades_check` holds, recomputed here. */
+export function gradesCheck(until: string): Fixture["grades_check"] {
+  const check: Fixture["grades_check"] = {};
+  for (const t of TERMS) check[t.id] = { class: 0, milestones: 0, points: 0 };
+  for (const g of planGrades(until)) {
+    const c = check[g.term.id];
+    if (!c) continue;
+    if (g.kind === "class") c.class += 1;
+    else c.milestones += 1;
+    c.points += g.points;
+  }
+  return check;
+}
+
+export const GRADES_CHECK = data.grades_check;
+export const GRADES_UNTIL = data.grades_until;
+
+/**
+ * The demo keeps going: grades run up to yesterday (never before `grades_until`), so
+ * a demo opened in December shows this week's classes graded, like a live journal.
+ */
+export function demoGradesUntil(today: string = todayIso()): string {
+  const yesterday = addDaysIso(today, -1);
+  return yesterday > data.grades_until ? yesterday : data.grades_until;
+}
+
+function seed(): void {
+  for (const g of planGrades(demoGradesUntil())) {
+    const teacher = g.lesson?.teacher ?? subjectTeacher(g.student.group_id, g.subject.id);
     if (!teacher) continue;
-    await saveGrade(
+    putGrade(
       {
-        studentId: student.id,
-        subjectId: subject.id,
-        termId: term.id,
-        kind,
-        lessonId: null,
-        heldOn: null,
-        points,
+        studentId: g.student.id,
+        subjectId: g.subject.id,
+        termId: g.term.id,
+        kind: g.kind,
+        lessonId: g.lesson?.id ?? null,
+        heldOn: g.heldOn,
+        points: g.points,
       },
       { id: teacher.id, fullName: teacher.full_name, role: "teacher" },
       "seed-demo",
-      `${data.grades_until}T15:00:00Z`,
+      `${g.on}T${g.kind === "class" ? "12" : "15"}:00:00Z`,
     );
   }
 }
 
-/** Resolves once the seeded grades and their chain are in place. */
-export const ready: Promise<void> = seed();
+/**
+ * Resolves once the seeded grades are in place. Their chain hashes follow in the
+ * background (`hashed()`).
+ */
+export const ready: Promise<void> = Promise.resolve().then(() => {
+  seed();
+  void hashed();
+});

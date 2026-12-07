@@ -59,19 +59,19 @@ async def test_seed_demo_is_idempotent_and_signs_in(
     assert "no new accounts" in report(again)
 
     university = again.university_id
-    assert await _count(app_engine, university, "group_members") == 60
-    assert await _count(app_engine, university, "lessons") == 45
+    assert await _count(app_engine, university, "group_members") == 200
+    assert await _count(app_engine, university, "lessons") == len(data.lessons())
     assert await _count(app_engine, tenants.a, "lessons") == 0  # nothing leaks elsewhere
 
     fresh = await seed_demo(reset_credentials=True)
     assert fresh.password is not None
     by_login = {a.login: a for a in fresh.accounts}
-    assert len(by_login) == 6 + 1 + 60 + 1  # teachers, curator, students, admin
+    assert len(by_login) == 14 + 3 + 1 + 200 + 1  # teachers, curators, dean office, students, admin
     text_report = report(fresh)
     assert fresh.password in text_report
     assert "otpauth://" in text_report
 
-    teacher_login = data.SUBJECTS[0][3]
+    teacher_login = data.SUBJECTS["ALG"].teacher
     teacher = Account(
         uuid.uuid4(),
         data.SLUG,
@@ -92,12 +92,13 @@ async def test_seed_demo_is_idempotent_and_signs_in(
     assert fresh.password is not None
     by_login = {a.login: a for a in fresh.accounts}
 
-    student_login = data.student_login(data.GROUPS[0], 1)
+    student_login = data.student_login("SE-24-1", 1)
     assert by_login[student_login].totp_uri is None
     student = Account(uuid.uuid4(), data.SLUG, student_login, fresh.password)
     student_tokens = await sign_in(client, student)
     me = (await client.get("/auth/me", headers=bearer(student_tokens))).json()
-    assert me["full_name"] == data.sheets()["students"][0]["full_name"]
+    names = {login: name for login, name, _ in data.students()}
+    assert me["full_name"] == names[student_login]
     assert me["university"]["slug"] == data.SLUG
     assert me["university"]["name"] == data.NAME
 
@@ -122,9 +123,15 @@ async def test_seed_demo_grades_go_through_the_audit_chain(
 
     grades = await _count(app_engine, university, "grades")
     assert grades > 1000, grades
-    # The web demo's fixture holds exactly the same grades (app/demo/fixture.py).
-    exported = fixture.build()
-    assert grades == len(exported["class_grades"]) + len(exported["milestone_grades"])
+    # The web demo computes exactly the same grades (app/demo/fixture.py grades_check).
+    check = fixture.build()["grades_check"].values()
+    assert grades == sum(c["class"] + c["milestones"] for c in check)
+    async with app_engine.begin() as conn:
+        await conn.execute(
+            text("SELECT set_config('app.university_id', :u, true)"), {"u": str(university)}
+        )
+        total = (await conn.execute(text("SELECT sum(points) FROM grades"))).scalar_one()
+    assert total == sum(c["points"] for c in check)
     events = await _count(app_engine, university, "grade_events")
     if first.grades_created:  # a clean database: one event per seeded grade
         assert events == grades == first.grades_created
@@ -144,7 +151,7 @@ async def test_seed_demo_grades_go_through_the_audit_chain(
             )
         ).all()
     kinds = {r.kind for r in rows}
-    assert kinds == {"class", "midterm1"}
+    assert kinds == {"class", "midterm1", "midterm2", "exam"}
     for r in rows:
         assert r.user_agent == "seed-demo"
         assert r.actor_role == "teacher"

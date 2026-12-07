@@ -11,7 +11,7 @@ ENDS = date.fromisoformat(data.TERM["ends_on"])
 
 
 def test_points_are_stable_and_in_range() -> None:
-    logins = [data.student_login(group, n) for group in data.GROUPS for n in range(1, 21)]
+    logins = [login for login, _, _ in data.students()]
     for login in logins:
         assert 50 <= g.level(login) <= 95
         first = g.points(login, "ALG", "practice", date(2026, 10, 6))
@@ -24,12 +24,11 @@ def test_points_are_stable_and_in_range() -> None:
 
 def test_about_three_in_four_are_graded() -> None:
     graded = sum(
-        g.graded_in_class(data.student_login(group, n), "DB", "lab", date(2026, 9, 1 + day))
-        for group in data.GROUPS
-        for n in range(1, 21)
+        g.graded_in_class(login, "DB", "lab", date(2026, 9, 1 + day))
+        for login, _, _ in data.students()
         for day in range(20)
     )
-    assert 0.70 < graded / (3 * 20 * 20) < 0.80
+    assert 0.70 < graded / (200 * 20) < 0.80
 
 
 def test_lectures_get_no_class_grades() -> None:
@@ -59,3 +58,20 @@ def test_first_midterm_after_its_week() -> None:
     assert not g.midterm1_due(STARTS, date(2026, 10, 24))  # Saturday of week 8
     assert g.midterm1_due(STARTS, date(2026, 10, 25))  # its Sunday
     assert g.midterm1_due(STARTS, g.GRADES_UNTIL)
+
+
+def test_the_hash_is_the_one_the_web_demo_uses() -> None:
+    """Same values as `apps/web/src/demo/gradeRules.test.ts`: change both or neither."""
+    assert g._number("a") == 444641715
+    assert g._number("st.se241.01", "ALG", "practice", date(2026, 10, 6)) == 1591177230
+    assert g.level("st.se241.01") == 56
+    assert g.points("st.se241.01", "ALG", "practice", date(2026, 10, 6)) == 47
+
+
+def test_milestones_come_due_in_order() -> None:
+    assert g.milestones_due(STARTS, ENDS, date(2026, 10, 24)) == []
+    assert g.milestones_due(STARTS, ENDS, date(2026, 10, 25)) == ["midterm1"]
+    assert g.milestones_due(STARTS, ENDS, date(2026, 12, 13)) == ["midterm1", "midterm2"]
+    assert g.milestones_due(STARTS, ENDS, ENDS) == ["midterm1", "midterm2", "exam"]
+    assert g.milestone_day(STARTS, ENDS, "midterm2") == date(2026, 12, 13)
+    assert g.milestone_day(STARTS, ENDS, "exam") == ENDS

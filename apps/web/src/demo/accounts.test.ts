@@ -7,24 +7,24 @@ describe("studentLogin", () => {
   });
 });
 
-// Every pair cross-checked against `services/api/app/demo/data.py`'s own generator:
-// `uv run python -c "from app.demo import data; print(data._student_name(0))"` and so
-// on. A student in the demo roster must be the same person `seed-demo` would create —
-// a mismatch here means the static demo and a locally-run API disagree about who's who.
-describe("roster matches data.py", () => {
-  it("has the right name for every student it includes", () => {
-    const names = Object.fromEntries(
-      DEMO_ACCOUNTS.filter((a) => a.role === "student").map((a) => [a.login, a.fullName]),
-    );
-    expect(names).toEqual({
-      "st.se241.01": "Ахметов Алихан",
-      "st.se241.02": "Исаева Аружан",
-    });
-  });
-
-  it("has the staff names copied verbatim from SUBJECTS and CURATOR", () => {
-    expect(findAccount("t.abenov")?.fullName).toBe("Абенов Ерлан Маратович");
-    expect(findAccount("c.kassymova")?.fullName).toBe("Касымова Сауле Нурлановна");
+// A person in the demo roster must be the same person `seed-demo` creates: the fixture
+// (`university.json`, exported from `services/api/app/demo/data.py`) is the reference.
+describe("roster matches the demo university", () => {
+  it("has the name, role and group the fixture gives every account", async () => {
+    const u = await import("./university");
+    const people = new Map([...u.STAFF, ...u.STUDENTS].map((p) => [p.login, p] as const));
+    for (const account of DEMO_ACCOUNTS) {
+      if (account.login === "t.new") continue; // onboarding walk-through, demo mode only
+      expect(findAccount(` ${account.login.toUpperCase()} `)).toBe(account);
+      const person = people.get(account.login);
+      expect(person?.full_name, account.login).toBe(account.fullName);
+      if ("role" in (person ?? {})) expect((person as { role: string }).role).toBe(account.role);
+      if (account.groupCode) {
+        expect(u.groupById((person as { group_id: string }).group_id)?.code).toBe(
+          account.groupCode,
+        );
+      }
+    }
   });
 });
 

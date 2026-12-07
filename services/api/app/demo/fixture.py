@@ -1,16 +1,18 @@
 """The demo university as one JSON document, for the web demo mode (DEMO-U0): no database.
 
 `python -m app.cli export-demo-fixture > demo.json` writes what `seed-demo` would create,
-from the same rules (`app/demo/data.py`, `app/demo/grades.py`), with the grades up to
-`GRADES_UNTIL`. The web demo can then show the same university as the real API.
+from the same rules (`app/demo/data.py`, `app/demo/grades.py`). The web demo can then
+show the same university as the real API.
 
 Ids are UUIDv5 of a natural key, so every export is byte-for-byte the same; they are
 not the ids a database run gets (those are random). Objects follow the API answers
-(`GroupOut`, `SubjectOut`, `LessonOut`, `MemberOut`, ...). Grades are compact, because
-there are thousands of them:
+(`GroupOut`, `SubjectOut`, `LessonOut`, `MemberOut`, ...).
 
-    "class_grades": [[student, lesson, "2026-09-08", 78], ...]   # indexes into
-    "milestone_grades": [[student, subject, "midterm1", 81], ...] # students / lessons / subjects
+Format 2 (DEMO-P2) carries no grades: there are tens of thousands of them, too many for
+the web bundle. The web demo computes them from the same rules
+(`apps/web/src/demo/gradeRules.ts`), and `grades_check` holds, per term, how many class
+and milestone grades the rules give up to `grades_until` and the sum of their points,
+so a web test catches any drift between the two implementations.
 
 No passwords and no TOTP secrets: the demo mode has its own (`apps/web/src/demo/`).
 """
@@ -21,7 +23,7 @@ from typing import Any, Final
 
 from app.demo import data, grades
 
-FORMAT_VERSION: Final = 1
+FORMAT_VERSION: Final = 2
 # Fixed namespace: the same natural key always gives the same id.
 NAMESPACE: Final = uuid.UUID("6f0c2a1e-5d4b-4c3a-9e8f-7a6b5c4d3e2f")
 
@@ -32,10 +34,19 @@ def _id(kind: str, *key: str) -> str:
 
 def build() -> dict[str, Any]:
     rows = data.sheets()
-    term = data.TERM
-    starts_on, ends_on = date.fromisoformat(term["starts_on"]), date.fromisoformat(term["ends_on"])
-    code = term["code"].upper()  # the import engine stores codes upper-case
-    term_id = _id("term", code)
+    terms: list[dict[str, Any]] = []
+    for term in rows["terms"]:
+        code = term["code"].upper()  # the import engine stores codes upper-case
+        terms.append(
+            {
+                "id": _id("term", code),
+                "code": code,
+                "name": term["name"],
+                "starts_on": term["starts_on"],
+                "ends_on": term["ends_on"],
+            }
+        )
+    term_by_code = {t["code"]: t for t in terms}
 
     staff: list[dict[str, Any]] = [
         {
@@ -46,19 +57,28 @@ def build() -> dict[str, Any]:
         }
         for s in rows["staff"]
     ]
+    staff.append(
+        {
+            "id": _id("user", data.ADMIN_LOGIN),
+            "login": data.ADMIN_LOGIN,
+            "full_name": data.ADMIN_NAME,
+            "role": "university_admin",
+        }
+    )
     staff_by_login = {s["login"]: s for s in staff}
-    curator = staff_by_login[data.CURATOR[0]]
     departments = {d["code"]: _id("department", d["code"]) for d in rows["departments"]}
 
-    groups: list[dict[str, Any]] = [
-        {
-            "id": _id("group", g["code"]),
-            "code": g["code"],
-            "department_id": departments[g["department_code"]],
-            "curator": {"id": curator["id"], "full_name": curator["full_name"]},
-        }
-        for g in rows["groups"]
-    ]
+    groups: list[dict[str, Any]] = []
+    for g in rows["groups"]:
+        curator = staff_by_login[g["curator_login"]]
+        groups.append(
+            {
+                "id": _id("group", g["code"]),
+                "code": g["code"],
+                "department_id": departments[g["department_code"]],
+                "curator": {"id": curator["id"], "full_name": curator["full_name"]},
+            }
+        )
     group_by_code = {g["code"]: g for g in groups}
     subjects: list[dict[str, Any]] = [
         {
@@ -93,7 +113,9 @@ def build() -> dict[str, Any]:
     for row in rows["lessons"]:
         group, subject = group_by_code[row["group_code"]], subject_by_code[row["subject_code"]]
         teacher = staff_by_login[row["teacher_login"]]
+        term = term_by_code[row["term_code"].upper()]
         key = (
+            term["code"],
             row["group_code"],
             row["subject_code"],
             row["type"],
@@ -103,7 +125,7 @@ def build() -> dict[str, Any]:
         lessons.append(
             {
                 "id": _id("lesson", *key),
-                "term": {"id": term_id, "code": code},
+                "term": {"id": term["id"], "code": term["code"]},
                 "lesson_type": row["type"],
                 "group": {"id": group["id"], "code": group["code"]},
                 "subject": {"id": subject["id"], "code": subject["code"], "name": subject["name"]},
@@ -116,59 +138,68 @@ def build() -> dict[str, Any]:
             }
         )
 
-    student_index = {s["id"]: i for i, s in enumerate(students)}
-    by_group: dict[str, list[dict[str, Any]]] = {}
-    for s in students:
-        by_group.setdefault(s["group_id"], []).append(s)
-    for members in by_group.values():
-        members.sort(key=lambda s: s["login"])
-
-    class_grades: list[list[Any]] = []
-    for index, lesson in enumerate(lessons):
-        days = grades.LessonDays(lesson["weekday"], lesson["week_parity"], lesson["lesson_type"])
-        for day in grades.class_days(days, starts_on, ends_on, grades.GRADES_UNTIL):
-            grade_key = (lesson["subject"]["code"], lesson["lesson_type"], day)
-            for s in by_group[lesson["group"]["id"]]:
-                if grades.graded_in_class(s["login"], *grade_key):
-                    class_grades.append(
-                        [
-                            student_index[s["id"]],
-                            index,
-                            day.isoformat(),
-                            grades.points(s["login"], *grade_key),
-                        ]
-                    )
-    milestone_grades: list[list[Any]] = []
-    if grades.midterm1_due(starts_on, grades.GRADES_UNTIL):
-        taught = sorted({(x["group"]["id"], x["subject"]["code"]) for x in lessons})
-        subject_index = {s["code"]: i for i, s in enumerate(subjects)}
-        for group_id, subject_code in taught:
-            for s in by_group[group_id]:
-                points = grades.points(s["login"], subject_code, "midterm1")
-                milestone_grades.append(
-                    [student_index[s["id"]], subject_index[subject_code], "midterm1", points]
-                )
-    class_grades.sort(key=lambda g: (g[2], g[1], g[0]))
-
-    return {
+    built = {
         "format": FORMAT_VERSION,
         "university": {"slug": data.SLUG, "name": data.NAME},
         "grades_until": grades.GRADES_UNTIL.isoformat(),
-        "terms": [
-            {
-                "id": term_id,
-                "code": code,
-                "name": term["name"],
-                "starts_on": term["starts_on"],
-                "ends_on": term["ends_on"],
-            }
-        ],
+        "grade_rules": {
+            "graded_share": grades.GRADED_SHARE,
+            "graded_types": sorted(grades.GRADED_TYPES),
+            "midterm1_week": grades.MIDTERM1_WEEK,
+            "midterm2_week": grades.MIDTERM2_WEEK,
+        },
+        "terms": terms,
         "staff": staff,
         "rooms": sorted(rooms.values(), key=lambda r: (r["building_name"], r["name"])),
         "groups": groups,
         "subjects": subjects,
         "students": students,
         "lessons": lessons,
-        "class_grades": class_grades,
-        "milestone_grades": milestone_grades,
     }
+    built["grades_check"] = grades_check(built, grades.GRADES_UNTIL)
+    return built
+
+
+def planned(built: dict[str, Any], until: date) -> list[tuple[str, str, str, str, int]]:
+    """Every grade the rules give up to `until`, as
+    `(term id, student login, "class" or milestone kind, key, points)`."""
+    by_group: dict[str, list[str]] = {}
+    for s in built["students"]:
+        by_group.setdefault(s["group_id"], []).append(s["login"])
+    out: list[tuple[str, str, str, str, int]] = []
+    for term in built["terms"]:
+        starts_on = date.fromisoformat(term["starts_on"])
+        ends_on = date.fromisoformat(term["ends_on"])
+        mine = [x for x in built["lessons"] if x["term"]["id"] == term["id"]]
+        for lesson in mine:
+            days = grades.LessonDays(
+                lesson["weekday"], lesson["week_parity"], lesson["lesson_type"]
+            )
+            for day in grades.class_days(days, starts_on, ends_on, until):
+                key = (lesson["subject"]["code"], lesson["lesson_type"], day)
+                for login in by_group[lesson["group"]["id"]]:
+                    if grades.graded_in_class(login, *key):
+                        out.append(
+                            (
+                                term["id"],
+                                login,
+                                "class",
+                                f"{lesson['id']}|{day}",
+                                grades.points(login, *key),
+                            )
+                        )
+        taught = sorted({(x["group"]["id"], x["subject"]["code"]) for x in mine})
+        for kind in grades.milestones_due(starts_on, ends_on, until):
+            for group_id, code in taught:
+                for login in by_group[group_id]:
+                    out.append((term["id"], login, kind, code, grades.points(login, code, kind)))
+    return out
+
+
+def grades_check(built: dict[str, Any], until: date) -> dict[str, dict[str, int]]:
+    """Per term id: class grades, milestone grades and the sum of all their points."""
+    check = {t["id"]: {"class": 0, "milestones": 0, "points": 0} for t in built["terms"]}
+    for term_id, _, kind, _, points in planned(built, until):
+        check[term_id]["class" if kind == "class" else "milestones"] += 1
+        check[term_id]["points"] += points
+    return check

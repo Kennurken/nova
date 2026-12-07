@@ -64,6 +64,41 @@ function EventRow({ event, index }: { event: GradeEventOut; index: number }) {
   );
 }
 
+/** The chain verdict and the events, newest last. Also shown on the landing with demo data. */
+export function GradeHistoryEvents({
+  history,
+}: {
+  history: Pick<GradeHistory, "intact" | "events">;
+}) {
+  const { t } = useLocale();
+  return (
+    <>
+      <p className="mb-8 flex items-center gap-6 text-small font-medium">
+        {history.intact ? (
+          <>
+            <span className="text-sub">
+              <CheckIcon />
+            </span>
+            {t("grades.history.intact")}
+          </>
+        ) : (
+          <>
+            <span className="text-busy">
+              <AlertIcon />
+            </span>
+            <span className="text-busy">{t("grades.history.broken")}</span>
+          </>
+        )}
+      </p>
+      <ol>
+        {history.events.map((event, index) => (
+          <EventRow key={event.seq} event={event} index={index} />
+        ))}
+      </ol>
+    </>
+  );
+}
+
 /** Reveals one grade's audit trail: who changed it, when, why, and whether the chain holds. */
 export function GradeHistoryPanel({
   gradeId,
@@ -115,30 +150,7 @@ export function GradeHistoryPanel({
       ) : error || !history ? (
         <ErrorState />
       ) : (
-        <>
-          <p className="mb-8 flex items-center gap-6 text-small font-medium">
-            {history.intact ? (
-              <>
-                <span className="text-sub">
-                  <CheckIcon />
-                </span>
-                {t("grades.history.intact")}
-              </>
-            ) : (
-              <>
-                <span className="text-busy">
-                  <AlertIcon />
-                </span>
-                <span className="text-busy">{t("grades.history.broken")}</span>
-              </>
-            )}
-          </p>
-          <ol>
-            {history.events.map((event, index) => (
-              <EventRow key={event.seq} event={event} index={index} />
-            ))}
-          </ol>
-        </>
+        <GradeHistoryEvents history={history} />
       )}
     </Panel>
   );

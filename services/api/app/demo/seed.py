@@ -123,6 +123,9 @@ async def _admin(university_id: uuid.UUID) -> User:
             admin = (
                 await db.execute(select(User).where(User.login == data.ADMIN_LOGIN))
             ).scalar_one()
+        if admin.full_name != data.ADMIN_NAME:
+            admin.full_name = data.ADMIN_NAME
+            await db.flush()
         db.expunge(admin)
         return admin
 
@@ -152,14 +155,8 @@ async def _seed_grades(db: AsyncSession, university_id: uuid.UUID, today: date) 
     agent, and keeps the real time of the run: the log never pretends to be older.
     """
     until = min(today, grades.GRADES_UNTIL)
-    term = (
-        await db.execute(select(Term).where(Term.code == engine.normalize_code(data.TERM["code"])))
-    ).scalar_one()
-    lessons = (
-        (await db.execute(select(Lesson).where(Lesson.term_id == term.id).order_by(Lesson.id)))
-        .scalars()
-        .all()
-    )
+    codes = [engine.normalize_code(t["code"]) for t in data.TERMS]
+    terms = (await db.execute(select(Term).where(Term.code.in_(codes)))).scalars().all()
     students: dict[uuid.UUID, list[tuple[uuid.UUID, str]]] = {}
     members = await db.execute(
         select(GroupMember.group_id, User.id, User.login)
@@ -169,62 +166,77 @@ async def _seed_grades(db: AsyncSession, university_id: uuid.UUID, today: date) 
     for group_id, student_id, login in members:
         students.setdefault(group_id, []).append((student_id, login))
     # Points are keyed by subject code, not id: every database gets the same demo.
-    codes = {row.id: row.code for row in await db.execute(select(Subject.id, Subject.code))}
-    teacher_ids = {lesson.teacher_id for lesson in lessons}
+    subject_codes = {row.id: row.code for row in await db.execute(select(Subject.id, Subject.code))}
+    new: list[tuple[Grade, uuid.UUID]] = []  # the grade and the teacher who set it
+    when: dict[uuid.UUID, date] = {}  # milestone grade -> the day it reads as set
+    for term in sorted(terms, key=lambda t: t.starts_on):
+        lessons = (
+            (await db.execute(select(Lesson).where(Lesson.term_id == term.id).order_by(Lesson.id)))
+            .scalars()
+            .all()
+        )
+        taken: set[tuple[Any, ...]] = set()
+        for g in (await db.execute(select(Grade).where(Grade.term_id == term.id))).scalars():
+            if g.kind == CLASS:
+                taken.add((g.student_id, g.lesson_id, g.held_on))
+            else:
+                taken.add((g.student_id, g.subject_id, g.kind))
+        subject_teacher: dict[tuple[uuid.UUID, uuid.UUID], uuid.UUID] = {}
+        for lesson in sorted(lessons, key=lambda x: x.lesson_type != "lecture"):
+            subject_teacher.setdefault((lesson.group_id, lesson.subject_id), lesson.teacher_id)
+        for lesson in lessons:
+            days = grades.LessonDays(lesson.weekday, lesson.week_parity, lesson.lesson_type)
+            for day in grades.class_days(days, term.starts_on, term.ends_on, until):
+                key = (subject_codes[lesson.subject_id], lesson.lesson_type, day)
+                for student_id, login in students.get(lesson.group_id, []):
+                    if (student_id, lesson.id, day) in taken or not grades.graded_in_class(
+                        login, *key
+                    ):
+                        continue
+                    grade = Grade(
+                        id=uuid.uuid4(),
+                        student_id=student_id,
+                        group_id=lesson.group_id,
+                        term_id=term.id,
+                        subject_id=lesson.subject_id,
+                        kind=CLASS,
+                        lesson_id=lesson.id,
+                        held_on=day,
+                        points=grades.points(login, *key),
+                    )
+                    new.append((grade, lesson.teacher_id))
+        for kind in grades.milestones_due(term.starts_on, term.ends_on, until):
+            for (group_id, subject_id), teacher_id in subject_teacher.items():
+                for student_id, login in students.get(group_id, []):
+                    if (student_id, subject_id, kind) in taken:
+                        continue
+                    grade = Grade(
+                        id=uuid.uuid4(),
+                        student_id=student_id,
+                        group_id=group_id,
+                        term_id=term.id,
+                        subject_id=subject_id,
+                        kind=kind,
+                        lesson_id=None,
+                        held_on=None,
+                        points=grades.points(login, subject_codes[subject_id], kind),
+                    )
+                    new.append((grade, teacher_id))
+                    when[grade.id] = grades.milestone_day(term.starts_on, term.ends_on, kind)
+    if not new:
+        return 0
+    teacher_ids = {teacher_id for _, teacher_id in new}
     roles = {
         row.id: row.role
         for row in await db.execute(select(User.id, User.role).where(User.id.in_(teacher_ids)))
     }
-    taken: set[tuple[Any, ...]] = set()
-    for g in (await db.execute(select(Grade).where(Grade.term_id == term.id))).scalars():
-        if g.kind == CLASS:
-            taken.add((g.student_id, g.lesson_id, g.held_on))
-        else:
-            taken.add((g.student_id, g.subject_id, g.kind))
-
-    new: list[tuple[Grade, uuid.UUID]] = []  # the grade and the teacher who set it
-    subject_teacher: dict[tuple[uuid.UUID, uuid.UUID], uuid.UUID] = {}
-    for lesson in lessons:
-        subject_teacher.setdefault((lesson.group_id, lesson.subject_id), lesson.teacher_id)
-        days = grades.LessonDays(lesson.weekday, lesson.week_parity, lesson.lesson_type)
-        for day in grades.class_days(days, term.starts_on, term.ends_on, until):
-            key = (codes[lesson.subject_id], lesson.lesson_type, day)
-            for student_id, login in students.get(lesson.group_id, []):
-                if (student_id, lesson.id, day) in taken or not grades.graded_in_class(login, *key):
-                    continue
-                grade = Grade(
-                    id=uuid.uuid4(),
-                    student_id=student_id,
-                    group_id=lesson.group_id,
-                    term_id=term.id,
-                    subject_id=lesson.subject_id,
-                    kind=CLASS,
-                    lesson_id=lesson.id,
-                    held_on=day,
-                    points=grades.points(login, *key),
-                )
-                new.append((grade, lesson.teacher_id))
-    if grades.midterm1_due(term.starts_on, until):
-        for (group_id, subject_id), teacher_id in subject_teacher.items():
-            for student_id, login in students.get(group_id, []):
-                if (student_id, subject_id, "midterm1") in taken:
-                    continue
-                grade = Grade(
-                    id=uuid.uuid4(),
-                    student_id=student_id,
-                    group_id=group_id,
-                    term_id=term.id,
-                    subject_id=subject_id,
-                    kind="midterm1",
-                    lesson_id=None,
-                    held_on=None,
-                    points=grades.points(login, codes[subject_id], "midterm1"),
-                )
-                new.append((grade, teacher_id))
-    if not new:
-        return 0
     # The log reads like a term: classes by date, the midterms after them.
-    new.sort(key=lambda item: (item[0].held_on or until, item[0].kind != CLASS))
+    new.sort(
+        key=lambda item: (
+            item[0].held_on or min(when[item[0].id], until),
+            item[0].kind != CLASS,
+        )
+    )
     await chain.lock(db, university_id)  # before touching grades, as the API does
     db.add_all([grade for grade, _ in new])
     await db.flush()

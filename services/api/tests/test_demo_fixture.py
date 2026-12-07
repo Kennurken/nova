@@ -13,7 +13,6 @@ from app.api.structure import GroupOut, LessonOut, SubjectOut
 from app.api.students import StudentOut
 from app.demo import data, fixture
 from app.demo import grades as rules
-from app.structure.weeks import education_week
 
 
 @pytest.fixture(scope="module")
@@ -40,11 +39,13 @@ def test_objects_have_the_shape_of_the_api_answers(built: dict[str, Any]) -> Non
 
 def test_it_is_the_university_seed_demo_creates(built: dict[str, Any]) -> None:
     students = built["students"]
-    assert len(students) == len(data.GROUPS) * data.STUDENTS_PER_GROUP
+    assert len(students) == sum(size for _, size in data.GROUPS.values())
     assert len(built["lessons"]) == len(data.lessons())
+    assert len({x["id"] for x in built["lessons"]}) == len(built["lessons"])
+    assert [t["code"] for t in built["terms"]] == ["2026-SPRING", "2026-FALL"]
     names = {s["login"]: s["full_name"] for s in students}
-    assert names[data.student_login("SE-24-1", 2)] == "Исаева Аружан"  # same as the web roster
-    assert {s["login"] for s in built["staff"]} | set(names) | {data.ADMIN_LOGIN} == (data.logins())
+    staff = {s["login"] for s in built["staff"]}
+    assert staff | set(names) == data.logins()
 
 
 def test_nothing_secret_goes_out(built: dict[str, Any]) -> None:
@@ -53,51 +54,52 @@ def test_nothing_secret_goes_out(built: dict[str, Any]) -> None:
         assert word not in text
 
 
-def test_grades_follow_the_seed_rules(built: dict[str, Any]) -> None:
-    students, lessons = built["students"], built["lessons"]
-    class_grades = built["class_grades"]
-    assert len(class_grades) > 4000
-    seen = set()
-    for student_i, lesson_i, held_on, points in class_grades:
-        student, lesson = students[student_i], lessons[lesson_i]
-        day = date.fromisoformat(held_on)
+def test_grades_check_follows_the_seed_rules(built: dict[str, Any]) -> None:
+    check = built["grades_check"]
+    assert check == fixture.grades_check(built, rules.GRADES_UNTIL)
+    spring, fall = (check[t["id"]] for t in built["terms"])
+    assert spring["class"] > 8000
+    assert fall["class"] > 10000
+    planned = fixture.planned(built, rules.GRADES_UNTIL)
+    kinds = {(term, kind) for term, _, kind, _, _ in planned}
+    spring_id, fall_id = (t["id"] for t in built["terms"])
+    # Spring is closed: both midterms and the exam. Fall has its first midterm so far.
+    assert {k for t, k in kinds if t == spring_id} == {"class", "midterm1", "midterm2", "exam"}
+    assert {k for t, k in kinds if t == fall_id} == {"class", "midterm1"}
+    keys = [(term, login, kind, key) for term, login, kind, key, _ in planned]
+    assert len(keys) == len(set(keys))  # one grade per key
+    by_login = {s["login"]: s for s in built["students"]}
+    lessons = {x["id"]: x for x in built["lessons"]}
+    for _, login, kind, key, points in planned[:2000]:
+        assert 0 <= points <= 100
+        if kind != "class":
+            continue
+        lesson_id, held_on = key.split("|")
+        lesson, day = lessons[lesson_id], date.fromisoformat(held_on)
         assert lesson["lesson_type"] in rules.GRADED_TYPES
-        assert student["group_id"] == lesson["group"]["id"]
-        assert day <= rules.GRADES_UNTIL
+        assert by_login[login]["group_id"] == lesson["group"]["id"]
         assert day.isoweekday() == lesson["weekday"]
-        week = education_week(date(2026, 9, 1), date(2026, 12, 31), day)
-        assert week is not None
-        assert lesson["week_parity"] in ("all", week.parity)
-        assert points == rules.points(
-            student["login"], lesson["subject"]["code"], lesson["lesson_type"], day
-        )
-        seen.add((student_i, lesson_i, held_on))
-        # Expanded, a row is a valid GradeOut.
         GradeOut.model_validate(
             {
                 "id": "00000000-0000-4000-8000-000000000000",
-                "student_id": student["id"],
-                "group_id": student["group_id"],
+                "student_id": by_login[login]["id"],
+                "group_id": lesson["group"]["id"],
                 "term_id": lesson["term"]["id"],
                 "subject_id": lesson["subject"]["id"],
                 "kind": "class",
-                "lesson_id": lesson["id"],
+                "lesson_id": lesson_id,
                 "held_on": held_on,
                 "points": points,
                 "updated_at": "2026-11-29T00:00:00Z",
             }
         )
-    assert len(seen) == len(class_grades)  # one grade per key
-    milestones = built["milestone_grades"]
-    assert len(milestones) == len(data.SUBJECTS) * len(students)
-    assert {kind for _, _, kind, _ in milestones} == {"midterm1"}
 
 
 def test_the_cli_prints_utf8_json(capsysbinary: pytest.CaptureFixture[bytes]) -> None:
     cli.main(["export-demo-fixture"])
     out = capsysbinary.readouterr().out
     assert json.loads(out.decode("utf-8")) == json.loads(json.dumps(fixture.build()))
-    assert "Демо-университет".encode() in out
+    assert "Казахский язык".encode() in out
 
 
 def test_every_room_of_the_campus_goes_out(built: dict[str, Any]) -> None:

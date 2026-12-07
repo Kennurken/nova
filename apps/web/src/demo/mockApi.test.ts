@@ -264,7 +264,7 @@ describe("demoFetch over the whole demo university", () => {
     return { u, se1, se2, lesson };
   }
 
-  it("serves the seed-demo university: 3 groups, 6 subjects, 45 lessons, rooms in one building", async () => {
+  it("serves the seed-demo university: 8 groups, 18 subjects, two terms of lessons, two buildings", async () => {
     const token = await signIn("demo.admin");
     const groups = (await json(await get("/structure/groups", token))) as unknown as unknown[];
     const subjects = (await json(await get("/structure/subjects", token))) as unknown as unknown[];
@@ -275,19 +275,26 @@ describe("demoFetch over the whole demo university", () => {
     const buildings = (await json(
       await get("/structure/buildings", token),
     )) as unknown as unknown[];
-    expect(groups).toHaveLength(3);
-    expect(subjects).toHaveLength(6);
-    expect(lessons).toHaveLength(45);
-    expect(rooms.map((r) => r.name)).toEqual(expect.arrayContaining(["101", "204", "302", "L1"]));
+    const { u } = await fixture();
+    expect(groups).toHaveLength(8);
+    expect(subjects).toHaveLength(18);
+    expect(lessons).toHaveLength(u.LESSONS.length);
+    expect(new Set(u.LESSONS.map((l) => l.term.id)).size).toBe(2);
+    expect(rooms.map((r) => r.name)).toEqual(
+      expect.arrayContaining(["101", "204", "306", "L1", "L6"]),
+    );
     expect(buildings).toHaveLength(2);
   });
 
   it("gives the education week of a date", async () => {
     const token = await signIn("t.abenov");
     const terms = (await json(await get("/structure/terms?date=2026-11-12", token))) as unknown as {
+      code: string;
       week: { number: number; parity: string } | null;
     }[];
-    expect(terms[0]?.week).toEqual({ number: 11, parity: "odd" });
+    expect(terms.map((t) => t.code)).toEqual(["2026-SPRING", "2026-FALL"]);
+    expect(terms[0]?.week).toBeNull();
+    expect(terms[1]?.week).toEqual({ number: 11, parity: "odd" });
   });
 
   it("shows a teacher only the lessons they teach", async () => {
@@ -330,10 +337,32 @@ describe("demoFetch over the whole demo university", () => {
 
   it("a teacher sets and corrects a class grade; the history has two linked events", async () => {
     const { u, se1, lesson } = await fixture();
-    const student = required(
-      u.STUDENTS.find((s) => s.group_id === se1.id),
-      "a student of SE-24-1",
+    await u.ready;
+    const { classDays } = await import("./gradeRules");
+    const term = required(
+      u.TERMS.find((t) => t.id === lesson.term.id),
+      "term",
     );
+    // A class the seed left ungraded for this student (about one in four), before
+    // `grades_until` so the pick does not depend on today's date.
+    const days = classDays(
+      { graded_share: 75, graded_types: ["practice", "lab"], midterm1_week: 8, midterm2_week: 15 },
+      lesson,
+      term.starts_on,
+      term.ends_on,
+      u.GRADES_UNTIL,
+    );
+    const taken = new Set(
+      u.listGrades({ group_id: se1.id }).map((g) => `${g.student_id}|${g.lesson_id}|${g.held_on}`),
+    );
+    const pick = required(
+      u.STUDENTS.filter((s) => s.group_id === se1.id)
+        .flatMap((s) => days.map((day) => ({ s, day })))
+        .find(({ s, day }) => !taken.has(`${s.id}|${lesson.id}|${day}`)),
+      "an ungraded class",
+    );
+    const student = pick.s;
+    const heldOn = pick.day;
     const token = await signIn(
       required(
         u.STAFF.find((s) => s.id === lesson.teacher.id),
@@ -341,9 +370,9 @@ describe("demoFetch over the whole demo university", () => {
       ).login,
     );
     const path = `/grades/${student.id}/lessons/${lesson.id}`;
-    await put(path, { held_on: "2026-12-01", points: 70 }, token);
+    await put(path, { held_on: heldOn, points: 70 }, token);
     const saved = (await json(
-      await put(path, { held_on: "2026-12-01", points: 85 }, token),
+      await put(path, { held_on: heldOn, points: 85 }, token),
     )) as unknown as { id: string; points: number };
     expect(saved.points).toBe(85);
 

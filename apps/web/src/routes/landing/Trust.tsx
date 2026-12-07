@@ -62,7 +62,7 @@ export function Trust() {
           </figcaption>
           <div className="grid gap-4 rounded-lg bg-surface p-20 inset-ring inset-ring-line">
             <p className="text-section-title font-bold">
-              {t("grades.history.title", { name: "Ахметов Алихан", date: "01.12" })}
+              {t("grades.history.title", { name: "Ахметова Асель", date: "01.12" })}
             </p>
             <GradeHistoryEvents
               history={{ intact: true, events: exampleEvents(t("landing.trust.exampleReason")) }}

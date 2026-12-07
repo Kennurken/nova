@@ -29,6 +29,7 @@ import {
   buildings,
   chainIntact,
   eventsOf,
+  hashed,
   gradeById,
   groupById,
   groupByCode,
@@ -632,6 +633,7 @@ const DYNAMIC_ROUTES: readonly DynamicRoute[] = [
       notFound();
     }
     const links = canVerifyChain(actor);
+    await hashed();
     return {
       grade,
       events: eventsOf(grade.id).map((e) => ({

@@ -7,10 +7,14 @@ import {
   cssText,
   cssVariables,
   layout,
+  motion,
+  motionDurations,
   palettes,
   space,
+  text,
   THEMES,
   webStylesheet,
+  weightedText,
   type ColorToken,
 } from "./index.js";
 
@@ -120,6 +124,42 @@ describe("layout tokens", () => {
   });
 });
 
+describe("type scale", () => {
+  it("keeps fluid steps between their minimum and maximum", () => {
+    for (const step of [text.display, text.headline]) {
+      expect(step.min).toBeLessThan(step.size);
+      expect(step.fluid).toMatch(/^\d+(\.\d+)?vw$/);
+    }
+  });
+
+  it("orders the landing steps from hero down to lead", () => {
+    expect(text.display.min).toBeGreaterThan(text.headline.min);
+    expect(text.headline.min).toBeGreaterThanOrEqual(text.pageTitle.size);
+    expect(text.lead.size).toBeGreaterThan(text.body.size);
+  });
+
+  it("tightens tracking as the size grows", () => {
+    expect(text.display.letterSpacing).toBeLessThan(text.headline.letterSpacing);
+    expect(text.headline.letterSpacing).toBeLessThan(text.pageTitle.letterSpacing);
+  });
+});
+
+describe("motion tokens", () => {
+  it("leaves faster than it enters and keeps feedback quick", () => {
+    expect(motion.exit).toBeLessThan(motion.enter);
+    expect(motion.press).toBeLessThanOrEqual(motion.state);
+    expect(motion.route).toBeLessThanOrEqual(motion.enter);
+  });
+
+  it("caps a stagger so the last item starts within one entry", () => {
+    expect(motion.stagger * (motion.staggerMax - 1)).toBeLessThanOrEqual(motion.enter);
+  });
+
+  it("keeps the reduced-motion fade no longer than press feedback", () => {
+    expect(motion.reducedFade).toBeLessThanOrEqual(motion.press);
+  });
+});
+
 describe("css output", () => {
   it("names variables in kebab case with units", () => {
     const vars = cssVariables();
@@ -143,6 +183,24 @@ describe("css output", () => {
     expect(css).toContain("--spacing-*: initial;");
     expect(css).toContain("--color-signal: var(--nova-color-signal);");
     expect(css).toContain("--breakpoint-stack: 900px;");
+  });
+
+  it("renders fluid steps as clamp() and weights only the landing steps", () => {
+    const css = webStylesheet();
+    expect(css).toContain("--text-display: clamp(40px, 6vw, 72px);");
+    expect(css).toContain("--text-headline: clamp(28px, 3.4vw, 44px);");
+    for (const name of ["display", "headline", "lead", "plate-xl"])
+      expect(css).toContain(`--text-${name}--font-weight:`);
+    expect(weightedText).toHaveLength(4);
+    expect(css).not.toContain("--text-micro--font-weight");
+  });
+
+  it("renders every motion duration as a CSS variable", () => {
+    const vars = cssVariables();
+    for (const name of motionDurations)
+      expect(vars[`--nova-dur-${name}`]).toBe(`${motion[name]}ms`);
+    expect(vars["--nova-ease-in-out"]).toBe(motion.easeInOut);
+    expect(webStylesheet()).toContain("--nova-dur-enter: 240ms;");
   });
 
   it("keeps css/tokens.css in sync with the source (run `pnpm gen`)", async () => {

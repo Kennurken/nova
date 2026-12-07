@@ -45,7 +45,7 @@ Ruling (2026-11-12): стек подтверждён.
 | `react`, `react-dom` 19 | интерфейс |
 | `@tanstack/react-router` | маршруты, ленивая загрузка экранов |
 | `@tanstack/react-query` | кэш ответов API (подключён, запросов пока нет) |
-| `tailwindcss` 4 + `@tailwindcss/vite` | стили; тема Tailwind генерируется из `@zofu/ui-tokens`, своих цветов и размеров в приложении нет |
+| `tailwindcss` 4 + `@tailwindcss/vite` | стили; тема Tailwind генерируется из `@nova/ui-tokens`, своих цветов и размеров в приложении нет |
 | `vite` 8 + `@vitejs/plugin-react` | сборка и дев-сервер |
 | `@testing-library/react`, `@testing-library/user-event`, `jsdom` | тесты компонентов в Vitest |
 | `eslint-plugin-react-hooks` | правила хуков поверх общего ESLint |

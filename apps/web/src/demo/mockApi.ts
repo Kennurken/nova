@@ -9,7 +9,7 @@
  * strings held in memory, same spirit as everything else here being fictional data.
  */
 
-import { isAtLeast, type UniversityRole } from "@zofu/types";
+import { isAtLeast, type UniversityRole } from "@nova/types";
 import { educationWeek } from "../lib/weeks";
 import { DEMO_ACCOUNTS, DEMO_PASSWORD, DEMO_UNIVERSITY, type DemoAccount } from "./accounts";
 import { accountId, uuidFor } from "./ids";
@@ -221,7 +221,7 @@ const ROUTES: Record<string, Handler> = {
       .map((b) => "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567"[b % 32])
       .join("");
     account.pendingTotpSecret = secret;
-    const otpauthUri = `otpauth://totp/Zofu:${encodeURIComponent(account.login)}?secret=${secret}&issuer=Zofu`;
+    const otpauthUri = `otpauth://totp/Nova:${encodeURIComponent(account.login)}?secret=${secret}&issuer=Nova`;
     return { secret, otpauth_uri: otpauthUri };
   },
 

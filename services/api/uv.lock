@@ -824,7 +824,7 @@ wheels = [
 ]
 
 [[package]]
-name = "zofu-api"
+name = "nova-api"
 version = "0.1.0"
 source = { virtual = "." }
 dependencies = [

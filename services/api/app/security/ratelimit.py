@@ -22,7 +22,7 @@ def get_redis() -> "Redis":
 
 def _key(kind: str, *parts: str) -> str:
     digest = hashlib.sha256("\x1f".join(parts).encode()).hexdigest()[:32]
-    return f"zofu:rl:{kind}:{digest}"
+    return f"nova:rl:{kind}:{digest}"
 
 
 def account_key(scope: str, login: str) -> str:

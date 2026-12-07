@@ -1,8 +1,8 @@
-import { isLocale, type Locale } from "@zofu/i18n";
+import { isLocale, type Locale } from "@nova/i18n";
 
 /** localStorage keys. The inline script in index.html reads the same keys before first paint. */
-export const THEME_KEY = "zofu.theme";
-export const LOCALE_KEY = "zofu.locale";
+export const THEME_KEY = "nova.theme";
+export const LOCALE_KEY = "nova.locale";
 
 export const THEME_PREFERENCES = ["system", "light", "dark"] as const;
 export type ThemePreference = (typeof THEME_PREFERENCES)[number];

@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="color-scheme" content="light dark" />
-    <title>Zofu</title>
+    <title>Nova</title>
     <link
       rel="preload"
       href="/fonts/golos-text-cyrillic-wght-normal.woff2"
@@ -25,9 +25,9 @@
       (function () {
         var root = document.documentElement;
         try {
-          var theme = localStorage.getItem("zofu.theme");
+          var theme = localStorage.getItem("nova.theme");
           if (theme === "light" || theme === "dark") root.dataset.theme = theme;
-          var locale = localStorage.getItem("zofu.locale");
+          var locale = localStorage.getItem("nova.locale");
           if (locale === "kk" || locale === "ru" || locale === "en") root.lang = locale;
         } catch (e) {}
       })();

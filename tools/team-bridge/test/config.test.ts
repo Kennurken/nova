@@ -250,7 +250,7 @@ describe("parseTeamConfigText", () => {
 });
 
 describe("loadTeamConfig", () => {
-  const dir = mkdtempSync(join(tmpdir(), "zofu-team-config-"));
+  const dir = mkdtempSync(join(tmpdir(), "nova-team-config-"));
   afterAll(() => rmSync(dir, { recursive: true, force: true }));
 
   test("a missing file means defaults plus a warning", () => {

@@ -6,7 +6,7 @@ import {
   createStudentsApi,
   type Me,
   type SignInStep,
-} from "@zofu/api-client";
+} from "@nova/api-client";
 import { readLocale } from "./prefs";
 
 /**
@@ -24,7 +24,7 @@ async function demoFetch(input: RequestInfo | URL, init?: RequestInit): Promise<
   return fetchImpl(input, init);
 }
 
-const REFRESH_KEY = "zofu.refresh";
+const REFRESH_KEY = "nova.refresh";
 
 export type AuthStatus = "loading" | "signed-out" | "signed-in";
 

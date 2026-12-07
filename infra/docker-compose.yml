@@ -5,7 +5,7 @@
 #
 # Values come from infra/.env (copy infra/.env.example and set a password).
 # No password lives in the repository; Postgres refuses to start without one. Ports are bound to 127.0.0.1, never to the network.
-name: zofu
+name: nova
 
 services:
   postgres:
@@ -13,9 +13,9 @@ services:
     image: postgres:16-alpine@sha256:f2f98726820d0342055351c6e9d36e705f5bfffb3dd53ff556325114b08afb6d
     restart: unless-stopped
     environment:
-      POSTGRES_USER: ${POSTGRES_USER:-zofu}
+      POSTGRES_USER: ${POSTGRES_USER:-nova}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
-      POSTGRES_DB: ${POSTGRES_DB:-zofu}
+      POSTGRES_DB: ${POSTGRES_DB:-nova}
     ports:
       - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
     volumes:
@@ -47,7 +47,7 @@ services:
       context: ../services/api
     restart: unless-stopped
     environment: &app-env
-      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-zofu}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-zofu}
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-nova}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-nova}
       REDIS_URL: redis://redis:6379/0
     ports:
       - "127.0.0.1:${API_PORT:-8000}:8000"

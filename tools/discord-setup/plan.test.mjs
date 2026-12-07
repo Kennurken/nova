@@ -12,7 +12,7 @@ const layout = {
 };
 const category = {
   id: "cat",
-  name: "Zofu · ИИ",
+  name: "Nova · ИИ",
   type: 4,
   permission_overwrites: [{ id: "everyone", type: 0, deny: "1024", allow: "0" }],
 };

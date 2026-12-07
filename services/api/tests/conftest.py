@@ -2,8 +2,8 @@
 
 Set `TEST_DB_ADMIN_URL` to a superuser DSN (default: postgres@127.0.0.1:5432) and
 `TEST_REDIS_URL` to a Redis database the suite may flush (default: db 15 on :6379). The suite
-creates throwaway roles `zofu_test_owner` / `zofu_test_app` with random passwords and
-recreates the databases `zofu_test` and `zofu_test_migrations` on every run.
+creates throwaway roles `nova_test_owner` / `nova_test_app` with random passwords and
+recreates the databases `nova_test` and `nova_test_migrations` on every run.
 """
 
 import asyncio
@@ -23,10 +23,10 @@ from sqlalchemy.ext.asyncio import AsyncEngine, create_async_engine
 from sqlalchemy.pool import NullPool
 
 ADMIN_URL = os.environ.get("TEST_DB_ADMIN_URL", "postgresql://postgres@127.0.0.1:5432/postgres")
-OWNER_ROLE, APP_ROLE = "zofu_test_owner", "zofu_test_app"
+OWNER_ROLE, APP_ROLE = "nova_test_owner", "nova_test_app"
 OWNER_PASSWORD, APP_PASSWORD = secrets.token_urlsafe(24), secrets.token_urlsafe(24)
 API_DIR = Path(__file__).resolve().parent.parent
-TEST_DATABASE = "zofu_test"
+TEST_DATABASE = "nova_test"
 
 
 def dsn(role: str, password: str, database: str) -> str:
@@ -96,7 +96,7 @@ def database() -> Db:
 @pytest.fixture(scope="session")
 def migrations_database() -> Db:
     """A separate database the migration tests may tear down and rebuild."""
-    return create_database("zofu_test_migrations")
+    return create_database("nova_test_migrations")
 
 
 @pytest.fixture(scope="session")

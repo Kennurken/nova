@@ -46,7 +46,7 @@ router = APIRouter(
 Importer = Annotated[Principal, Depends(permit(Permission.STRUCTURE_IMPORT))]
 
 MAX_ERRORS_SHOWN: Final = 500
-TEMPLATE_NAME: Final = "zofu-structure-template.xlsx"
+TEMPLATE_NAME: Final = "nova-structure-template.xlsx"
 
 _BINARY: Final = {"schema": {"type": "string", "format": "binary"}}
 _UPLOAD: Final[dict[str, Any]] = {

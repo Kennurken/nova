@@ -1,9 +1,9 @@
-import type { Locale } from "@zofu/types";
+import type { Locale } from "@nova/types";
 import en from "../locales/en/common.json" with { type: "json" };
 import kk from "../locales/kk/common.json" with { type: "json" };
 import ru from "../locales/ru/common.json" with { type: "json" };
 
-export { LOCALES, isLocale, type Locale } from "@zofu/types";
+export { LOCALES, isLocale, type Locale } from "@nova/types";
 
 /** Russian is the source file: its shape defines the set of keys. */
 export type Messages = typeof ru;

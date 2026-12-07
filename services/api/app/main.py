@@ -19,7 +19,7 @@ from app.errors import install_error_handlers
 from app.security import passwords
 from app.security.tokens import signing_key
 
-logger = logging.getLogger("zofu.api")
+logger = logging.getLogger("nova.api")
 
 
 class UnsafeDatabaseRoleError(RuntimeError):
@@ -54,7 +54,7 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
 
 
 def create_app() -> FastAPI:
-    app = FastAPI(title="Zofu API", version="0.1.0", lifespan=lifespan)
+    app = FastAPI(title="Nova API", version="0.1.0", lifespan=lifespan)
     install_error_handlers(app)
     app.include_router(health_router)
     app.include_router(auth_router)

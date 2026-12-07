@@ -19,21 +19,21 @@
 
 ## Как это устроено на компьютере Ken
 
-Всё живёт под пользователем macOS `zofu-agent` ([AI_TEAM.md](../AI_TEAM.md#изоляция)):
+Всё живёт под пользователем macOS `nova-agent` ([AI_TEAM.md](../AI_TEAM.md#изоляция)):
 
 ```
-~/zofu-tools/                     стабильная копия main: мост и скрипты (не переключать ветки)
-~/zofu-work/ken-1/                worktree слота ken-1
-~/zofu-work/ken-2/                worktree слота ken-2
-~/zofu-work/handoff/              worktree ветки team/handoff
-~/.zofu/accounts/acc-1/           CLAUDE_CONFIG_DIR аккаунта № 1 (свой вход claude.ai)
-~/.zofu/accounts/acc-2/           … № 2
-~/.zofu/accounts/acc-3/           … № 3 (резерв)
-~/.zofu/slots/ken-1/              состояние моста слота: .env с токеном бота Ken 1, access.json, team.json
-~/.zofu/slots/ken-2/              … бот Ken 2
+~/nova-tools/                     стабильная копия main: мост и скрипты (не переключать ветки)
+~/nova-work/ken-1/                worktree слота ken-1
+~/nova-work/ken-2/                worktree слота ken-2
+~/nova-work/handoff/              worktree ветки team/handoff
+~/.nova/accounts/acc-1/           CLAUDE_CONFIG_DIR аккаунта № 1 (свой вход claude.ai)
+~/.nova/accounts/acc-2/           … № 2
+~/.nova/accounts/acc-3/           … № 3 (резерв)
+~/.nova/slots/ken-1/              состояние моста слота: .env с токеном бота Ken 1, access.json, team.json
+~/.nova/slots/ken-2/              … бот Ken 2
 ```
 
-- `CLAUDE_CONFIG_DIR` у каждого аккаунта свой. Claude Code хранит вход claude.ai отдельно для каждого каталога (на macOS — отдельная запись в Keychain), поэтому три аккаунта живут рядом. Один раз на каталог: `CLAUDE_CONFIG_DIR=~/.zofu/accounts/acc-3 claude` и `/login`.
+- `CLAUDE_CONFIG_DIR` у каждого аккаунта свой. Claude Code хранит вход claude.ai отдельно для каждого каталога (на macOS — отдельная запись в Keychain), поэтому три аккаунта живут рядом. Один раз на каталог: `CLAUDE_CONFIG_DIR=~/.nova/accounts/acc-3 claude` и `/login`.
 - История сессий тоже лежит в каталоге аккаунта. Поэтому резерв **не видит** переписку основного аккаунта и узнаёт всё только из хендоффа и git. Хендофф — единственная память слота.
 - Слот запускает [tools/agents/run-slot.sh](../../tools/agents/README.md): `run-slot.sh ken-2` (основной аккаунт) или `run-slot.sh ken-2 --account acc-3` (резерв). Скрипт выставляет `CLAUDE_CONFIG_DIR`, каталог моста слота, worktree, карточку роли (`--append-system-prompt-file docs/team/agents/<слот>.md`) и стартовое сообщение «прочитай хендофф и продолжай».
 
@@ -43,7 +43,7 @@
 
 **Когда обновлять:** при каждом коммите в рабочую ветку, не реже раза в 45 минут работы, перед концом сессии и перед сменой аккаунта. Лимит может кончиться посреди фразы, поэтому хендофф пишется заранее, а не в последний момент.
 
-**Как:** `tools/agents/handoff.sh <слот>` — берёт текст из `~/zofu-work/<слот>/.handoff.md` (файл в `.gitignore`), кладёт в `~/zofu-work/handoff/handoff/<слот>.md`, коммитит `chore(handoff): <слот> <ID задачи>` и пушит `team/handoff` (с `git pull --rebase`, без force).
+**Как:** `tools/agents/handoff.sh <слот>` — берёт текст из `~/nova-work/<слот>/.handoff.md` (файл в `.gitignore`), кладёт в `~/nova-work/handoff/handoff/<слот>.md`, коммитит `chore(handoff): <слот> <ID задачи>` и пушит `team/handoff` (с `git pull --rebase`, без force).
 
 Шаблон — [handoff/TEMPLATE.md](handoff/TEMPLATE.md). Главное в нём: задача, ветка, последний коммит, что сделано, **следующий шаг одной командой**, незакоммиченное, ловушки, открытые вопросы.
 

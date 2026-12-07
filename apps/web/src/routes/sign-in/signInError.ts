@@ -1,4 +1,4 @@
-import { ApiError } from "@zofu/api-client";
+import { ApiError } from "@nova/api-client";
 import type { Translate } from "../../lib/i18n";
 
 /** Turns a sign-in API error into a message the person can act on. */

@@ -1,5 +1,5 @@
 import { useNavigate } from "@tanstack/react-router";
-import type { SignInStep } from "@zofu/api-client";
+import type { SignInStep } from "@nova/api-client";
 import { lazy, Suspense, useState } from "react";
 import { settleSignIn } from "../../lib/authStore";
 import { CredentialsStep } from "./CredentialsStep";

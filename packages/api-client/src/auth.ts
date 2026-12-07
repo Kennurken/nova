@@ -1,4 +1,4 @@
-import type { Role } from "@zofu/types";
+import type { Role } from "@nova/types";
 import type { ApiClient } from "./index.js";
 
 /** What the sign-in flow asks for next (`services/api/app/auth/service.py`, `Status`). */

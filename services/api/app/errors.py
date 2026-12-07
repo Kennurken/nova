@@ -12,7 +12,7 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-logger = logging.getLogger("zofu.api")
+logger = logging.getLogger("nova.api")
 
 _CODES_BY_STATUS = {
     400: "bad_request",

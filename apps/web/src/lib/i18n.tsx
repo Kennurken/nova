@@ -1,4 +1,4 @@
-import { translate, type Locale, type MessageKey, type MessageParams } from "@zofu/i18n";
+import { translate, type Locale, type MessageKey, type MessageParams } from "@nova/i18n";
 import {
   createContext,
   useCallback,

@@ -1,4 +1,4 @@
-import { palettes, type Theme } from "@zofu/ui-tokens";
+import { palettes, type Theme } from "@nova/ui-tokens";
 import {
   createContext,
   useCallback,

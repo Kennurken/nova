@@ -1,5 +1,5 @@
-import type { GradeOut } from "@zofu/api-client";
-import { ApiError } from "@zofu/api-client";
+import type { GradeOut } from "@nova/api-client";
+import { ApiError } from "@nova/api-client";
 import { useId, useRef, useState } from "react";
 import { gradesApi } from "../../lib/authStore";
 import { useLocale } from "../../lib/i18n";

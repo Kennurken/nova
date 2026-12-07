@@ -1,4 +1,4 @@
-import type { GradeOut, LessonOut, MemberOut, TermOut } from "@zofu/api-client";
+import type { GradeOut, LessonOut, MemberOut, TermOut } from "@nova/api-client";
 import { useEffect, useMemo, useState } from "react";
 import { gradesApi, structureApi } from "../../lib/authStore";
 import { useLocale } from "../../lib/i18n";

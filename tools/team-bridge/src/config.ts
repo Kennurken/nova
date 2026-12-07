@@ -1,5 +1,5 @@
 /**
- * team.json: who is who in the Zofu team and how hard the bridge guards the
+ * team.json: who is who in the Nova team and how hard the bridge guards the
  * model's context. Parsing and validation are pure; loadTeamConfig is the only
  * function here that touches the disk.
  *

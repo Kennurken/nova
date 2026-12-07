@@ -9,10 +9,10 @@ die() { echo "handoff: $*" >&2; exit 1; }
 SLOT="${1:-}"
 case "$SLOT" in ken-1|ken-2|tyoma) ;; *) die "укажи слот: ken-1 | ken-2 | tyoma" ;; esac
 
-WORK_ROOT="${ZOFU_WORK_ROOT:-$HOME/zofu-work}"
+WORK_ROOT="${NOVA_WORK_ROOT:-$HOME/nova-work}"
 WORKTREE="$WORK_ROOT/$SLOT"
-SRC="${ZOFU_HANDOFF_SRC:-$WORKTREE/.handoff.md}"
-HWT="${ZOFU_HANDOFF_WORKTREE:-$WORK_ROOT/handoff}"
+SRC="${NOVA_HANDOFF_SRC:-$WORKTREE/.handoff.md}"
+HWT="${NOVA_HANDOFF_WORKTREE:-$WORK_ROOT/handoff}"
 BRANCH="team/handoff"
 
 [[ -f "$SRC" ]] || die "нет $SRC — заполни по docs/team/handoff/TEMPLATE.md"

@@ -42,10 +42,10 @@ class BootstrapConfig:
     def from_env(cls) -> "BootstrapConfig":
         return cls(
             admin_dsn=os.environ["DB_ADMIN_URL"],
-            db_name=os.environ.get("DB_NAME", "zofu"),
-            owner_role=os.environ.get("DB_OWNER_ROLE", "zofu_owner"),
+            db_name=os.environ.get("DB_NAME", "nova"),
+            owner_role=os.environ.get("DB_OWNER_ROLE", "nova_owner"),
             owner_password=os.environ["DB_OWNER_PASSWORD"],
-            app_role=os.environ.get("DB_APP_ROLE", "zofu_app"),
+            app_role=os.environ.get("DB_APP_ROLE", "nova_app"),
             app_password=os.environ["DB_APP_PASSWORD"],
         )
 

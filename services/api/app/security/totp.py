@@ -7,7 +7,7 @@ from typing import Final
 
 import pyotp
 
-ISSUER: Final = "Zofu"
+ISSUER: Final = "Nova"
 PERIOD: Final = 30
 RECOVERY_CODE_COUNT: Final = 10
 _RECOVERY_ALPHABET: Final = "abcdefghjkmnpqrstuvwxyz23456789"

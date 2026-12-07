@@ -3,7 +3,7 @@
   "configVersion": 1,
   "workspaces": {
     "": {
-      "name": "zofu-team-bridge",
+      "name": "nova-team-bridge",
       "dependencies": {
         "@modelcontextprotocol/sdk": "1.27.1",
         "discord.js": "14.25.1",

@@ -1,8 +1,8 @@
 {
-  "name": "zofu-team-bridge",
+  "name": "nova-team-bridge",
   "version": "0.1.0",
   "private": true,
-  "description": "Discord bridge for the Zofu team of Claude Code agents (fork of the official Discord channel plugin)",
+  "description": "Discord bridge for the Nova team of Claude Code agents (fork of the official Discord channel plugin)",
   "license": "Apache-2.0",
   "type": "module",
   "scripts": {

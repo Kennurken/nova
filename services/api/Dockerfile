@@ -10,8 +10,8 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 
 COPY --from=ghcr.io/astral-sh/uv:0.12.19 /uv /usr/local/bin/uv
 
-RUN groupadd --system --gid 10001 zofu \
-    && useradd --system --uid 10001 --gid zofu --home-dir /app --no-create-home zofu
+RUN groupadd --system --gid 10001 nova \
+    && useradd --system --uid 10001 --gid nova --home-dir /app --no-create-home nova
 
 WORKDIR /app
 
@@ -22,9 +22,9 @@ RUN uv sync --frozen --no-dev --no-install-project
 COPY alembic.ini ./
 COPY app ./app
 COPY migrations ./migrations
-RUN uv sync --frozen --no-dev && chown -R zofu:zofu /app
+RUN uv sync --frozen --no-dev && chown -R nova:nova /app
 
-USER zofu
+USER nova
 EXPOSE 8000
 
 HEALTHCHECK --interval=15s --timeout=3s --start-period=10s --retries=3 \

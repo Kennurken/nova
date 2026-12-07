@@ -1,5 +1,5 @@
 {
-  "name": "@zofu/i18n",
+  "name": "@nova/i18n",
   "version": "0.0.0",
   "private": true,
   "type": "module",
@@ -13,6 +13,6 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@zofu/types": "workspace:*"
+    "@nova/types": "workspace:*"
   }
 }

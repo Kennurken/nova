@@ -95,7 +95,7 @@ describe("no-flash script in index.html", () => {
 
 describe("theme-color meta", () => {
   it("matches the page background of the active theme", async () => {
-    const { palettes } = await import("@zofu/ui-tokens");
+    const { palettes } = await import("@nova/ui-tokens");
     renderWithProviders(<Probe />);
     const meta = () => document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
     expect(meta()?.content).toBe(palettes.light.paper);

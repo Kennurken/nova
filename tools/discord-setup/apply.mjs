@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Приводит каналы категории Zofu · ИИ к tools/discord-setup/layout.json.
+// Приводит каналы категории Nova · ИИ к tools/discord-setup/layout.json.
 // По умолчанию только показывает план. Менять: --apply. Удалять устаревший канал: --apply --delete <имя>.
 // Токен — бот с правом Manage Channels (AI · Ken 1), только из окружения: DISCORD_BOT_TOKEN.
 import { readFileSync } from "node:fs";

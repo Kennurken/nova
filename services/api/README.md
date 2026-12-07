@@ -1,4 +1,4 @@
-# Zofu API
+# Nova API
 
 FastAPI + SQLAlchemy 2 (async) + Alembic + PostgreSQL 16. Python 3.12, проект на `uv`.
 
@@ -33,14 +33,14 @@ uv run alembic upgrade head
 uv run alembic downgrade -1
 ```
 
-Тесты сами создают роли `zofu_test_owner` / `zofu_test_app` и пересоздают базы `zofu_test` и `zofu_test_migrations`. SQLite и моки базы не используются: изоляция вузов проверяется на настоящем Postgres.
+Тесты сами создают роли `nova_test_owner` / `nova_test_app` и пересоздают базы `nova_test` и `nova_test_migrations`. SQLite и моки базы не используются: изоляция вузов проверяется на настоящем Postgres.
 
 ## Роли базы
 
 | Роль | Кто | Права |
 |:---|:---|:---|
-| `zofu_owner` | миграции | владелец схемы и таблиц, не суперпользователь |
-| `zofu_app` | API (`DATABASE_URL`) | не суперпользователь, без `BYPASSRLS`, ничем не владеет, только права на таблицы из миграций |
+| `nova_owner` | миграции | владелец схемы и таблиц, не суперпользователь |
+| `nova_app` | API (`DATABASE_URL`) | не суперпользователь, без `BYPASSRLS`, ничем не владеет, только права на таблицы из миграций |
 
 API не стартует, если `DATABASE_URL` указывает на суперпользователя, роль с `BYPASSRLS` или владельца таблиц.
 

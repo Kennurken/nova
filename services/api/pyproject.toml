@@ -1,7 +1,7 @@
 [project]
-name = "zofu-api"
+name = "nova-api"
 version = "0.1.0"
-description = "Zofu backend API (FastAPI)"
+description = "Nova backend API (FastAPI)"
 requires-python = ">=3.12,<3.13"
 dependencies = [
     "alembic>=1.20.1",

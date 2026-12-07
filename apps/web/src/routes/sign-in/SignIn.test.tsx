@@ -1,6 +1,6 @@
 import { screen } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
-import { ApiError } from "@zofu/api-client";
+import { ApiError } from "@nova/api-client";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { renderWithProviders } from "../../test/render";
 import { SignIn } from "./SignIn";
@@ -47,7 +47,7 @@ describe("SignIn", () => {
     });
     authApi.startTotpEnrollment.mockResolvedValue({
       secret: "ABCDEFGHIJKLMNOP",
-      otpauth_uri: "otpauth://totp/Zofu:t.aliyeva?secret=ABCDEFGHIJKLMNOP",
+      otpauth_uri: "otpauth://totp/Nova:t.aliyeva?secret=ABCDEFGHIJKLMNOP",
     });
     authApi.confirmTotpEnrollment.mockResolvedValue({
       status: "ok",

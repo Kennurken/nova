@@ -1,5 +1,5 @@
 {
-  "name": "zofu",
+  "name": "nova",
   "private": true,
   "type": "module",
   "packageManager": "pnpm@11.1.0",

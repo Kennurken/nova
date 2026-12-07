@@ -3,7 +3,7 @@ import { screen } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { renderWithProviders } from "../../test/render";
-import { CONSENT_VERSION, PilotForm } from "./PilotForm";
+import { CONSENT_VERSION, PilotForm, SEND_TIMEOUT_MS } from "./PilotForm";
 
 const { leadsApi } = vi.hoisted(() => ({ leadsApi: { requestPilot: vi.fn() } }));
 vi.mock("../../lib/authStore", () => ({ leadsApi }));
@@ -69,5 +69,43 @@ describe("PilotForm", () => {
     await user.click(screen.getByRole("button", { name: "Отправить заявку" }));
     expect(await screen.findByRole("alert")).toBeTruthy();
     expect(screen.getByText(/Слишком много заявок/)).toBeTruthy();
+  });
+
+  it("keeps what was typed when offline and says when the connection is back", async () => {
+    const online = vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
+    const user = userEvent.setup();
+    renderWithProviders(<PilotForm demo={false} />);
+    await fill(user);
+    await user.click(screen.getByRole("checkbox"));
+    await user.click(screen.getByRole("button", { name: "Отправить заявку" }));
+    expect(screen.getByRole("alert").textContent).toMatch(/Нет связи с интернетом/);
+    expect(leadsApi.requestPilot).not.toHaveBeenCalled();
+    expect((screen.getByLabelText(/^Вуз/) as HTMLInputElement).value).toBe("Демо-университет");
+    online.mockReturnValue(true);
+    window.dispatchEvent(new Event("online"));
+    expect(await screen.findByText("Связь вернулась, можно отправить.")).toBeTruthy();
+    online.mockRestore();
+  });
+
+  it("gives up after the timeout instead of spinning forever", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    leadsApi.requestPilot.mockReturnValue(new Promise(() => {}));
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    renderWithProviders(<PilotForm demo={false} />);
+    await fill(user);
+    await user.click(screen.getByRole("checkbox"));
+    await user.click(screen.getByRole("button", { name: "Отправить заявку" }));
+    await vi.advanceTimersByTimeAsync(SEND_TIMEOUT_MS);
+    expect((await screen.findByRole("alert")).textContent).toMatch(/15 секунд/);
+    expect(screen.getByRole("button", { name: "Отправить ещё раз" })).toBeTruthy();
+    vi.useRealTimers();
+  });
+
+  it("moves focus to the first field with an error", async () => {
+    const user = userEvent.setup();
+    renderWithProviders(<PilotForm demo={false} />);
+    await user.click(screen.getByRole("button", { name: "Отправить заявку" }));
+    await new Promise((resolve) => requestAnimationFrame(resolve));
+    expect(document.activeElement).toBe(screen.getByLabelText(/^Вуз/));
   });
 });

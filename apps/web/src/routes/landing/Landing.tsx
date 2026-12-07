@@ -1,14 +1,15 @@
 import { isDemo } from "../../lib/authStore";
-import { cx } from "../../lib/cx";
 import { useLocale } from "../../lib/i18n";
 import { Hero } from "./Hero";
 import { HowSteps } from "./HowSteps";
+import { LandingFooter } from "./LandingFooter";
 import { LandingHeader } from "./LandingHeader";
 import { OverFlow } from "./OverFlow";
 import { Pains } from "./Pains";
 import { PilotForm } from "./PilotForm";
+import { PilotNext } from "./PilotNext";
 import { RoleTabs } from "./RoleTabs";
-import { Section, SITE_WIDTH } from "./Section";
+import { Section } from "./Section";
 import { Trust } from "./Trust";
 
 /**
@@ -63,21 +64,14 @@ export function Landing() {
           title={t("landing.pilot.title")}
           lede={t("landing.pilot.lede")}
         >
-          <PilotForm demo={isDemo} />
+          <div className="grid items-start gap-32 stack:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] stack:gap-48">
+            <PilotForm demo={isDemo} />
+            <PilotNext />
+          </div>
         </Section>
       </main>
 
-      <footer className="border-t border-line bg-surface">
-        <div
-          className={cx(
-            SITE_WIDTH,
-            "flex flex-wrap justify-between gap-12 py-20 text-small text-sub",
-          )}
-        >
-          <span>{t("landing.footer.rights")}</span>
-          {isDemo ? <span>{t("landing.footer.demo")}</span> : null}
-        </div>
-      </footer>
+      <LandingFooter />
     </div>
   );
 }

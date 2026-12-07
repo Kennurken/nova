@@ -522,11 +522,33 @@
       "tooMany": "Too many requests from this address. Try again in an hour.",
       "failed": "Could not send. Check the fields and try again.",
       "invalidEmail": "The email address looks wrong",
-      "consentRequired": "The request can't be sent without consent"
+      "consentRequired": "The request can't be sent without consent",
+      "slow": "The server did not answer within 15 seconds. Everything you entered is still here; try again.",
+      "offline": "No internet connection. Everything you entered is still here; send again once you are back online.",
+      "back": "You are back online and can send the request.",
+      "retry": "Send again",
+      "next": {
+        "title": "What happens next",
+        "steps": {
+          "reply": {
+            "title": "We reply by email",
+            "text": "We write to the address you gave and suggest a time for a call."
+          },
+          "call": {
+            "title": "We have a call",
+            "text": "We go through the university's structure, the timing and who leads the pilot on your side."
+          },
+          "pilot": {
+            "title": "We start the pilot",
+            "text": "We load the structure and timetable from Excel. The pilot's scope is agreed on the call."
+          }
+        }
+      }
     },
     "footer": {
       "demo": "In the demo all people and data are fictional.",
-      "rights": "© 2026 Nova"
+      "rights": "© 2026 Nova",
+      "nav": "Site sections"
     }
   }
 }

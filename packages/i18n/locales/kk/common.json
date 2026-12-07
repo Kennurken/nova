@@ -221,7 +221,7 @@
       "setTo": "{points} қойды",
       "changedTo": "{points} болып түзетті (бұрын {previous})",
       "noReason": "себепсіз",
-      "link": "{seq} ← {prevSeq} · {hash}",
+      "link": "№ {seq} жазба № {prevSeq} жазбаға сілтейді",
       "reason": "себебі: {reason}",
       "hashes": "{prev} → {hash}",
       "hashesLabel": "Алдыңғы жазбаның және осы жазбаның хеші"

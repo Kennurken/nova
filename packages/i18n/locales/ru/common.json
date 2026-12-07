@@ -222,7 +222,7 @@
       "changedTo": "исправил(а) на {points} (было {previous})",
       "noReason": "без причины",
       "reason": "причина: {reason}",
-      "link": "{seq} ← {prevSeq} · {hash}",
+      "link": "запись № {seq} ссылается на № {prevSeq}",
       "hashes": "{prev} → {hash}",
       "hashesLabel": "Хеш предыдущей записи и этой"
     }

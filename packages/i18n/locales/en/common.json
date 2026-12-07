@@ -222,7 +222,7 @@
       "changedTo": "corrected it to {points} (was {previous})",
       "noReason": "no reason given",
       "reason": "reason: {reason}",
-      "link": "{seq} ← {prevSeq} · {hash}",
+      "link": "entry #{seq} links to #{prevSeq}",
       "hashes": "{prev} → {hash}",
       "hashesLabel": "Hash of the previous entry and of this one"
     }

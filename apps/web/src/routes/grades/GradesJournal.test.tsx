@@ -153,3 +153,32 @@ describe("GradesJournal: error states", () => {
     expect(await screen.findByRole("button", { name: "Повторить" })).toBeTruthy();
   });
 });
+
+describe("GradesJournal: two classes on one date", () => {
+  it("names each cell by date and class type, so they don't share a label", async () => {
+    structureApi.listLessons.mockResolvedValue([
+      lesson({ id: "lecture", lesson_type: "lecture", starts_at: "08:30", ends_at: "09:50" }),
+      lesson({ id: "lab", lesson_type: "lab", starts_at: "15:30", ends_at: "16:50" }),
+    ]);
+    useAuth.mockReturnValue({
+      status: "signed-in",
+      me: {
+        id: "teacherA",
+        kind: "user",
+        login: "t.abenov",
+        role: "teacher",
+        university_id: "u1",
+        session_id: "s1",
+      },
+    });
+    const user = userEvent.setup();
+    renderWithProviders(<GradesJournal />);
+    await pickGroupAndSubject(user);
+    expect(
+      (await screen.findAllByRole("button", { name: /^Баллы за 01\.09, лекция$/ })).length,
+    ).toBe(1);
+    expect(screen.getAllByRole("button", { name: /^Баллы за 01\.09, лабораторная$/ })).toHaveLength(
+      1,
+    );
+  });
+});

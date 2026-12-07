@@ -185,13 +185,18 @@ export function GradesJournal() {
       cell: (row) => row.full_name ?? row.login ?? "—",
     },
     ...columns.map(({ lesson, heldOn }): Column<MemberOut> => {
-      const dateLabel = formatDayMonth(heldOn, locale);
+      // Two classes on one date (a lecture and a lab) would give two cells the same
+      // name for a screen reader; the class type tells them apart.
+      const sameDay = columns.filter((c) => c.heldOn === heldOn).length > 1;
+      const dateLabel = sameDay
+        ? `${formatDayMonth(heldOn, locale)}, ${t(`lessonType.${lesson.lesson_type}`).toLowerCase()}`
+        : formatDayMonth(heldOn, locale);
       const canEdit = canEditLesson(lesson);
       return {
         id: `${lesson.id}:${heldOn}`,
         header: (
           <>
-            {dateLabel}
+            {formatDayMonth(heldOn, locale)}
             <br />
             <span className="font-normal text-sub">{t(`lessonType.${lesson.lesson_type}`)}</span>
           </>

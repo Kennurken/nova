@@ -10,20 +10,39 @@
  */
 
 import { isAtLeast, type UniversityRole } from "@nova/types";
-import { educationWeek } from "../lib/weeks";
-import { DEMO_ACCOUNTS, DEMO_PASSWORD, DEMO_UNIVERSITY, type DemoAccount } from "./accounts";
-import { accountId, uuidFor } from "./ids";
 import {
-  GROUP,
-  LESSON,
-  SUBJECT,
-  TERM,
-  gradeHistory,
-  lessonOut,
+  DEMO_ACCOUNTS,
+  DEMO_PASSWORD,
+  DEMO_UNIVERSITY,
+  secretFor,
+  type DemoAccount,
+} from "./accounts";
+import { uuidFor } from "./ids";
+import {
+  GROUPS,
+  LESSONS,
+  STAFF,
+  STUDENTS,
+  SUBJECTS,
+  TERMS,
+  buildings,
+  chainIntact,
+  eventsOf,
+  gradeById,
+  groupById,
+  groupByCode,
   listGrades,
-  members,
-  setClassGrade,
-} from "./structureFixtures";
+  personId,
+  ready,
+  rooms,
+  saveGrade,
+  studentById,
+  termWithWeek,
+  verifyChain,
+  type Group,
+  type Lesson,
+  type MilestoneKind,
+} from "./university";
 import { verifyCode } from "./totp";
 
 type ChallengePurpose = "password_change" | "totp_enrollment" | "totp";
@@ -55,8 +74,33 @@ interface Challenge {
 
 const UNIVERSITY_ID = uuidFor("university:demo");
 
+/** The featured roster from `accounts.ts`, then everyone else in the demo university. */
+function rosterWithEveryone(): DemoAccount[] {
+  const featured = new Set(DEMO_ACCOUNTS.map((a) => a.login));
+  const groupCode = (id: string) => groupById(id)?.code ?? null;
+  return [
+    ...DEMO_ACCOUNTS,
+    ...STAFF.filter((p) => !featured.has(p.login)).map((p) => ({
+      login: p.login,
+      fullName: p.full_name,
+      role: p.role,
+      groupCode: null,
+      totpSecret: isAtLeast(p.role, "teacher") ? secretFor(p.login) : null,
+      mustChangePassword: false,
+    })),
+    ...STUDENTS.filter((p) => !featured.has(p.login)).map((p) => ({
+      login: p.login,
+      fullName: p.full_name,
+      role: "student" as const,
+      groupCode: groupCode(p.group_id),
+      totpSecret: null,
+      mustChangePassword: false,
+    })),
+  ];
+}
+
 const accounts = new Map<string, AccountState>(
-  DEMO_ACCOUNTS.map((a: DemoAccount) => [
+  rosterWithEveryone().map((a: DemoAccount) => [
     a.login,
     {
       login: a.login,
@@ -275,7 +319,7 @@ const ROUTES: Record<string, Handler> = {
   "GET /auth/me": (_body, headers) => {
     const account = bearerLogin(headers);
     return {
-      id: accountId(account.login),
+      id: personId(account.login),
       kind: "user",
       login: account.login,
       role: account.role,
@@ -291,65 +335,158 @@ const ROUTES: Record<string, Handler> = {
     return undefined;
   },
 
-  // --- structure & grades (DEMO-U3): one group, one subject, one weekly lesson -------
+  // --- the demo university: structure, grades, students (DEMO-U2/U3/U4/U9) -------------
 
-  "GET /structure/groups": () => [
-    {
-      id: GROUP.id,
-      code: GROUP.code,
-      department_id: GROUP.department_id,
-      curator: {
-        id: accountId("c.kassymova"),
-        full_name: accounts.get("c.kassymova")?.fullName ?? null,
-      },
-    },
-  ],
+  "GET /structure/groups": (_body, headers) => visibleGroups(bearerLogin(headers)),
 
-  "GET /structure/subjects": () => [
-    {
-      id: SUBJECT.id,
-      code: SUBJECT.code,
-      name: SUBJECT.name,
-      department_id: SUBJECT.department_id,
-    },
-  ],
-
-  "GET /structure/terms": (_body, _headers, url) => {
-    const on = url.searchParams.get("date");
-    const week = on ? educationWeek(TERM.starts_on, TERM.ends_on, on) : null;
-    const weeks = educationWeek(TERM.starts_on, TERM.ends_on, TERM.ends_on)?.number ?? 1;
-    return [{ ...TERM, weeks, week }];
+  "GET /structure/subjects": (_body, headers) => {
+    bearerLogin(headers);
+    return SUBJECTS;
   },
 
-  "GET /structure/lessons": (_body, _headers, url) => {
-    const q = url.searchParams;
-    const matches =
-      (!q.get("term_id") || q.get("term_id") === TERM.id) &&
-      (!q.get("group_id") || q.get("group_id") === GROUP.id) &&
-      (!q.get("subject_id") || q.get("subject_id") === SUBJECT.id) &&
-      (!q.get("teacher_id") || q.get("teacher_id") === accountId("t.abenov")) &&
-      (!q.get("lesson_type") || q.get("lesson_type") === LESSON.lesson_type) &&
-      (!q.get("weekday") || Number(q.get("weekday")) === LESSON.weekday);
-    return matches ? [lessonOut()] : [];
+  "GET /structure/terms": (_body, headers, url) => {
+    bearerLogin(headers);
+    const on = url.searchParams.get("date") ?? url.searchParams.get("on");
+    return TERMS.map((term) => termWithWeek(term, on));
   },
 
-  "GET /grades": (_body, _headers, url) => {
+  "GET /structure/buildings": (_body, headers) => {
+    bearerLogin(headers);
+    return buildings();
+  },
+
+  "GET /structure/rooms": (_body, headers, url) => {
+    bearerLogin(headers);
+    const building = url.searchParams.get("building_id");
+    return rooms().filter((room) => !building || room.building_id === building);
+  },
+
+  "GET /structure/lessons": (_body, headers, url) => {
     const q = url.searchParams;
+    return visibleLessons(bearerLogin(headers)).filter(
+      (l) =>
+        (!q.get("term_id") || q.get("term_id") === l.term.id) &&
+        (!q.get("group_id") || q.get("group_id") === l.group.id) &&
+        (!q.get("subject_id") || q.get("subject_id") === l.subject.id) &&
+        (!q.get("teacher_id") || q.get("teacher_id") === l.teacher.id) &&
+        (!q.get("lesson_type") || q.get("lesson_type") === l.lesson_type) &&
+        (!q.get("weekday") || Number(q.get("weekday")) === l.weekday),
+    );
+  },
+
+  "GET /grades": (_body, headers, url) => {
+    const actor = bearerLogin(headers);
+    const q = url.searchParams;
+    const groups = new Set(visibleGroups(actor).map((g) => g.id));
+    const self = actor.role === "student" || actor.role === "group_leader";
     return listGrades({
-      group_id: q.get("group_id") ?? undefined,
-      subject_id: q.get("subject_id") ?? undefined,
-      term_id: q.get("term_id") ?? undefined,
-      student_id: q.get("student_id") ?? undefined,
-    });
+      group_id: q.get("group_id"),
+      subject_id: q.get("subject_id"),
+      term_id: q.get("term_id"),
+      student_id: self ? personId(actor.login) : q.get("student_id"),
+    }).filter((row) => groups.has(row.group_id));
+  },
+
+  "GET /grades/chain": async (_body, headers) => {
+    if (!canVerifyChain(bearerLogin(headers))) {
+      throw new MockError(403, "forbidden", "Only the rectorate and the university admin");
+    }
+    const chain = await verifyChain();
+    return { ...chain, unlogged_grades: 0 };
+  },
+
+  "GET /students": (_body, headers, url) => {
+    const actor = bearerLogin(headers);
+    const q = (url.searchParams.get("q") ?? "").trim().toLowerCase();
+    const group = url.searchParams.get("group_id");
+    const groups = new Set(rosterGroups(actor).map((g) => g.id));
+    return STUDENTS.filter((s) => groups.has(s.group_id))
+      .filter((s) => !group || s.group_id === group)
+      .filter(
+        (s) => !q || s.full_name.toLowerCase().includes(q) || s.login.toLowerCase().includes(q),
+      )
+      .map(studentOut)
+      .sort((a, b) => (a.full_name ?? "").localeCompare(b.full_name ?? "", "ru"));
   },
 };
 
-const CAN_WRITE_GRADES: ReadonlySet<UniversityRole> = new Set([
-  "teacher",
-  "curator",
+const STAFF_WIDE: ReadonlySet<UniversityRole> = new Set([
   "dean_office",
+  "rectorate",
   "university_admin",
 ]);
+
+function ownGroup(actor: AccountState): Group | undefined {
+  return actor.groupCode ? groupByCode(actor.groupCode) : undefined;
+}
+
+function taughtBy(actor: AccountState): Lesson[] {
+  const id = personId(actor.login);
+  return LESSONS.filter((l) => l.teacher.id === id);
+}
+
+/** Groups a person may open: their own, the ones they teach or curate, or all for the dean's office and above. */
+function visibleGroups(actor: AccountState): Group[] {
+  if (STAFF_WIDE.has(actor.role)) return [...GROUPS];
+  const own = ownGroup(actor);
+  if (own) return [own];
+  const id = personId(actor.login);
+  const taught = new Set(taughtBy(actor).map((l) => l.group.id));
+  return GROUPS.filter((g) => g.curator?.id === id || taught.has(g.id));
+}
+
+/** Groups whose logins a person may see (`sees_roster_logins`): curated ones, or all for the dean's office and above. */
+function rosterGroups(actor: AccountState): Group[] {
+  if (STAFF_WIDE.has(actor.role)) return [...GROUPS];
+  const id = personId(actor.login);
+  return GROUPS.filter((g) => g.curator?.id === id);
+}
+
+/** Teachers see what they teach; students, curators and the dean's office the full timetable of their groups. */
+function visibleLessons(actor: AccountState): Lesson[] {
+  if (actor.role === "teacher") return taughtBy(actor);
+  const groups = new Set(visibleGroups(actor).map((g) => g.id));
+  return LESSONS.filter((l) => groups.has(l.group.id));
+}
+
+function canVerifyChain(actor: AccountState): boolean {
+  return actor.role === "rectorate" || actor.role === "university_admin";
+}
+
+function studentOut(s: (typeof STUDENTS)[number]) {
+  return {
+    id: s.id,
+    full_name: s.full_name,
+    login: s.login,
+    group_id: s.group_id,
+    group_code: groupById(s.group_id)?.code ?? "",
+  };
+}
+
+function notFound(): never {
+  throw new MockError(404, "not_found", "Not found");
+}
+
+function actorOf(actor: AccountState) {
+  return { id: personId(actor.login), fullName: actor.fullName, role: actor.role };
+}
+
+/** `_reason` in `grades.py`: an admin correcting someone else's class must say why. */
+function reasonFor(actor: AccountState, body: Record<string, unknown>): string | null {
+  const reason = typeof body["reason"] === "string" ? body["reason"].trim() : "";
+  if (actor.role === "university_admin" && !reason) {
+    throw new MockError(422, "reason_required", "A university admin must give a reason");
+  }
+  return reason || null;
+}
+
+function pointsFrom(body: Record<string, unknown>): number {
+  const points = Number(body["points"]);
+  if (!Number.isInteger(points) || points < 0 || points > 100) {
+    throw new MockError(422, "invalid_points", "Points must be 0 to 100");
+  }
+  return points;
+}
 
 type DynamicHandler = (
   params: Record<string, string>,
@@ -367,40 +504,135 @@ function route(method: string, path: string, handler: DynamicHandler): DynamicRo
   return { method, segments: path.split("/").filter(Boolean), handler };
 }
 
+const MILESTONES: ReadonlySet<string> = new Set<MilestoneKind>(["midterm1", "midterm2", "exam"]);
+
 const DYNAMIC_ROUTES: readonly DynamicRoute[] = [
-  route("GET", "/structure/groups/:id/members", (params) => {
-    if (params["id"] !== GROUP.id) throw new MockError(404, "not_found", "Not found");
-    return members();
+  route("GET", "/structure/groups/:id", (params, _body, headers) => {
+    return visibleGroups(bearerLogin(headers)).find((g) => g.id === params["id"]) ?? notFound();
   }),
 
-  route("PUT", "/grades/:student_id/lessons/:lesson_id", (params, body, headers) => {
+  route("GET", "/structure/groups/:id/members", (params, _body, headers) => {
     const actor = bearerLogin(headers);
-    if (!CAN_WRITE_GRADES.has(actor.role)) {
+    const group = visibleGroups(actor).find((g) => g.id === params["id"]) ?? notFound();
+    const logins = rosterGroups(actor).some((g) => g.id === group.id) || actor.role === "teacher";
+    return STUDENTS.filter((s) => s.group_id === group.id).map((s) => ({
+      id: s.id,
+      full_name: s.full_name,
+      login: logins ? s.login : null,
+    }));
+  }),
+
+  route("GET", "/structure/subjects/:id", (params, _body, headers) => {
+    bearerLogin(headers);
+    return SUBJECTS.find((s) => s.id === params["id"]) ?? notFound();
+  }),
+
+  route("GET", "/structure/terms/:id", (params, _body, headers) => {
+    bearerLogin(headers);
+    const term = TERMS.find((t) => t.id === params["id"]) ?? notFound();
+    return termWithWeek(term, null);
+  }),
+
+  route("GET", "/structure/lessons/:id", (params, _body, headers) => {
+    return visibleLessons(bearerLogin(headers)).find((l) => l.id === params["id"]) ?? notFound();
+  }),
+
+  route("GET", "/students/:id", (params, _body, headers) => {
+    const actor = bearerLogin(headers);
+    const student = studentById(params["id"] ?? "");
+    const groups = new Set(rosterGroups(actor).map((g) => g.id));
+    if (!student || !groups.has(student.group_id)) notFound();
+    const curator = groupById(student.group_id)?.curator ?? null;
+    return {
+      ...studentOut(student),
+      curator_id: curator?.id ?? null,
+      curator_name: curator?.full_name ?? null,
+    };
+  }),
+
+  route("PUT", "/grades/:student_id/lessons/:lesson_id", async (params, body, headers) => {
+    const actor = bearerLogin(headers);
+    const lesson = LESSONS.find((l) => l.id === params["lesson_id"]) ?? notFound();
+    const student = studentById(params["student_id"] ?? "");
+    if (!student || student.group_id !== lesson.group.id) notFound();
+    const teachesIt = lesson.teacher.id === personId(actor.login);
+    if (!teachesIt && actor.role !== "university_admin") {
       throw new MockError(403, "forbidden", "Only the teacher of this class sets its grades");
     }
-    const reason = typeof body["reason"] === "string" ? body["reason"].trim() : "";
-    if (actor.role === "university_admin" && !reason) {
-      throw new MockError(422, "reason_required", "A university admin must give a reason");
-    }
-    const points = Number(body["points"]);
+    const reason = teachesIt ? null : reasonFor(actor, body);
+    const points = pointsFrom(body);
     const heldOn = String(body["held_on"] ?? "");
-    if (!Number.isInteger(points) || points < 0 || points > 100) {
-      throw new MockError(422, "invalid_points", "Points must be 0 to 100");
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(heldOn)) {
+      throw new MockError(422, "invalid_date", "held_on must be YYYY-MM-DD");
     }
-    return setClassGrade(
-      params["student_id"] ?? "",
-      params["lesson_id"] ?? "",
-      heldOn,
-      points,
-      { id: accountId(actor.login), fullName: actor.fullName, role: actor.role },
-      reason || null,
+    return saveGrade(
+      {
+        studentId: student.id,
+        subjectId: lesson.subject.id,
+        termId: lesson.term.id,
+        kind: "class",
+        lessonId: lesson.id,
+        heldOn,
+        points,
+      },
+      actorOf(actor),
+      reason,
     );
   }),
 
-  route("GET", "/grades/:grade_id/history", (params) => {
-    const history = gradeHistory(params["grade_id"] ?? "");
-    if (!history) throw new MockError(404, "not_found", "Not found");
-    return history;
+  route("PUT", "/grades/:student_id/subjects/:subject_id/:kind", async (params, body, headers) => {
+    const actor = bearerLogin(headers);
+    const kind = params["kind"] ?? "";
+    if (!MILESTONES.has(kind)) notFound();
+    const student = studentById(params["student_id"] ?? "") ?? notFound();
+    const subjectId = params["subject_id"] ?? "";
+    const id = personId(actor.login);
+    const teachesIt = LESSONS.some(
+      (l) => l.group.id === student.group_id && l.subject.id === subjectId && l.teacher.id === id,
+    );
+    if (!teachesIt && actor.role !== "university_admin") {
+      throw new MockError(403, "forbidden", "Only a teacher of this subject sets its grades");
+    }
+    return saveGrade(
+      {
+        studentId: student.id,
+        subjectId,
+        termId: String(body["term_id"] ?? ""),
+        kind: kind as MilestoneKind,
+        lessonId: null,
+        heldOn: null,
+        points: pointsFrom(body),
+      },
+      actorOf(actor),
+      teachesIt ? null : reasonFor(actor, body),
+    );
+  }),
+
+  route("GET", "/grades/:grade_id/history", async (params, _body, headers) => {
+    const actor = bearerLogin(headers);
+    const grade = gradeById(params["grade_id"] ?? "") ?? notFound();
+    const groups = new Set(visibleGroups(actor).map((g) => g.id));
+    const self = actor.role === "student" || actor.role === "group_leader";
+    if (!groups.has(grade.group_id) || (self && grade.student_id !== personId(actor.login))) {
+      notFound();
+    }
+    const links = canVerifyChain(actor);
+    return {
+      grade,
+      events: eventsOf(grade.id).map((e) => ({
+        seq: e.seq,
+        occurred_at: e.occurred_at,
+        actor_id: e.actor_id,
+        actor_name: e.actor_name,
+        actor_role: e.actor_role,
+        old_points: e.old_points,
+        new_points: e.new_points,
+        reason: e.reason,
+        prev_hash: links ? e.prev_hash : null,
+        hash: links ? e.hash : null,
+      })),
+      intact: await chainIntact(grade.id),
+    };
   }),
 ];
 
@@ -437,6 +669,7 @@ async function delay(): Promise<void> {
 
 /** Drop-in `fetch` for `createApiClient({ fetch: demoFetch })` when `VITE_DEMO=1`. */
 export async function demoFetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
+  await ready;
   await delay();
   const href = input instanceof Request ? input.url : input.toString();
   // A relative path (as a direct caller, or a test, might pass) resolves against the

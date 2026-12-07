@@ -164,6 +164,7 @@ def build() -> dict[str, Any]:
             }
         ],
         "staff": staff,
+        "rooms": sorted(rooms.values(), key=lambda r: (r["building_name"], r["name"])),
         "groups": groups,
         "subjects": subjects,
         "students": students,

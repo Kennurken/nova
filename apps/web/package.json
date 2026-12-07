@@ -10,7 +10,8 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "build": "vite build",
-    "build:demo": "VITE_DEMO=1 vite build"
+    "build:demo": "VITE_DEMO=1 vite build",
+    "demo:fixture": "cd ../../services/api && uv run python -m app.cli export-demo-fixture > ../../apps/web/src/demo/university.json"
   },
   "devDependencies": {
     "@tailwindcss/vite": "4.3.5",

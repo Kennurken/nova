@@ -5,3 +5,4 @@ dist
 docs
 *.md
 .claude
+apps/web/src/demo/university.json

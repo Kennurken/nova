@@ -20,7 +20,7 @@ export interface DemoAccount {
 const BASE32_ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
 
 /** A stable, distinct-looking base32 secret derived from `login` — not for real secrecy. */
-function secretFor(login: string): string {
+export function secretFor(login: string): string {
   // FNV-1a seeds a 32-bit xorshift: a plain LCG's low bits (an earlier version of this
   // function used `hash % 32` straight off one) cycle into a fixed point almost
   // immediately for short seeds, so every account got the identical "AAAA…A" secret.

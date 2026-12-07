@@ -2,6 +2,7 @@
 
 import json
 from datetime import date
+from pathlib import Path
 from typing import Any
 
 import pytest
@@ -97,3 +98,19 @@ def test_the_cli_prints_utf8_json(capsysbinary: pytest.CaptureFixture[bytes]) ->
     out = capsysbinary.readouterr().out
     assert json.loads(out.decode("utf-8")) == json.loads(json.dumps(fixture.build()))
     assert "Демо-университет".encode() in out
+
+
+def test_every_room_of_the_campus_goes_out(built: dict[str, Any]) -> None:
+    assert {(r["building_name"], r["name"]) for r in built["rooms"]} == set(data.ROOMS)
+    used = {lesson["room"]["id"] for lesson in built["lessons"] if lesson["room"]}
+    assert used <= {r["id"] for r in built["rooms"]}
+
+
+def test_the_web_demo_ships_the_current_export(built: dict[str, Any]) -> None:
+    """`apps/web/src/demo/university.json` is this export; `pnpm demo:fixture` refreshes it."""
+    web = Path(__file__).resolve().parents[3] / "apps/web/src/demo/university.json"
+    if not web.exists():  # the API image is built without the web app
+        pytest.skip("apps/web is not next to this checkout")
+    assert json.loads(web.read_text(encoding="utf-8")) == json.loads(json.dumps(built)), (
+        "run `pnpm --filter @nova/web demo:fixture` and commit the result"
+    )

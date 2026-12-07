@@ -1,3 +1,4 @@
+import type { Role } from "@zofu/types";
 import type { ApiClient, QueryValue } from "./index.js";
 
 /** The params interface above is a plain object of `QueryValue`s; TS just needs telling. */
@@ -52,7 +53,7 @@ export interface GradeEventOut {
   occurred_at: string;
   actor_id: string;
   actor_name: string | null;
-  actor_role: string;
+  actor_role: Role;
   old_points: number | null;
   new_points: number;
   reason: string | null;

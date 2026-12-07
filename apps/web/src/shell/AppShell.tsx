@@ -14,7 +14,7 @@ const LOCALE_SHORT: Record<Locale, string> = { kk: "Қаз", ru: "Рус", en: "
 
 const railFocus = "focus-visible:outline-on-rail";
 
-function NavLink({ to, children }: { to: "/" | "/_kit"; children: ReactNode }) {
+function NavLink({ to, children }: { to: "/" | "/grades" | "/_kit"; children: ReactNode }) {
   return (
     <Link
       to={to}
@@ -165,6 +165,9 @@ export function AppShell() {
               <ul className="flex gap-4 stack:flex-col">
                 <li>
                   <NavLink to="/">{t("nav.home")}</NavLink>
+                </li>
+                <li>
+                  <NavLink to="/grades">{t("nav.grades")}</NavLink>
                 </li>
                 <li>
                   <NavLink to="/_kit">{t("nav.kit")}</NavLink>

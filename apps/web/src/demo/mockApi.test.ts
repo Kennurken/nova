@@ -38,6 +38,37 @@ function required<T>(value: T | null | undefined, what: string): T {
   return value;
 }
 
+async function get(path: string, token?: string): Promise<Response> {
+  const { demoFetch } = await import("./mockApi");
+  const headers: Record<string, string> = {};
+  if (token) headers["authorization"] = `Bearer ${token}`;
+  return demoFetch(`https://zofu.demo${path}`, { method: "GET", headers });
+}
+
+async function put(path: string, body: unknown, token: string): Promise<Response> {
+  const { demoFetch } = await import("./mockApi");
+  return demoFetch(`https://zofu.demo${path}`, {
+    method: "PUT",
+    headers: { "content-type": "application/json", authorization: `Bearer ${token}` },
+    body: JSON.stringify(body),
+  });
+}
+
+/** Signs a demo account all the way in (TOTP included when the role needs it) and returns its access token. */
+async function signIn(login: string): Promise<string> {
+  const step1 = await json(
+    await post("/auth/login", { university: "demo", login, password: "demo-password-2026" }),
+  );
+  if (step1.status === "ok") return required(step1.tokens, "tokens").access_token;
+  const { findAccount } = await import("./accounts");
+  const account = required(findAccount(login), `${login} fixture`);
+  const code = await currentCode(required(account.totpSecret, `${login} totpSecret`));
+  const step2 = await json(
+    await post("/auth/login/totp", { challenge_token: step1.challenge_token, code }),
+  );
+  return required(step2.tokens, "tokens").access_token;
+}
+
 beforeEach(() => {
   vi.resetModules();
 });
@@ -204,5 +235,117 @@ describe("demoFetch /auth/me and /auth/logout", () => {
       headers: { authorization: `Bearer ${tokens.access_token}` },
     });
     expect(after.status).toBe(401);
+  });
+});
+
+describe("demoFetch /structure/* and /grades/* (DEMO-U3)", () => {
+  it("lists the one seeded group, subject, term and lesson", async () => {
+    const token = await signIn("t.abenov");
+    const groups = await json(await get("/structure/groups", token));
+    const subjects = await json(await get("/structure/subjects", token));
+    const terms = await json(await get("/structure/terms?date=2026-11-12", token));
+    const lessons = await json(await get("/structure/lessons", token));
+
+    expect((groups as unknown as { code: string }[])[0]?.code).toBe("SE-24-1");
+    expect((subjects as unknown as { code: string }[])[0]?.code).toBe("ALG");
+    const term = (terms as unknown as { week: { number: number; parity: string } | null }[])[0];
+    expect(term?.week).toEqual({ number: 11, parity: "odd" });
+    expect((lessons as unknown as { lesson_type: string }[])[0]?.lesson_type).toBe("practice");
+  });
+
+  it("filters lessons out when a query param doesn't match the fixture", async () => {
+    const token = await signIn("t.abenov");
+    const res = await get(
+      "/structure/lessons?subject_id=00000000-0000-4000-8000-000000000000",
+      token,
+    );
+    expect(await json(res)).toEqual([]);
+  });
+
+  it("lists a group's members and the grades already on the books", async () => {
+    const token = await signIn("t.abenov");
+    const { GROUP, SUBJECT, TERM } = await import("./structureFixtures");
+    const members = (await json(
+      await get(`/structure/groups/${GROUP.id}/members`, token),
+    )) as unknown as {
+      login: string;
+    }[];
+    expect(members.map((m) => m.login).sort()).toEqual(["st.se241.01", "st.se241.02"]);
+
+    const grades = await get(
+      `/grades?group_id=${GROUP.id}&subject_id=${SUBJECT.id}&term_id=${TERM.id}`,
+      token,
+    );
+    expect(((await json(grades)) as unknown as unknown[]).length).toBeGreaterThan(0);
+  });
+
+  it("404s a group id that isn't the seeded one", async () => {
+    const token = await signIn("t.abenov");
+    const res = await get("/structure/groups/00000000-0000-4000-8000-000000000000/members", token);
+    expect(res.status).toBe(404);
+  });
+
+  it("a teacher sets a new class grade and can read its history", async () => {
+    const token = await signIn("t.abenov");
+    const { GROUP, LESSON } = await import("./structureFixtures");
+    const members = (await json(
+      await get(`/structure/groups/${GROUP.id}/members`, token),
+    )) as unknown as {
+      id: string;
+    }[];
+    const student = required(members[0], "a seeded student");
+
+    const saved = (await json(
+      await put(
+        `/grades/${student.id}/lessons/${LESSON.id}`,
+        { held_on: "2026-11-24", points: 81 },
+        token,
+      ),
+    )) as unknown as { id: string; points: number };
+    expect(saved.points).toBe(81);
+
+    const history = (await json(await get(`/grades/${saved.id}/history`, token))) as unknown as {
+      events: { new_points: number }[];
+      intact: boolean;
+    };
+    expect(history.intact).toBe(true);
+    expect(history.events.at(-1)).toMatchObject({ new_points: 81 });
+  });
+
+  it("requires a reason from a university admin, even for a brand-new grade", async () => {
+    const token = await signIn("demo.admin");
+    const { GROUP, LESSON } = await import("./structureFixtures");
+    const members = (await json(
+      await get(`/structure/groups/${GROUP.id}/members`, token),
+    )) as unknown as {
+      id: string;
+    }[];
+    const student = required(members[1], "a second seeded student");
+
+    const noReason = await put(
+      `/grades/${student.id}/lessons/${LESSON.id}`,
+      { held_on: "2026-11-24", points: 60 },
+      token,
+    );
+    expect(noReason.status).toBe(422);
+    expect((await json(noReason)).code).toBe("reason_required");
+
+    const withReason = await put(
+      `/grades/${student.id}/lessons/${LESSON.id}`,
+      { held_on: "2026-11-24", points: 60, reason: "итоговая правка" },
+      token,
+    );
+    expect(withReason.status).toBe(200);
+  });
+
+  it("refuses a student's attempt to write a grade", async () => {
+    const token = await signIn("st.se241.01");
+    const { GROUP, LESSON } = await import("./structureFixtures");
+    const res = await put(
+      `/grades/${GROUP.id}/lessons/${LESSON.id}`,
+      { held_on: "2026-11-24", points: 100 },
+      token,
+    );
+    expect(res.status).toBe(403);
   });
 });

@@ -1,6 +1,7 @@
-import { useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
 import { cx } from "../../lib/cx";
 import { useLocale } from "../../lib/i18n";
+import { animate } from "../../lib/motion";
 import { CheckIcon } from "../../ui/icons";
 
 type Status = "now" | "later";
@@ -58,6 +59,40 @@ export function RoleTabs() {
   const tt = t as (key: string) => string;
   const [active, setActive] = useState(0);
   const tabs = useRef<(HTMLButtonElement | null)[]>([]);
+  const indicator = useRef<HTMLSpanElement>(null);
+  const tablist = useRef<HTMLDivElement>(null);
+  const list = useRef<HTMLUListElement>(null);
+  const shown = useRef(active);
+
+  // The underline rides to the chosen tab on transform only; it follows wraps and
+  // language changes through the ResizeObserver. The first placement does not animate.
+  useLayoutEffect(() => {
+    const place = () => {
+      const tab = tabs.current[active];
+      const bar = indicator.current;
+      if (!tab || !bar) return;
+      bar.style.transform = `translate(${tab.offsetLeft}px, ${tab.offsetTop + tab.offsetHeight - 2}px) scaleX(${tab.offsetWidth})`;
+    };
+    place();
+    // Transitions switch on only after the first position has been painted.
+    const ready = requestAnimationFrame(() => {
+      if (indicator.current) indicator.current.dataset.ready = "";
+    });
+    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(place);
+    if (tablist.current) observer?.observe(tablist.current);
+    return () => {
+      cancelAnimationFrame(ready);
+      observer?.disconnect();
+    };
+  }, [active]);
+
+  // The new role's list fades in over 160 ms; the old one is already gone, so they never overlap.
+  useEffect(() => {
+    if (shown.current === active || !list.current) return;
+    shown.current = active;
+    const fade = animate(list.current, [{ opacity: 0 }, { opacity: 1 }], { duration: "exit" });
+    return () => fade?.cancel();
+  }, [active]);
   const role = ROLES[active] ?? STUDENT;
 
   function onKey(event: KeyboardEvent<HTMLDivElement>) {
@@ -85,10 +120,11 @@ export function RoleTabs() {
   return (
     <div className="grid max-w-[48rem] gap-24">
       <div
+        ref={tablist}
         role="tablist"
         aria-label={t("landing.roles.tabs")}
         onKeyDown={onKey}
-        className="flex flex-wrap gap-x-4 shadow-[inset_0_-1px_0_var(--color-line)]"
+        className="relative flex flex-wrap gap-x-4 shadow-[inset_0_-1px_0_var(--color-line)]"
       >
         {ROLES.map((item, index) => {
           const selected = index === active;
@@ -114,6 +150,11 @@ export function RoleTabs() {
             </button>
           );
         })}
+        <span
+          ref={indicator}
+          aria-hidden="true"
+          className="pointer-events-none absolute top-0 left-0 h-[2px] w-[1px] origin-left bg-signal data-ready:transition-transform data-ready:duration-enter data-ready:ease-out"
+        />
       </div>
       <div
         role="tabpanel"
@@ -122,7 +163,7 @@ export function RoleTabs() {
         tabIndex={0}
         className="rounded-sm"
       >
-        <ul className="divide-y divide-line">
+        <ul ref={list} className="divide-y divide-line">
           {role.items.map(([item, status]) => (
             <li key={item} className="flex items-baseline justify-between gap-16 py-16">
               <span className="text-lead">{tt(`landing.roles.${role.key}.items.${item}`)}</span>

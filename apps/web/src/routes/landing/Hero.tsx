@@ -1,7 +1,10 @@
 import type { RoomOut } from "@nova/api-client";
 import { Link } from "@tanstack/react-router";
+import { useLayoutEffect, useRef } from "react";
 import { cx } from "../../lib/cx";
 import { useLocale } from "../../lib/i18n";
+import { motion } from "@nova/ui-tokens";
+import { animate, prefersReducedMotion } from "../../lib/motion";
 import type { RoomNow } from "../../lib/roomStatus";
 import { buttonClass } from "../../ui/Button";
 import { RoomPlate } from "../../ui/RoomPlate";
@@ -77,15 +80,73 @@ export function Hero() {
   );
 }
 
+/** The route starts once the page has painted, so the first frame is calm. */
+const DRAW_DELAY = 150;
+
+/**
+ * The landing's one directed moment (FE1.4, LND-051): the way to 201 draws itself along
+ * the corridor, the door plate "switches on" just before the line arrives, and the
+ * status comes last. Only when the plan is on screen at load, once; under reduced motion
+ * everything is simply there. The end state is the markup itself, so nothing depends on
+ * the animation finishing.
+ */
+function useRouteMoment() {
+  const figure = useRef<HTMLElement>(null);
+  const route = useRef<SVGPathElement>(null);
+  const plate = useRef<HTMLSpanElement>(null);
+  const status = useRef<HTMLSpanElement>(null);
+
+  // Layout effect: the first frame of each animation applies before the first paint.
+  useLayoutEffect(() => {
+    const box = figure.current?.getBoundingClientRect();
+    if (!box || box.top >= window.innerHeight || box.bottom <= 0 || prefersReducedMotion()) return;
+    const drawn = DRAW_DELAY + motion.draw;
+    const running = [
+      route.current &&
+        animate(route.current, [{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], {
+          duration: "draw",
+          easing: "inOut",
+          delay: DRAW_DELAY,
+        }),
+      plate.current &&
+        animate(
+          plate.current,
+          [
+            { opacity: 0, scale: 0.96 },
+            { opacity: 1, scale: 1 },
+          ],
+          { duration: "enter", delay: drawn - 80 },
+        ),
+      status.current &&
+        animate(
+          status.current,
+          [
+            { opacity: 0, translate: "0 4px" },
+            { opacity: 1, translate: "0 0" },
+          ],
+          { duration: "enter", delay: drawn + 40 },
+        ),
+    ];
+    return () => running.forEach((animation) => animation?.cancel());
+  }, []);
+
+  return { figure, route, plate, status };
+}
+
 function HeroPlan() {
   const { t } = useLocale();
+  const { figure, route, plate, status } = useRouteMoment();
   return (
-    <figure className="grid gap-16">
+    <figure ref={figure} className="grid gap-16">
       <div className="flex items-center gap-16">
-        <RoomPlate number={TARGET} size="xl" className="shrink-0" />
+        <span ref={plate} className="inline-flex shrink-0">
+          <RoomPlate number={TARGET} size="xl" />
+        </span>
         <div className="grid min-w-0 justify-items-start gap-8">
           <p className="text-body font-semibold">{t("landing.hero.planWhere")}</p>
-          <StatusChip status="free" until="11:40" />
+          <span ref={status} className="inline-flex max-w-full">
+            <StatusChip status="free" until="11:40" />
+          </span>
         </div>
       </div>
       <div className="rounded-lg bg-surface p-8 inset-ring inset-ring-line">
@@ -96,7 +157,10 @@ function HeroPlan() {
           selectedId={TARGET}
         >
           <path
+            ref={route}
             d={ROUTE_PATH}
+            pathLength={1}
+            strokeDasharray="1"
             fill="none"
             strokeWidth={5}
             strokeLinecap="round"

@@ -13,6 +13,11 @@ export interface GradeHistoryPanelProps {
   onClose: () => void;
 }
 
+/** First and last 6 hex digits: enough to see one entry's hash reappear as the next one's link. */
+export function shortHash(hash: string): string {
+  return hash.length > 14 ? `${hash.slice(0, 6)}…${hash.slice(-6)}` : hash;
+}
+
 function EventRow({ event, index }: { event: GradeEventOut; index: number }) {
   const { t, locale } = useLocale();
   const actor = event.actor_name ?? t(`role.${event.actor_role}` as const);
@@ -40,6 +45,21 @@ function EventRow({ event, index }: { event: GradeEventOut; index: number }) {
           ? t("grades.history.reason", { reason: event.reason })
           : t("grades.history.noReason")}
       </p>
+      {event.hash && event.prev_hash ? (
+        <p className="grid gap-2 text-small text-sub">
+          <span>{t("grades.history.link", { seq: event.seq, prevSeq: event.seq - 1 })}</span>
+          <span
+            className="font-mono text-micro break-all text-ink"
+            title={`${event.prev_hash} → ${event.hash}`}
+          >
+            <span className="sr-only">{t("grades.history.hashesLabel")}: </span>
+            {t("grades.history.hashes", {
+              prev: shortHash(event.prev_hash),
+              hash: shortHash(event.hash),
+            })}
+          </span>
+        </p>
+      ) : null}
     </li>
   );
 }

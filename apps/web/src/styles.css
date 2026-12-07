@@ -6,6 +6,26 @@
 @custom-variant touch (@media (pointer: coarse));
 
 /*
+ * Motion durations from the tokens (--nova-dur-*), as Tailwind utilities:
+ * `duration-enter`, `duration-exit`... Curves: `ease-out`, `ease-in-out`.
+ */
+@utility duration-press {
+  transition-duration: var(--nova-dur-press);
+}
+@utility duration-state {
+  transition-duration: var(--nova-dur-state);
+}
+@utility duration-enter {
+  transition-duration: var(--nova-dur-enter);
+}
+@utility duration-exit {
+  transition-duration: var(--nova-dur-exit);
+}
+@utility duration-route {
+  transition-duration: var(--nova-dur-route);
+}
+
+/*
  * Golos Text, self-hosted variable font (OFL, public/fonts/OFL.txt).
  * `optional` never swaps fonts after first paint, so text never shifts;
  * the preloaded files are almost always ready in time.
@@ -77,6 +97,13 @@
     color: var(--color-ink);
   }
 
+  /* Screen changes through View Transitions (lib/motion.ts): a short crossfade. */
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation-duration: var(--nova-dur-route);
+    animation-timing-function: var(--nova-ease-out);
+  }
+
   @media (prefers-reduced-motion: reduce) {
     *,
     *::before,
@@ -85,6 +112,38 @@
       animation-iteration-count: 1 !important;
       transition-duration: 1ms !important;
       scroll-behavior: auto !important;
+    }
+  }
+}
+
+@layer components {
+  /*
+   * <Reveal> (ui/Reveal.tsx): hidden until the shared observer marks it
+   * `data-revealed`, then rises 12 px into place. Reduced motion and print
+   * show it at once.
+   */
+  .nova-reveal {
+    transition-property: opacity, translate;
+    transition-duration: var(--nova-dur-enter);
+    transition-timing-function: var(--nova-ease-out);
+  }
+
+  .nova-reveal:not([data-revealed]) {
+    opacity: 0;
+    translate: 0 var(--nova-reveal-shift);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .nova-reveal:not([data-revealed]) {
+      opacity: 1;
+      translate: none;
+    }
+  }
+
+  @media print {
+    .nova-reveal:not([data-revealed]) {
+      opacity: 1;
+      translate: none;
     }
   }
 }

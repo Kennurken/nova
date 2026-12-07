@@ -1,5 +1,5 @@
 import { LOCALES, type Locale } from "@nova/i18n";
-import { useNavigate } from "@tanstack/react-router";
+import { Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useId, useRef } from "react";
 import { signOut } from "../lib/authStore";
 import { cx } from "../lib/cx";
@@ -22,9 +22,10 @@ const railButton = cx(
 );
 
 /**
- * Who is signed in (A18): the login on its own line, wrapped rather than cut,
- * then the role in words and the university. `Me` carries no full name or
- * university name yet, so the university shows only in the demo, where it is known.
+ * Who is signed in (A18): the full name on its own line, wrapped rather than cut
+ * (the login when an account has no name), then the role in words and the
+ * university. In the demo build a small "Demo" badge sits by the university name:
+ * the quiet marker that replaced the banner (DEMO-P1).
  */
 export function AccountCard() {
   const { t } = useLocale();
@@ -32,11 +33,43 @@ export function AccountCard() {
   if (!me) return null;
   return (
     <div className="grid gap-2 px-10">
-      <p className="font-semibold [overflow-wrap:anywhere] text-on-rail">{me.login}</p>
+      <p className="font-semibold [overflow-wrap:anywhere] text-on-rail">
+        {me.full_name ?? me.login}
+      </p>
       <p className="text-small text-on-rail-sub">
         {t(`role.${me.role}` as const)}
-        {isDemo ? <span className="block">{t("demo.university")}</span> : null}
+        {me.university ? (
+          <span className="flex flex-wrap items-center gap-x-6">
+            <span className="[overflow-wrap:anywhere]">{me.university.name}</span>
+            {isDemo ? (
+              <span className="rounded-sm bg-rail-raised px-4 text-caption font-semibold text-on-rail">
+                {t("demo.badge")}
+              </span>
+            ) : null}
+          </span>
+        ) : null}
       </p>
+    </div>
+  );
+}
+
+/** Demo build only: where to ask for Nova at your own university (LND-047). */
+export function DemoPilotLink({ onNavigate }: { onNavigate?: () => void }) {
+  const { t } = useLocale();
+  if (!isDemo) return null;
+  return (
+    <div className="border-t border-rail-field pt-12">
+      <Link
+        to="/welcome"
+        hash="pilot"
+        onClick={onNavigate}
+        className={cx(
+          "rounded-sm text-small font-semibold text-on-rail underline underline-offset-4",
+          railFocus,
+        )}
+      >
+        {t("demo.pilotCta")}
+      </Link>
     </div>
   );
 }
@@ -70,7 +103,8 @@ export function RailLanguageSwitch() {
           key={code}
           type="button"
           lang={code}
-          aria-label={t(`language.${code}` as const)}
+          // Starts with the visible short label (WCAG 2.5.3, label in name).
+          aria-label={`${LOCALE_SHORT[code]}, ${t(`language.${code}` as const)}`}
           aria-pressed={locale === code}
           onClick={() => setLocale(code)}
           className={cx(
@@ -162,6 +196,7 @@ export function SettingsMenu() {
         <div className="grid gap-12">
           <RailLanguageSwitch />
           <ThemeSelect />
+          <DemoPilotLink />
         </div>
       </div>
     </>

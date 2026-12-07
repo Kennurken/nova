@@ -95,7 +95,11 @@ async def test_seed_demo_is_idempotent_and_signs_in(
     student_login = data.student_login(data.GROUPS[0], 1)
     assert by_login[student_login].totp_uri is None
     student = Account(uuid.uuid4(), data.SLUG, student_login, fresh.password)
-    await sign_in(client, student)
+    student_tokens = await sign_in(client, student)
+    me = (await client.get("/auth/me", headers=bearer(student_tokens))).json()
+    assert me["full_name"] == data.sheets()["students"][0]["full_name"]
+    assert me["university"]["slug"] == data.SLUG
+    assert me["university"]["name"] == data.NAME
 
 
 async def test_seed_demo_refuses_production(

@@ -30,12 +30,21 @@ export interface TotpEnrollment {
   otpauth_uri: string;
 }
 
+export interface UniversityRef {
+  id: string;
+  slug: string;
+  name: string;
+}
+
 export interface Me {
   id: string;
   kind: "user" | "platform";
   login: string;
+  /** From the structure import; `null` for accounts issued by hand and platform admins. */
+  full_name: string | null;
   role: Role;
   university_id: string | null;
+  university: UniversityRef | null;
   session_id: string;
 }
 

@@ -218,9 +218,7 @@
     "password": "Password for every account: {password}",
     "totp": "code {code} ({seconds}s left)",
     "noTotp": "no second factor",
-    "banner": "Demo. The data is fictional.",
-    "bannerCta": "I want this for my university",
-    "university": "Nova demo university"
+    "pilotCta": "I want this for my university"
   },
   "lessonType": {
     "lecture": "Lecture",

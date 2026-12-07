@@ -96,6 +96,9 @@ async def test_student_signs_in(
     assert me["role"] == "student"
     assert me["kind"] == "user"
     assert me["university_id"] == str(tenants.a)
+    assert me["university"]["id"] == str(tenants.a)
+    assert me["university"]["name"] == "Test University A"
+    assert me["full_name"] is None  # issued by hand, not imported
     assert (await client.get("/_test/buildings", headers=bearer(tokens))).json() == ["Main A"]
     assert "login_succeeded" in await audit_events(app_engine, tenants.a, student.id)
 
@@ -802,3 +805,5 @@ async def test_platform_admin_first_sign_in(
     assert done["status"] == "ok"
     me = (await client.get("/auth/me", headers=bearer(done["tokens"]))).json()
     assert me["kind"] == "platform"
+    assert me["university"] is None
+    assert me["full_name"] is None

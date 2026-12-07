@@ -25,6 +25,7 @@ import {
   STUDENTS,
   SUBJECTS,
   TERMS,
+  UNIVERSITY,
   buildings,
   chainIntact,
   eventsOf,
@@ -323,8 +324,10 @@ const ROUTES: Record<string, Handler> = {
       id: personId(account.login),
       kind: "user",
       login: account.login,
+      full_name: account.fullName,
       role: account.role,
       university_id: UNIVERSITY_ID,
+      university: { id: UNIVERSITY_ID, slug: UNIVERSITY.slug, name: UNIVERSITY.name },
       session_id: uuidFor(`session:${account.login}`),
     };
   },

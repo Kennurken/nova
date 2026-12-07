@@ -4,14 +4,13 @@ import { cx } from "../lib/cx";
 import { useLocale } from "../lib/i18n";
 import {
   AccountCard,
+  DemoPilotLink,
   RailLanguageSwitch,
   SettingsMenu,
   SignOutButton,
   ThemeSelect,
 } from "./Account";
 import { NavList, railFocus } from "./Nav";
-
-const isDemo = (import.meta.env.VITE_DEMO as string | undefined) === "1";
 
 /** Below this width the sidebar folds into a top bar and a drawer (`stack` in the tokens). */
 const STACK_QUERY = "(min-width: 900px)";
@@ -82,23 +81,6 @@ function RouteProgress({ pending }: { pending: boolean }) {
     <div aria-hidden="true" className="sticky top-[56px] z-10 h-0 stack:top-0">
       <div className="nova-route-progress" data-pending={pending ? "" : undefined} />
     </div>
-  );
-}
-
-/** The demo cabinet says plainly that its data is made up, and where to ask for the real thing (LND-047). */
-function DemoBanner() {
-  const { t } = useLocale();
-  return (
-    <p className="mb-20 flex flex-wrap items-baseline gap-x-12 gap-y-4 border-b border-line pb-12 text-small text-sub">
-      <span className="font-semibold text-ink">{t("demo.banner")}</span>
-      <Link
-        to="/welcome"
-        hash="pilot"
-        className="font-semibold text-signal underline underline-offset-4"
-      >
-        {t("demo.bannerCta")}
-      </Link>
-    </p>
   );
 }
 
@@ -188,7 +170,6 @@ export function AppShell() {
       >
         <RouteProgress pending={pending} />
         <div className="px-content-x-compact py-content-y-compact stack:px-content-x stack:py-content-y">
-          {isDemo ? <DemoBanner /> : null}
           <div className="nova-page">
             <Outlet />
           </div>
@@ -216,6 +197,7 @@ export function AppShell() {
             <AccountCard />
             <RailLanguageSwitch />
             <ThemeSelect />
+            <DemoPilotLink onNavigate={close} />
             <SignOutButton className="justify-self-start" />
           </div>
         </div>

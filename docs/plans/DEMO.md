@@ -18,7 +18,7 @@
 
 Демо-режим отвечает данными всего демо-вуза (`seed-demo`): 3 группы, 60 студентов, 45 занятий, 14 аудиторий, около 4,7 тыс. оценок (#55).
 
-**Публичное демо:** https://nova-demo-delta.vercel.app (Vercel, проект `nova-demo`, выкладка статикой: сборка `build:demo` + `vercel.json` с переписыванием путей на `index.html`, `vercel deploy --prod` из папки сборки).
+**Публичное демо:** https://nova-demo-delta.vercel.app (Vercel, проект `nova-demo`). Выкладывается само на каждый пуш в `main`: Vercel подключён к репо, настройки в корневом `vercel.json` (сборка `build:demo`, переписывание путей на `index.html`); ветки кроме `main` не собираются (`ignoreCommand`).
 
 **Запуск.** Публичная статика: `pnpm --filter @nova/web build:demo` → `apps/web/dist/` на Cloudflare Pages или Vercel (SPA: все пути на `index.html`). Локально: `pnpm --filter @nova/web exec vite preview` после сборки. С настоящим API: `docker compose -f infra/docker-compose.yml up`, `python -m app.cli seed-demo`, веб `pnpm --filter @nova/web dev`.
 

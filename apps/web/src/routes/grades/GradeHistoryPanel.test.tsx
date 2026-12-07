@@ -1,0 +1,86 @@
+import { screen } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { renderWithProviders } from "../../test/render";
+import { GradeHistoryPanel, shortHash } from "./GradeHistoryPanel";
+
+const { gradesApi } = vi.hoisted(() => ({ gradesApi: { history: vi.fn() } }));
+vi.mock("../../lib/authStore", () => ({ gradesApi }));
+
+const H1 = "a".repeat(58) + "111111";
+const H2 = "b".repeat(58) + "222222";
+
+function event(seq: number, extra: Record<string, unknown>) {
+  return {
+    seq,
+    occurred_at: "2026-12-01T10:00:00Z",
+    actor_id: "p1",
+    actor_name: "Абенов Ерлан Маратович",
+    actor_role: "teacher",
+    old_points: seq === 1 ? null : 70,
+    new_points: seq === 1 ? 70 : 85,
+    reason: null,
+    ...extra,
+  };
+}
+
+const grade = {
+  id: "g1",
+  student_id: "s1",
+  group_id: "gr1",
+  term_id: "t1",
+  subject_id: "sub1",
+  kind: "class",
+  lesson_id: "l1",
+  held_on: "2026-12-01",
+  points: 85,
+  updated_at: "2026-12-01T10:05:00Z",
+};
+
+beforeEach(() => vi.clearAllMocks());
+
+describe("GradeHistoryPanel", () => {
+  it("shows each entry's link to the one before it when the hashes come back", async () => {
+    gradesApi.history.mockResolvedValue({
+      grade,
+      intact: true,
+      events: [
+        event(1, { prev_hash: "0".repeat(64), hash: H1 }),
+        event(2, { prev_hash: H1, hash: H2 }),
+      ],
+    });
+    renderWithProviders(
+      <GradeHistoryPanel
+        gradeId="g1"
+        studentName="Ахметов Алихан"
+        dateLabel="01.12"
+        onClose={() => {}}
+      />,
+    );
+    expect(await screen.findByText("запись № 2 ссылается на № 1")).toBeTruthy();
+    expect(screen.getByText(`${shortHash(H1)} → ${shortHash(H2)}`)).toBeTruthy();
+  });
+
+  it("shows no hashes to someone who may not verify the chain", async () => {
+    gradesApi.history.mockResolvedValue({
+      grade,
+      intact: true,
+      events: [event(1, { prev_hash: null, hash: null })],
+    });
+    renderWithProviders(
+      <GradeHistoryPanel
+        gradeId="g1"
+        studentName="Ахметов Алихан"
+        dateLabel="01.12"
+        onClose={() => {}}
+      />,
+    );
+    await screen.findByText("Цепочка аудита не нарушена");
+    expect(screen.queryByText(/ссылается на/)).toBeNull();
+  });
+});
+
+describe("shortHash", () => {
+  it("keeps the first and last six hex digits", () => {
+    expect(shortHash(H1)).toBe("aaaaaa…111111");
+  });
+});

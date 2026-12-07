@@ -57,6 +57,10 @@ export interface GradeEventOut {
   old_points: number | null;
   new_points: number;
   reason: string | null;
+  /** The `hash` of the university's previous event (64 hex); `null` unless the caller may verify the chain. */
+  prev_hash?: string | null;
+  /** This event's SHA-256 over its fields and `prev_hash`; `null` unless the caller may verify the chain. */
+  hash?: string | null;
 }
 
 export interface GradeHistory {

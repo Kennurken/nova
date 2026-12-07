@@ -221,8 +221,10 @@
       "setTo": "{points} қойды",
       "changedTo": "{points} болып түзетті (бұрын {previous})",
       "noReason": "себепсіз",
-      "link": "{seq} ← {prevSeq} · {hash}",
-      "reason": "себебі: {reason}"
+      "link": "№ {seq} жазба № {prevSeq} жазбаға сілтейді",
+      "reason": "себебі: {reason}",
+      "hashes": "{prev} → {hash}",
+      "hashesLabel": "Алдыңғы жазбаның және осы жазбаның хеші"
     }
   },
   "weekday": {

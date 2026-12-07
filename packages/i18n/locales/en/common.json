@@ -89,7 +89,9 @@
       "plates": "Room plates",
       "status": "Room status",
       "table": "Table",
-      "states": "Loading, empty, error"
+      "states": "Loading, empty, error",
+      "type": "Typography",
+      "motion": "Motion"
     },
     "state": {
       "default": "Default",
@@ -128,7 +130,31 @@
       "label": "Email address for notifications about resits and timetable changes",
       "button": "Export the final grade sheet for the spring semester"
     },
-    "tableState": "Table state"
+    "tableState": "Table state",
+    "type": {
+      "display": "Room 312, third floor",
+      "headline": "Timetable, gradebook and map in one place",
+      "title": "Gradebook",
+      "lead": "Students see where class is, teachers enter scores, curators see the whole group.",
+      "body": "Each score goes into the audit log together with the reason for the change.",
+      "small": "Changed on 07.12 at 10:42"
+    },
+    "motion": {
+      "reducedOn": "Your system asks for less motion: only a short fade remains.",
+      "reducedOff": "Motion is on. Turn on Reduce motion in your system settings to check the fallback.",
+      "press": "Press",
+      "enter": "Enter and exit",
+      "show": "Show hint",
+      "hide": "Hide hint",
+      "hint": "Class moved to room 118",
+      "stagger": "Cascade",
+      "view": "View change",
+      "nextRoom": "Next room",
+      "draw": "Route on the plan",
+      "reveal": "Reveal on scroll",
+      "replayCascade": "Replay cascade",
+      "replayRoute": "Draw the route"
+    }
   },
   "signIn": {
     "title": "Sign in to your cabinet",

@@ -23,9 +23,10 @@ interface MockBody {
   id?: string;
   session_id?: string;
   university_id?: string;
+  curator_name?: string | null;
 }
 
-const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 
 async function json(response: Response): Promise<MockBody> {
   const text = await response.text();
@@ -60,9 +61,8 @@ async function signIn(login: string): Promise<string> {
     await post("/auth/login", { university: "demo", login, password: "demo-password-2026" }),
   );
   if (step1.status === "ok") return required(step1.tokens, "tokens").access_token;
-  const { findAccount } = await import("./accounts");
-  const account = required(findAccount(login), `${login} fixture`);
-  const code = await currentCode(required(account.totpSecret, `${login} totpSecret`));
+  const { secretFor } = await import("./accounts");
+  const code = await currentCode(secretFor(login));
   const step2 = await json(
     await post("/auth/login/totp", { challenge_token: step1.challenge_token, code }),
   );
@@ -238,114 +238,182 @@ describe("demoFetch /auth/me and /auth/logout", () => {
   });
 });
 
-describe("demoFetch /structure/* and /grades/* (DEMO-U3)", () => {
-  it("lists the one seeded group, subject, term and lesson", async () => {
-    const token = await signIn("t.abenov");
-    const groups = await json(await get("/structure/groups", token));
-    const subjects = await json(await get("/structure/subjects", token));
-    const terms = await json(await get("/structure/terms?date=2026-11-12", token));
-    const lessons = await json(await get("/structure/lessons", token));
-
-    expect((groups as unknown as { code: string }[])[0]?.code).toBe("SE-24-1");
-    expect((subjects as unknown as { code: string }[])[0]?.code).toBe("ALG");
-    const term = (terms as unknown as { week: { number: number; parity: string } | null }[])[0];
-    expect(term?.week).toEqual({ number: 11, parity: "odd" });
-    expect((lessons as unknown as { lesson_type: string }[])[0]?.lesson_type).toBe("practice");
-  });
-
-  it("filters lessons out when a query param doesn't match the fixture", async () => {
-    const token = await signIn("t.abenov");
-    const res = await get(
-      "/structure/lessons?subject_id=00000000-0000-4000-8000-000000000000",
-      token,
+describe("demoFetch over the whole demo university", () => {
+  async function fixture() {
+    const u = await import("./university");
+    const se1 = required(u.groupByCode("SE-24-1"), "SE-24-1");
+    const se2 = required(u.groupByCode("SE-24-2"), "SE-24-2");
+    const lesson = required(
+      u.LESSONS.find(
+        (l) => l.group.id === se1.id && l.subject.code === "ALG" && l.lesson_type === "practice",
+      ),
+      "ALG practice of SE-24-1",
     );
-    expect(await json(res)).toEqual([]);
-  });
+    return { u, se1, se2, lesson };
+  }
 
-  it("lists a group's members and the grades already on the books", async () => {
-    const token = await signIn("t.abenov");
-    const { GROUP, SUBJECT, TERM } = await import("./structureFixtures");
-    const members = (await json(
-      await get(`/structure/groups/${GROUP.id}/members`, token),
-    )) as unknown as {
-      login: string;
+  it("serves the seed-demo university: 3 groups, 6 subjects, 45 lessons, rooms in one building", async () => {
+    const token = await signIn("demo.admin");
+    const groups = (await json(await get("/structure/groups", token))) as unknown as unknown[];
+    const subjects = (await json(await get("/structure/subjects", token))) as unknown as unknown[];
+    const lessons = (await json(await get("/structure/lessons", token))) as unknown as unknown[];
+    const rooms = (await json(await get("/structure/rooms", token))) as unknown as {
+      name: string;
     }[];
-    expect(members.map((m) => m.login).sort()).toEqual(["st.se241.01", "st.se241.02"]);
-
-    const grades = await get(
-      `/grades?group_id=${GROUP.id}&subject_id=${SUBJECT.id}&term_id=${TERM.id}`,
-      token,
-    );
-    expect(((await json(grades)) as unknown as unknown[]).length).toBeGreaterThan(0);
+    const buildings = (await json(
+      await get("/structure/buildings", token),
+    )) as unknown as unknown[];
+    expect(groups).toHaveLength(3);
+    expect(subjects).toHaveLength(6);
+    expect(lessons).toHaveLength(45);
+    expect(rooms.map((r) => r.name)).toEqual(expect.arrayContaining(["101", "204", "302", "L1"]));
+    expect(buildings).toHaveLength(2);
   });
 
-  it("404s a group id that isn't the seeded one", async () => {
+  it("gives the education week of a date", async () => {
     const token = await signIn("t.abenov");
-    const res = await get("/structure/groups/00000000-0000-4000-8000-000000000000/members", token);
-    expect(res.status).toBe(404);
+    const terms = (await json(await get("/structure/terms?date=2026-11-12", token))) as unknown as {
+      week: { number: number; parity: string } | null;
+    }[];
+    expect(terms[0]?.week).toEqual({ number: 11, parity: "odd" });
   });
 
-  it("a teacher sets a new class grade and can read its history", async () => {
+  it("shows a teacher only the lessons they teach", async () => {
     const token = await signIn("t.abenov");
-    const { GROUP, LESSON } = await import("./structureFixtures");
-    const members = (await json(
-      await get(`/structure/groups/${GROUP.id}/members`, token),
-    )) as unknown as {
+    const { u } = await fixture();
+    const me = u.personId("t.abenov");
+    const lessons = (await json(await get("/structure/lessons", token))) as unknown as {
+      teacher: { id: string };
+    }[];
+    expect(lessons.length).toBeGreaterThan(0);
+    for (const lesson of lessons) expect(lesson.teacher.id).toBe(me);
+  });
+
+  it("shows a student only their group and their own grades", async () => {
+    const token = await signIn("st.se241.01");
+    const { u, se1 } = await fixture();
+    const groups = (await json(await get("/structure/groups", token))) as unknown as {
       id: string;
     }[];
-    const student = required(members[0], "a seeded student");
+    expect(groups.map((g) => g.id)).toEqual([se1.id]);
+    const grades = (await json(await get("/grades", token))) as unknown as {
+      student_id: string;
+    }[];
+    expect(grades.length).toBeGreaterThan(0);
+    for (const g of grades) expect(g.student_id).toBe(u.personId("st.se241.01"));
+  });
 
+  it("lets the curator search students of their groups, and nobody else's", async () => {
+    const curator = await signIn("c.kassymova");
+    const found = (await json(await get("/students?q=ахмет", curator))) as unknown as {
+      login: string;
+    }[];
+    expect(found.length).toBeGreaterThan(0);
+    const card = await get(`/students/${(found[0] as unknown as { id: string }).id}`, curator);
+    expect((await json(card)).curator_name).toBe("Касымова Сауле Нурлановна");
+
+    const teacher = await signIn("t.abenov");
+    expect(await json(await get("/students?q=ахмет", teacher))).toEqual([]);
+  });
+
+  it("a teacher sets and corrects a class grade; the history has two linked events", async () => {
+    const { u, se1, lesson } = await fixture();
+    const student = required(
+      u.STUDENTS.find((s) => s.group_id === se1.id),
+      "a student of SE-24-1",
+    );
+    const token = await signIn(
+      required(
+        u.STAFF.find((s) => s.id === lesson.teacher.id),
+        "teacher",
+      ).login,
+    );
+    const path = `/grades/${student.id}/lessons/${lesson.id}`;
+    await put(path, { held_on: "2026-12-01", points: 70 }, token);
     const saved = (await json(
-      await put(
-        `/grades/${student.id}/lessons/${LESSON.id}`,
-        { held_on: "2026-11-24", points: 81 },
-        token,
-      ),
+      await put(path, { held_on: "2026-12-01", points: 85 }, token),
     )) as unknown as { id: string; points: number };
-    expect(saved.points).toBe(81);
+    expect(saved.points).toBe(85);
 
-    const history = (await json(await get(`/grades/${saved.id}/history`, token))) as unknown as {
-      events: { new_points: number }[];
+    const admin = await signIn("demo.admin");
+    const history = (await json(await get(`/grades/${saved.id}/history`, admin))) as unknown as {
+      events: { new_points: number; old_points: number | null; prev_hash: string; hash: string }[];
       intact: boolean;
     };
     expect(history.intact).toBe(true);
-    expect(history.events.at(-1)).toMatchObject({ new_points: 81 });
+    const [first, second] = history.events;
+    expect(first).toMatchObject({ old_points: null, new_points: 70 });
+    expect(second).toMatchObject({ old_points: 70, new_points: 85 });
+    expect(second?.prev_hash).toMatch(/^[0-9a-f]{64}$/);
+    expect(first?.hash).toMatch(/^[0-9a-f]{64}$/);
+
+    const teacherView = (await json(
+      await get(`/grades/${saved.id}/history`, token),
+    )) as unknown as {
+      events: { hash: string | null }[];
+    };
+    expect(teacherView.events[0]?.hash).toBeNull();
+
+    const chain = (await json(await get("/grades/chain", admin))) as unknown as { ok: boolean };
+    expect(chain.ok).toBe(true);
   });
 
-  it("requires a reason from a university admin, even for a brand-new grade", async () => {
-    const token = await signIn("demo.admin");
-    const { GROUP, LESSON } = await import("./structureFixtures");
-    const members = (await json(
-      await get(`/structure/groups/${GROUP.id}/members`, token),
-    )) as unknown as {
-      id: string;
-    }[];
-    const student = required(members[1], "a second seeded student");
-
-    const noReason = await put(
-      `/grades/${student.id}/lessons/${LESSON.id}`,
-      { held_on: "2026-11-24", points: 60 },
+  it("refuses a grade from a teacher who doesn't teach the class", async () => {
+    const { u, se1, lesson } = await fixture();
+    const other = required(
+      u.STAFF.find((s) => s.role === "teacher" && s.id !== lesson.teacher.id),
+      "another teacher",
+    );
+    const student = required(
+      u.STUDENTS.find((s) => s.group_id === se1.id),
+      "a student",
+    );
+    const token = await signIn(other.login);
+    const res = await put(
+      `/grades/${student.id}/lessons/${lesson.id}`,
+      { held_on: "2026-12-01", points: 50 },
       token,
     );
+    expect(res.status).toBe(403);
+  });
+
+  it("requires a reason from a university admin", async () => {
+    const { u, se1, lesson } = await fixture();
+    const student = required(
+      u.STUDENTS.filter((s) => s.group_id === se1.id)[1],
+      "a second student",
+    );
+    const token = await signIn("demo.admin");
+    const path = `/grades/${student.id}/lessons/${lesson.id}`;
+    const noReason = await put(path, { held_on: "2026-12-01", points: 60 }, token);
     expect(noReason.status).toBe(422);
     expect((await json(noReason)).code).toBe("reason_required");
-
-    const withReason = await put(
-      `/grades/${student.id}/lessons/${LESSON.id}`,
-      { held_on: "2026-11-24", points: 60, reason: "итоговая правка" },
+    const ok = await put(
+      path,
+      { held_on: "2026-12-01", points: 60, reason: "итоговая правка" },
       token,
     );
-    expect(withReason.status).toBe(200);
+    expect(ok.status).toBe(200);
   });
 
   it("refuses a student's attempt to write a grade", async () => {
+    const { u, se1, lesson } = await fixture();
+    const student = required(
+      u.STUDENTS.find((s) => s.group_id === se1.id),
+      "a student",
+    );
     const token = await signIn("st.se241.01");
-    const { GROUP, LESSON } = await import("./structureFixtures");
     const res = await put(
-      `/grades/${GROUP.id}/lessons/${LESSON.id}`,
+      `/grades/${student.id}/lessons/${lesson.id}`,
       { held_on: "2026-11-24", points: 100 },
       token,
     );
     expect(res.status).toBe(403);
+  });
+
+  it("404s a group the person may not see", async () => {
+    const { se2 } = await fixture();
+    const token = await signIn("st.se241.01");
+    expect((await get(`/structure/groups/${se2.id}/members`, token)).status).toBe(404);
   });
 });

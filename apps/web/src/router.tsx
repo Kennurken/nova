@@ -25,15 +25,24 @@ const signInRoute = createRoute({
   },
 });
 
+/** The public one-page site (DEMO-W1): what Nova is and the pilot request form. */
+const landingRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/welcome",
+  pendingComponent: () => <LoadingState />,
+}).lazy(() => import("./routes/landing/landing.lazy").then((module) => module.Route));
+
 /** Pathless layout: every cabinet route lives here, guarded behind a signed-in session. */
 const appRoute = createRoute({
   getParentRoute: () => rootRoute,
   id: "app",
   component: AppShell,
   pendingComponent: () => <LoadingState />,
-  beforeLoad: async () => {
+  beforeLoad: async ({ location }) => {
     await ensureReady();
-    if (getSnapshot().status !== "signed-in") throw redirect({ to: "/sign-in" });
+    if (getSnapshot().status === "signed-in") return;
+    // A visitor at the root meets the site; any other cabinet address asks to sign in.
+    throw redirect({ to: location.pathname === "/" ? "/welcome" : "/sign-in" });
   },
 });
 
@@ -74,6 +83,7 @@ const mapRoute = createRoute({
 
 const routeTree = rootRoute.addChildren([
   signInRoute,
+  landingRoute,
   appRoute.addChildren([homeRoute, gradesRoute, studentsRoute, scheduleRoute, mapRoute, kitRoute]),
 ]);
 

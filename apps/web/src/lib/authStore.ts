@@ -3,6 +3,7 @@ import {
   createAuthApi,
   createGradesApi,
   createStructureApi,
+  createLeadsApi,
   createStudentsApi,
   type Me,
   type SignInStep,
@@ -87,6 +88,8 @@ export const authApi = createAuthApi(apiClient);
 export const gradesApi = createGradesApi(apiClient);
 export const structureApi = createStructureApi(apiClient);
 export const studentsApi = createStudentsApi(apiClient);
+export const leadsApi = createLeadsApi(apiClient);
+export const isDemo = isDemoMode;
 
 function scheduleRefresh(expiresInSeconds: number): void {
   clearTimeout(refreshTimer);

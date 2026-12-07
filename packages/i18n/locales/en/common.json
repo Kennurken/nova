@@ -222,7 +222,7 @@
       "changedTo": "corrected it to {points} (was {previous})",
       "noReason": "no reason given",
       "reason": "reason: {reason}",
-      "link": "entry #{seq} links to #{prevSeq}",
+      "link": "{seq} ← {prevSeq} · {hash}",
       "hashes": "{prev} → {hash}",
       "hashesLabel": "Hash of the previous entry and of this one"
     }
@@ -315,5 +315,171 @@
     "noMoreToday": "No more classes today",
     "emptyTitle": "No rooms yet",
     "emptyText": "The university admin adds buildings and rooms when importing the structure."
+  },
+  "landing": {
+    "nav": {
+      "label": "Sections",
+      "how": "How it works",
+      "roles": "Who it's for",
+      "trust": "Trust",
+      "pilot": "Pilot",
+      "signIn": "Open the demo"
+    },
+    "hero": {
+      "title": "A university's classes, rooms and grades in one place",
+      "lede": "Nova runs on top of Platonus and Univer: students see their timetable, the room on the campus map and their grades with history; teachers enter a grade once, and every change to it stays in the log for good.",
+      "ctaPilot": "Apply for a pilot",
+      "ctaDemo": "Open the demo",
+      "demoNote": "A demo university with fictional data, no sign-up.",
+      "cardLabel": "What a student sees",
+      "cardNext": "Next class",
+      "cardSubject": "Algorithms and data structures",
+      "cardMeta": "Practice · 11:40–13:00",
+      "cardWhere": "Main building, floor 2",
+      "cardGrade": "Latest grade",
+      "cardGradeValue": "85 for the 1 December practice",
+      "cardHistory": "corrected from 70, in the history"
+    },
+    "pains": {
+      "title": "Sound familiar?",
+      "items": {
+        "room": {
+          "title": "Where is this room?",
+          "text": "A first-year looks for a room by its number and is late for the first class."
+        },
+        "free": {
+          "title": "Is it free?",
+          "text": "Finding an empty room means walking the whole floor."
+        },
+        "curator": {
+          "title": "The curator messages everyone",
+          "text": "News for the group travels through private messages and chats."
+        },
+        "grades": {
+          "title": "Grades arrive late",
+          "text": "A student learns the score days later, and never learns who changed it."
+        }
+      }
+    },
+    "how": {
+      "title": "How it works",
+      "steps": {
+        "1": {
+          "title": "The university uploads its structure",
+          "text": "The university admin imports faculties, groups, subjects, rooms and the timetable from Excel."
+        },
+        "2": {
+          "title": "Teachers enter grades",
+          "text": "A group's journal by class dates, keyboard input. Students see the score right away."
+        },
+        "3": {
+          "title": "Every change is logged",
+          "text": "Who, when, what it was, what it became and why. Entries are linked by a hash chain."
+        }
+      }
+    },
+    "roles": {
+      "title": "Who gets what",
+      "status": {
+        "now": "available",
+        "later": "later"
+      },
+      "student": {
+        "title": "Students",
+        "items": {
+          "schedule": "Weekly timetable with odd/even weeks",
+          "grades": "Grades and the history of each",
+          "map": "The room on the campus plan",
+          "app": "Android and iOS app"
+        }
+      },
+      "teacher": {
+        "title": "Teachers",
+        "items": {
+          "journal": "Grade journal by class dates",
+          "reason": "Corrections with a reason and history",
+          "export": "Grade sheet export to Excel and Platonus"
+        }
+      },
+      "curator": {
+        "title": "Curators",
+        "items": {
+          "search": "Student search and student card",
+          "groups": "Timetable of their groups",
+          "broadcast": "Messages to the whole group"
+        }
+      },
+      "admin": {
+        "title": "The university",
+        "items": {
+          "import": "Structure import from Excel",
+          "totp": "Second factor for staff",
+          "isolation": "Its data kept apart from others"
+        }
+      }
+    },
+    "trust": {
+      "title": "Engineering you can check",
+      "lede": "In the demo these are not slides: everything below runs in code and is covered by tests.",
+      "items": {
+        "rls": {
+          "title": "Universities isolated by the database",
+          "text": "Every row belongs to a university and the filter sits in the database itself (Postgres RLS), not only in application code."
+        },
+        "totp": {
+          "title": "Second factor",
+          "text": "Staff sign in with a password and a code from an authenticator app (TOTP)."
+        },
+        "audit": {
+          "title": "Hash-chained log",
+          "text": "A grade cannot be saved without a log entry. Each entry stores the hash of the previous one, so a back-dated edit shows."
+        },
+        "langs": {
+          "title": "Three languages",
+          "text": "Kazakh, Russian and English from day one, on every screen."
+        },
+        "a11y": {
+          "title": "Accessibility",
+          "text": "Everything works from the keyboard, focus is visible, text contrast is at least 4.5:1."
+        }
+      },
+      "tryIt": "Check it in the demo: sign in as the admin and open the history of any grade."
+    },
+    "over": {
+      "title": "On top of Platonus, not instead of it",
+      "text": "Nova does not replace the university's records system. A grade is entered once in Nova and the grade sheet exports to Excel and to the Platonus or Univer format. We settle the export format with the pilot university."
+    },
+    "pilot": {
+      "title": "Apply for a pilot",
+      "lede": "Leave your contacts and we will write to discuss the university's structure, timing and the person in charge.",
+      "university": "University",
+      "city": "City",
+      "website": "University website",
+      "name": "Your name",
+      "role": "Your role",
+      "roles": {
+        "rectorate": "Rectorate",
+        "it": "IT department",
+        "dean_office": "Dean's office",
+        "curator": "Curator",
+        "other": "Other"
+      },
+      "email": "Email",
+      "phone": "Phone",
+      "comment": "Comment",
+      "optional": "optional",
+      "consent": "I agree that Nova uses these details only to reply to this request.",
+      "submit": "Send the request",
+      "sent": "Request received. We will write to the email you gave.",
+      "demoSent": "In the demo the request goes nowhere; this is what the reply looks like.",
+      "tooMany": "Too many requests from this address. Try again in an hour.",
+      "failed": "Could not send. Check the fields and try again.",
+      "invalidEmail": "The email address looks wrong",
+      "consentRequired": "The request can't be sent without consent"
+    },
+    "footer": {
+      "demo": "In the demo all people and data are fictional.",
+      "rights": "© 2026 Nova"
+    }
   }
 }

@@ -116,6 +116,7 @@ const accounts = new Map<string, AccountState>(
   ]),
 );
 
+let pilotRequests = 0;
 const challenges = new Map<string, Challenge>();
 const sessions = new Map<string, string>(); // access token -> login
 const refreshTokens = new Map<string, string>(); // refresh token -> login
@@ -336,6 +337,15 @@ const ROUTES: Record<string, Handler> = {
   },
 
   // --- the demo university: structure, grades, students (DEMO-U2/U3/U4/U9) -------------
+
+  // The site's pilot request (DEMO-W1 over DEMO-B5): accepted and kept nowhere, the
+  // same 202 shape the API gives, with its per-address limit of 5 an hour.
+  "POST /public/pilot-requests": (body) => {
+    pilotRequests += 1;
+    if (pilotRequests > 5) throw new MockError(429, "rate_limited", "Too many requests");
+    if (body["consent"] !== true) throw new MockError(422, "validation_error", "Consent required");
+    return { status: "received" };
+  },
 
   "GET /structure/groups": (_body, headers) => visibleGroups(bearerLogin(headers)),
 

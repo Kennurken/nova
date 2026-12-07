@@ -368,21 +368,27 @@
       "items": {
         "room": {
           "title": "Where is this room?",
-          "text": "A first-year looks for a room by its number and is late for the first class."
+          "text": "A first-year looks for a room by its number and is late for the first class.",
+          "nova": "The room number in the timetable opens the floor plan with that room."
         },
         "free": {
           "title": "Is it free?",
-          "text": "Finding an empty room means walking the whole floor."
+          "text": "Finding an empty room means walking the whole floor.",
+          "nova": "The map shows from the timetable whether a room is free, about to free up or busy."
         },
         "curator": {
           "title": "The curator messages everyone",
-          "text": "News for the group travels through private messages and chats."
+          "text": "News for the group travels through private messages and chats.",
+          "nova": "The curator sees the timetable and grades of their groups in one place. Messages to the whole group come later."
         },
         "grades": {
           "title": "Grades arrive late",
-          "text": "A student learns the score days later, and never learns who changed it."
+          "text": "A student learns the score days later, and never learns who changed it.",
+          "nova": "Students see a grade as soon as it is entered, and every correction has an author, a time and a reason."
         }
-      }
+      },
+      "now": "Today",
+      "nova": "In Nova"
     },
     "how": {
       "title": "How it works",
@@ -439,7 +445,8 @@
           "totp": "Second factor for staff",
           "isolation": "Its data kept apart from others"
         }
-      }
+      },
+      "tabs": "Roles"
     },
     "trust": {
       "title": "Engineering you can check",
@@ -466,11 +473,28 @@
           "text": "Everything works from the keyboard, focus is visible, text contrast is at least 4.5:1."
         }
       },
-      "tryIt": "Check it in the demo: sign in as the admin and open the history of any grade."
+      "tryIt": "Check it in the demo: sign in as the admin and open the history of any grade.",
+      "exampleCaption": "From the demo: the history of one grade",
+      "exampleReason": "practice report resubmitted"
     },
     "over": {
       "title": "On top of Platonus, not instead of it",
-      "text": "Nova does not replace the university's records system. A grade is entered once in Nova and the grade sheet exports to Excel and to the Platonus or Univer format. We settle the export format with the pilot university."
+      "text": "Nova does not replace the university's records system.",
+      "flowLabel": "How the data moves",
+      "flow": {
+        "excel": {
+          "title": "The university's Excel",
+          "text": "Faculties, groups, subjects, rooms and the timetable are uploaded once."
+        },
+        "nova": {
+          "title": "Nova",
+          "text": "Students, teachers and curators work in it every day, and grades go into the log."
+        },
+        "export": {
+          "title": "Grade sheet",
+          "text": "Export to Excel and to the Platonus or Univer format. We settle the format with the pilot university."
+        }
+      }
     },
     "pilot": {
       "title": "Apply for a pilot",

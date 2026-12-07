@@ -1,13 +1,12 @@
 import { Link } from "@tanstack/react-router";
-import type { ReactNode } from "react";
 import { isDemo } from "../../lib/authStore";
 import { cx } from "../../lib/cx";
 import { useLocale } from "../../lib/i18n";
-import { buttonClass } from "../../ui/Button";
 import { RoomPlate } from "../../ui/RoomPlate";
-import { StatusChip } from "../../ui/StatusChip";
-import { LanguageSwitch } from "../../ui/LanguageSwitch";
+import { Hero } from "./Hero";
+import { LandingHeader } from "./LandingHeader";
 import { PilotForm } from "./PilotForm";
+import { Section, SITE_WIDTH } from "./Section";
 
 type Status = "now" | "later";
 
@@ -73,68 +72,12 @@ export function Landing() {
       >
         {t("nav.skip")}
       </a>
-      <header className="border-b border-line bg-surface">
-        <div className="mx-auto flex max-w-[72rem] flex-wrap items-center gap-12 px-20 py-12">
-          <a href="#main" className="flex items-center gap-10 rounded-sm">
-            <span
-              aria-hidden="true"
-              className="grid size-24 place-items-center rounded-sm bg-signal text-body font-extrabold text-on-signal"
-            >
-              N
-            </span>
-            <span translate="no" className="text-brand font-extrabold">
-              {t("app.name")}
-            </span>
-          </a>
-          <nav
-            aria-label={t("landing.nav.label")}
-            className="order-3 w-full stack:order-none stack:w-auto"
-          >
-            <ul className="flex gap-4 overflow-x-auto text-small font-medium">
-              {(["how", "roles", "trust", "pilot"] as const).map((id) => (
-                <li key={id}>
-                  <a
-                    href={`#${id}`}
-                    className="inline-flex min-h-control touch:min-h-tap items-center rounded-sm px-8 whitespace-nowrap text-sub hover:bg-paper hover:text-ink"
-                  >
-                    {t(`landing.nav.${id}`)}
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </nav>
-          <div className="ml-auto flex items-center gap-8">
-            <LanguageSwitch />
-            <Link to="/sign-in" className={buttonClass("secondary")}>
-              {t("landing.nav.signIn")}
-            </Link>
-          </div>
-        </div>
-      </header>
+      <LandingHeader />
 
       <main id="main">
-        <section className="mx-auto grid max-w-[72rem] items-center gap-32 px-20 py-48 stack:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] stack:py-64">
-          <div className="grid gap-20">
-            <h1 className="text-[clamp(2rem,4vw+1rem,3.25rem)] leading-[1.08] font-extrabold tracking-[-0.02em] text-balance">
-              {t("landing.hero.title")}
-            </h1>
-            <p className="max-w-[38rem] text-[1.0625rem] leading-relaxed text-pretty text-sub">
-              {t("landing.hero.lede")}
-            </p>
-            <div className="flex flex-wrap gap-12">
-              <a href="#pilot" className={buttonClass("primary")}>
-                {t("landing.hero.ctaPilot")}
-              </a>
-              <Link to="/sign-in" className={buttonClass("secondary")}>
-                {t("landing.hero.ctaDemo")}
-              </Link>
-            </div>
-            <p className="text-small text-sub">{t("landing.hero.demoNote")}</p>
-          </div>
-          <StudentCard />
-        </section>
+        <Hero />
 
-        <Section id="pains" title={t("landing.pains.title")}>
+        <Section id="pains" tone="surface" title={t("landing.pains.title")}>
           <ul className="grid gap-12 stack:grid-cols-2">
             {PAINS.map((key) => (
               <li
@@ -152,7 +95,7 @@ export function Landing() {
           </ul>
         </Section>
 
-        <Section id="how" title={t("landing.how.title")}>
+        <Section id="how" tone="paper" title={t("landing.how.title")}>
           <ol className="grid gap-12 stack:grid-cols-3">
             {STEPS.map((key) => (
               <li key={key} className="grid content-start gap-8">
@@ -166,7 +109,7 @@ export function Landing() {
           </ol>
         </Section>
 
-        <Section id="roles" title={t("landing.roles.title")}>
+        <Section id="roles" tone="surface" title={t("landing.roles.title")}>
           <div className="grid gap-12 stack:grid-cols-2">
             {ROLES.map((role) => (
               <div
@@ -199,7 +142,12 @@ export function Landing() {
           </div>
         </Section>
 
-        <Section id="trust" title={t("landing.trust.title")} lede={t("landing.trust.lede")}>
+        <Section
+          id="trust"
+          tone="paper"
+          title={t("landing.trust.title")}
+          lede={t("landing.trust.lede")}
+        >
           <ul className="grid gap-x-32 gap-y-20 stack:grid-cols-2">
             {TRUST.map((key) => (
               <li key={key} className="grid gap-4 border-t border-line pt-12">
@@ -212,86 +160,42 @@ export function Landing() {
               </li>
             ))}
           </ul>
-          <p className="mt-20 text-small">
-            <Link to="/sign-in" className="font-semibold text-signal underline underline-offset-4">
+          <p className="grid gap-4 text-small">
+            <Link
+              to="/sign-in"
+              className="justify-self-start font-semibold text-signal underline underline-offset-4"
+            >
               {t("landing.trust.tryIt")}
             </Link>
+            <span className="text-sub">{t("landing.hero.demoNote")}</span>
           </p>
         </Section>
 
-        <Section id="over" title={t("landing.over.title")}>
+        <Section id="over" tone="surface" title={t("landing.over.title")}>
           <p className="max-w-[44rem] text-body text-pretty text-sub">{t("landing.over.text")}</p>
         </Section>
 
-        <Section id="pilot" title={t("landing.pilot.title")} lede={t("landing.pilot.lede")}>
+        <Section
+          id="pilot"
+          tone="paper"
+          title={t("landing.pilot.title")}
+          lede={t("landing.pilot.lede")}
+        >
           <PilotForm demo={isDemo} />
         </Section>
       </main>
 
-      <footer className="border-t border-line">
-        <div className="mx-auto flex max-w-[72rem] flex-wrap justify-between gap-12 px-20 py-20 text-small text-sub">
+      <footer className="border-t border-line bg-surface">
+        <div
+          className={cx(
+            SITE_WIDTH,
+            "flex flex-wrap justify-between gap-12 py-20 text-small text-sub",
+          )}
+        >
           <span>{t("landing.footer.rights")}</span>
           {isDemo ? <span>{t("landing.footer.demo")}</span> : null}
         </div>
       </footer>
     </div>
-  );
-}
-
-function Section({
-  id,
-  title,
-  lede,
-  children,
-}: {
-  id: string;
-  title: string;
-  lede?: string;
-  children: ReactNode;
-}) {
-  return (
-    <section id={id} aria-labelledby={`${id}-title`} className="scroll-mt-16 border-t border-line">
-      <div className="mx-auto grid max-w-[72rem] gap-20 px-20 py-48">
-        <div className="grid gap-8">
-          <h2
-            id={`${id}-title`}
-            className="text-[1.75rem] leading-tight font-extrabold tracking-[-0.01em] text-balance"
-          >
-            {title}
-          </h2>
-          {lede ? <p className="max-w-[44rem] text-body text-pretty text-sub">{lede}</p> : null}
-        </div>
-        {children}
-      </div>
-    </section>
-  );
-}
-
-/** The product, not a picture of it: the same plate and chip the cabinets use. */
-function StudentCard() {
-  const { t } = useLocale();
-  return (
-    <figure className="grid gap-12 rounded-lg bg-surface p-20 shadow-sm inset-ring inset-ring-line">
-      <figcaption className="text-small font-semibold text-sub">
-        {t("landing.hero.cardLabel")}
-      </figcaption>
-      <div className="grid gap-12 rounded-md bg-paper p-16">
-        <p className="text-small text-sub">{t("landing.hero.cardNext")}</p>
-        <div className="flex items-start justify-between gap-12">
-          <div className="grid gap-4">
-            <p className="text-body font-semibold text-pretty">{t("landing.hero.cardSubject")}</p>
-            <p className="text-small text-sub tabular-nums">{t("landing.hero.cardMeta")}</p>
-            <p className="text-small text-sub">{t("landing.hero.cardWhere")}</p>
-          </div>
-          <RoomPlate number="201" className="shrink-0" />
-        </div>
-        <StatusChip status="free" until="11:40" className="justify-self-start" />
-      </div>
-      <div className="grid gap-4 rounded-md bg-paper p-16">
-        <p className="text-small text-sub">{t("landing.hero.cardGrade")}</p>
-        <p className="text-body font-semibold tabular-nums">{t("landing.hero.cardGradeValue")}</p>
-        <p className="text-small text-sub">{t("landing.hero.cardHistory")}</p>
-      </div>
-    </figure>
   );
 }

@@ -7,7 +7,7 @@ export interface RoomPlateProps {
   number: string;
   /** Small line under the number: floor, building. */
   caption?: ReactNode;
-  size?: "md" | "lg";
+  size?: "md" | "lg" | "xl";
   /** The class happening now: the plate turns signal blue. */
   current?: boolean;
   className?: string;
@@ -26,7 +26,9 @@ export function RoomPlate({
     <span
       className={cx(
         "inline-flex flex-col items-center justify-center rounded-sm text-center",
-        size === "md" ? "min-w-plate px-8 py-6" : "min-w-plate px-16 py-12",
+        size === "md" && "min-w-plate px-8 py-6",
+        size === "lg" && "min-w-plate px-16 py-12",
+        size === "xl" && "min-w-plate px-20 py-16",
         current ? "bg-signal text-on-signal" : "bg-plate text-on-plate",
         className,
       )}
@@ -36,7 +38,9 @@ export function RoomPlate({
         aria-hidden="true"
         className={cx(
           "font-extrabold tabular-nums break-all",
-          size === "md" ? "text-room-plate" : "text-room-plate-large",
+          size === "md" && "text-room-plate",
+          size === "lg" && "text-room-plate-large",
+          size === "xl" && "text-plate-xl",
         )}
       >
         {number}

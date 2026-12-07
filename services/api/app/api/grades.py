@@ -22,7 +22,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth.deps import Principal, TenantSession
 from app.auth.models import User
-from app.auth.permissions import Permission, permit
+from app.auth.permissions import Permission, allowed, permit
 from app.auth.realm import ClientInfo
 from app.errors import ApiError, ErrorBody
 from app.grades import chain
@@ -312,6 +312,12 @@ class GradeEventOut(BaseModel):
     old_points: int | None
     new_points: int
     reason: str | None
+    # The chain link: `prev_hash` is the `hash` of event `seq - 1` of the university (64
+    # zeros for the first). Only for those who verify the chain (rectorate, admin): every
+    # other hashed field is in this answer, so with the hash an ordinary reader could
+    # brute-force the two that are not, the actor's IP (2^32 guesses) and user agent.
+    prev_hash: str | None
+    hash: str | None
 
 
 class GradeHistory(BaseModel):
@@ -355,6 +361,7 @@ async def grade_history(grade_id: uuid.UUID, user: Reader, db: TenantSession) ->
         )
     ).all()
     events = [row[0] for row in rows]
+    show_links = allowed(user.role, Permission.GRADES_CHAIN_VERIFY)
     return GradeHistory(
         grade=_out(grade),
         events=[
@@ -367,6 +374,8 @@ async def grade_history(grade_id: uuid.UUID, user: Reader, db: TenantSession) ->
                 old_points=e.old_points,
                 new_points=e.new_points,
                 reason=e.reason,
+                prev_hash=e.prev_hash if show_links else None,
+                hash=e.hash if show_links else None,
             )
             for e, name in rows
         ],

@@ -2,10 +2,13 @@
 
     uv run python -m app.cli create-platform-admin <login>
     uv run python -m app.cli seed-demo [--reset-credentials] [--i-know-this-is-not-prod]
+    uv run python -m app.cli export-demo-fixture > demo.json
 
 `create-platform-admin` prints a temporary password once; the admin must change it and
 enrol TOTP at first sign-in. `seed-demo` loads the fictional demo university (see
 `app/demo/`) and prints the demo credentials once. Both use DATABASE_URL (the app role).
+`export-demo-fixture` prints the same university as JSON for the web demo mode, without
+a database (`app/demo/fixture.py`).
 """
 
 import argparse
@@ -55,6 +58,14 @@ async def _seed_demo(*, reset_credentials: bool, force: bool) -> str:
         await get_engine().dispose()
 
 
+def _demo_fixture() -> str:
+    import json
+
+    from app.demo.fixture import build
+
+    return json.dumps(build(), ensure_ascii=False, separators=(",", ":")) + "\n"
+
+
 def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(prog="python -m app.cli")
     commands = parser.add_subparsers(dest="command", required=True)
@@ -63,6 +74,7 @@ def main(argv: list[str] | None = None) -> None:
     seed = commands.add_parser("seed-demo")
     seed.add_argument("--reset-credentials", action="store_true")
     seed.add_argument("--i-know-this-is-not-prod", dest="force", action="store_true")
+    commands.add_parser("export-demo-fixture")
     args = parser.parse_args(argv)
     if args.command == "create-platform-admin":
         temporary = asyncio.run(create_platform_admin(args.login))
@@ -71,6 +83,9 @@ def main(argv: list[str] | None = None) -> None:
         sys.stdout.write(
             asyncio.run(_seed_demo(reset_credentials=args.reset_credentials, force=args.force))
         )
+    elif args.command == "export-demo-fixture":
+        # UTF-8 whatever the console code page is: `> demo.json` on Windows too.
+        sys.stdout.buffer.write(_demo_fixture().encode())
 
 
 if __name__ == "__main__":

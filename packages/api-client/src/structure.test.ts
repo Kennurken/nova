@@ -56,4 +56,15 @@ describe("createStructureApi", () => {
       method: "GET",
     });
   });
+
+  it("lists buildings and the rooms of one building", async () => {
+    const { structure, lastCall } = setup([]);
+    await structure.listBuildings();
+    expect(lastCall()).toEqual({ url: "https://api.test/structure/buildings", method: "GET" });
+    await structure.listRooms({ building_id: "b1" });
+    expect(lastCall()).toEqual({
+      url: "https://api.test/structure/rooms?building_id=b1",
+      method: "GET",
+    });
+  });
 });

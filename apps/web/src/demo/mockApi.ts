@@ -358,7 +358,9 @@ const ROUTES: Record<string, Handler> = {
   "GET /structure/rooms": (_body, headers, url) => {
     bearerLogin(headers);
     const building = url.searchParams.get("building_id");
-    return rooms().filter((room) => !building || room.building_id === building);
+    return rooms()
+      .filter((room) => !building || room.building_id === building)
+      .map(({ id, building_id, name }) => ({ id, building_id, name }));
   },
 
   "GET /structure/lessons": (_body, headers, url) => {

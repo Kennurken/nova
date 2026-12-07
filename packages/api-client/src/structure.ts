@@ -88,6 +88,17 @@ export interface LessonOut {
   week_parity: "all" | "odd" | "even";
 }
 
+export interface BuildingOut {
+  id: string;
+  name: string;
+}
+
+export interface RoomOut {
+  id: string;
+  building_id: string;
+  name: string;
+}
+
 export interface ListGroupsParams {
   department_id?: string;
   limit?: number;
@@ -136,6 +147,10 @@ export function createStructureApi(client: ApiClient) {
     listLessons: (params: ListLessonsParams = {}) =>
       client.get<LessonOut[]>("/structure/lessons", { query: query(params) }),
     getLesson: (lessonId: string) => client.get<LessonOut>(`/structure/lessons/${lessonId}`),
+    listBuildings: (params: { limit?: number; offset?: number } = {}) =>
+      client.get<BuildingOut[]>("/structure/buildings", { query: query(params) }),
+    listRooms: (params: { building_id?: string; limit?: number; offset?: number } = {}) =>
+      client.get<RoomOut[]>("/structure/rooms", { query: query(params) }),
   };
 }
 

@@ -1,0 +1,103 @@
+import { screen } from "@testing-library/react";
+import { userEvent } from "@testing-library/user-event";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { renderWithProviders } from "../../test/render";
+import { CampusMap } from "./CampusMap";
+
+const { structureApi, navigate, search } = vi.hoisted(() => ({
+  structureApi: {
+    listBuildings: vi.fn(),
+    listRooms: vi.fn(),
+    listTerms: vi.fn(),
+    listLessons: vi.fn(),
+  },
+  navigate: vi.fn(),
+  search: { current: {} as { room?: string } },
+}));
+vi.mock("../../lib/authStore", () => ({ structureApi }));
+vi.mock("@tanstack/react-router", () => ({
+  useSearch: () => search.current,
+  useNavigate: () => navigate,
+}));
+
+const MAIN = "b-main";
+const rooms = [
+  { id: "r101", building_id: MAIN, name: "101" },
+  { id: "r201", building_id: MAIN, name: "201" },
+  { id: "r202", building_id: MAIN, name: "202" },
+];
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+  vi.setSystemTime(new Date(2026, 11, 7, 10, 30)); // Monday 10:30
+  search.current = {};
+  structureApi.listBuildings.mockResolvedValue([{ id: MAIN, name: "Главный корпус" }]);
+  structureApi.listRooms.mockResolvedValue(rooms);
+  structureApi.listTerms.mockResolvedValue([
+    {
+      id: "t1",
+      code: "T",
+      name: "Осень",
+      starts_on: "2026-09-01",
+      ends_on: "2026-12-31",
+      weeks: 18,
+      week: { number: 15, parity: "odd" },
+    },
+  ]);
+  structureApi.listLessons.mockResolvedValue([
+    {
+      id: "l1",
+      term: { id: "t1", code: "T" },
+      lesson_type: "practice",
+      group: { id: "g1", code: "SE-24-1" },
+      subject: { id: "s1", code: "ALG", name: "Алгоритмы" },
+      teacher: { id: "p1", full_name: "Абенов Ерлан Маратович" },
+      room: { id: "r201", name: "201", building_id: MAIN, building_name: "Главный корпус" },
+      weekday: 1,
+      starts_at: "10:00",
+      ends_at: "11:20",
+      week_parity: "all",
+    },
+  ]);
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+});
+
+describe("CampusMap", () => {
+  it("opens the floor of the room from the link, with its status from the timetable", async () => {
+    search.current = { room: "r201" };
+    renderWithProviders(<CampusMap />);
+    expect(await screen.findByText("Сейчас: Алгоритмы, SE-24-1")).toBeTruthy();
+    expect(
+      screen.getByRole("button", { name: "Аудитория 201, Занята", pressed: true }),
+    ).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /Аудитория 101/ })).toBeNull();
+  });
+
+  it("finds a room by number and selects it", async () => {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    renderWithProviders(<CampusMap />);
+    await user.type(await screen.findByLabelText("Номер аудитории"), "202");
+    await user.click(screen.getByRole("button", { name: /Аудитория 202/ }));
+    expect(navigate).toHaveBeenCalledWith({ to: "/map", search: { room: "r202" }, replace: true });
+  });
+
+  it("says so when no room matches", async () => {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    renderWithProviders(<CampusMap />);
+    await user.type(await screen.findByLabelText("Номер аудитории"), "999");
+    expect(screen.getByText("Такой аудитории нет")).toBeTruthy();
+  });
+
+  it("switches floors", async () => {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    renderWithProviders(<CampusMap />);
+    await screen.findByRole("button", { name: /Аудитория 101/ });
+    await user.click(screen.getByRole("button", { name: "Этаж 2" }));
+    expect(screen.getByRole("button", { name: /Аудитория 201/ })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /Аудитория 101/ })).toBeNull();
+  });
+});

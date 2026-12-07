@@ -70,6 +70,11 @@ export function occurrencesOf(
   return dates;
 }
 
+/** `iso` moved by `days` (negative goes back), as `YYYY-MM-DD`. */
+export function addDaysIso(iso: string, days: number): string {
+  return formatDate(addDays(parseDate(iso), days));
+}
+
 /** `iso` as a short day.month in `locale`, for a table column header or similar. */
 export function formatDayMonth(iso: string, locale: string): string {
   return parseDate(iso).toLocaleDateString(locale, {

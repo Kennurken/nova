@@ -69,6 +69,10 @@ async function signIn(login: string): Promise<string> {
   return required(step2.tokens, "tokens").access_token;
 }
 
+// Every test starts from fresh modules, so each first request re-seeds ~4.7k chained
+// grades (SHA-256 per event). That is about 0.1 s here but over 5 s on a CI runner.
+vi.setConfig({ testTimeout: 30_000 });
+
 beforeEach(() => {
   vi.resetModules();
 });

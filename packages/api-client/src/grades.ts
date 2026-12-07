@@ -1,4 +1,4 @@
-import type { Role } from "@zofu/types";
+import type { Role } from "@nova/types";
 import type { ApiClient, QueryValue } from "./index.js";
 
 /** The params interface above is a plain object of `QueryValue`s; TS just needs telling. */

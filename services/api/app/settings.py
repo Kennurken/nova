@@ -28,7 +28,7 @@ class Settings(BaseSettings):
     # convenience; the app itself never uses it.
     migration_database_url: str | None = None
     # Name of the application role that migrations grant table privileges to.
-    db_app_role: str = "zofu_app"
+    db_app_role: str = "nova_app"
 
     redis_url: str = "redis://localhost:6379/0"
 
@@ -41,7 +41,7 @@ class Settings(BaseSettings):
     # Auth (B1/AS1). The signing key is required to serve requests; migrations and tools
     # do not need it. At least 32 random bytes, e.g. `openssl rand -base64 48`.
     jwt_signing_key: SecretStr | None = None
-    jwt_issuer: str = "zofu-api"
+    jwt_issuer: str = "nova-api"
     access_token_ttl_seconds: int = Field(default=600, ge=60, le=3600)
     challenge_ttl_seconds: int = Field(default=300, ge=60, le=900)
     refresh_idle_ttl_days: int = Field(default=30, ge=1, le=90)

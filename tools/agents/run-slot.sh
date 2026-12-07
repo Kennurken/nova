@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Запускает слот агента Zofu: свой аккаунт Claude, свой бот Discord, свой worktree, карточка роли.
+# Запускает слот агента Nova: свой аккаунт Claude, свой бот Discord, свой worktree, карточка роли.
 # Использование: run-slot.sh <ken-1|ken-2|tyoma> [--account <acc-N|default>] [--dry-run]
 # Описание и раскладка каталогов: docs/team/SWAP.md, tools/agents/README.md.
 set -euo pipefail
@@ -25,10 +25,10 @@ case "$SLOT" in
 esac
 ACCOUNT="${ACCOUNT:-$DEFAULT_ACCOUNT}"
 
-ZOFU_HOME="${ZOFU_HOME:-$HOME/.zofu}"
-WORK_ROOT="${ZOFU_WORK_ROOT:-$HOME/zofu-work}"
-TOOLS="${ZOFU_TOOLS:-$HOME/zofu-tools}"
-STATE_DIR="$ZOFU_HOME/slots/$SLOT"
+NOVA_HOME="${NOVA_HOME:-$HOME/.nova}"
+WORK_ROOT="${NOVA_WORK_ROOT:-$HOME/nova-work}"
+TOOLS="${NOVA_TOOLS:-$HOME/nova-tools}"
+STATE_DIR="$NOVA_HOME/slots/$SLOT"
 WORKTREE="$WORK_ROOT/$SLOT"
 CARD="$TOOLS/docs/team/agents/$SLOT.md"
 BRIDGE="$TOOLS/tools/team-bridge"
@@ -55,7 +55,7 @@ fi
 
 CONFIG_ENV=()
 if [[ "$ACCOUNT" != "default" ]]; then
-  CONFIG_DIR="$ZOFU_HOME/accounts/$ACCOUNT"
+  CONFIG_DIR="$NOVA_HOME/accounts/$ACCOUNT"
   [[ -d "$CONFIG_DIR" ]] || die "нет каталога аккаунта $CONFIG_DIR — один раз: CLAUDE_CONFIG_DIR=$CONFIG_DIR claude, затем /login"
   CONFIG_ENV=(CLAUDE_CONFIG_DIR="$CONFIG_DIR")
 fi
@@ -65,10 +65,10 @@ umask 077
 cat > "$MCP" <<JSON
 {
   "mcpServers": {
-    "zofu-team": {
+    "nova-team": {
       "command": "bun",
       "args": ["run", "--cwd", "$BRIDGE", "--silent", "start"],
-      "env": { "ZOFU_TEAM_STATE_DIR": "$STATE_DIR" }
+      "env": { "NOVA_TEAM_STATE_DIR": "$STATE_DIR" }
     }
   }
 }
@@ -78,7 +78,7 @@ ROLE_NOTE=""
 [[ "$ACCOUNT" != "$DEFAULT_ACCOUNT" && "$ACCOUNT" != "default" ]] && ROLE_NOTE=", резервный аккаунт: ты подменяешь слот и ничего не помнишь о прошлой сессии"
 PROMPT="Ты слот $SLOT (аккаунт $ACCOUNT$ROLE_NOTE). Прочитай свой хендофф handoff/$SLOT.md в ветке team/handoff (git fetch origin team/handoff && git show origin/team/handoff:handoff/$SLOT.md), сделай git status и git log -5, напиши в #standup и продолжай по docs/team/PROTOCOL.md."
 
-CMD=(claude --mcp-config "$MCP" --dangerously-load-development-channels server:zofu-team --append-system-prompt-file "$CARD")
+CMD=(claude --mcp-config "$MCP" --dangerously-load-development-channels server:nova-team --append-system-prompt-file "$CARD")
 # По умолчанию без диалогов прав: слот работает без человека рядом, а классификатор
 # auto mode иначе блокирует разрешённые самим протоколом действия (например, слияние PR
 # после зелёного CI). Гарантии — в правилах роли (AGENTS.md, карточка слота), не в проверке

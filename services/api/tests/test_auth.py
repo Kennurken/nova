@@ -328,7 +328,7 @@ async def _enroll(client: httpx.AsyncClient, challenge: str) -> tuple[str, str, 
     enrollment = (
         await client.post("/auth/totp/enroll", json={"challenge_token": challenge})
     ).json()
-    assert enrollment["otpauth_uri"].startswith("otpauth://totp/Zofu:")
+    assert enrollment["otpauth_uri"].startswith("otpauth://totp/Nova:")
     secret = enrollment["secret"]
     wrong = await client.post(
         "/auth/totp/enroll/confirm", json={"challenge_token": challenge, "code": "000000"}

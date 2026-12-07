@@ -1,6 +1,6 @@
 @import "tailwindcss";
 /* Colours, type sizes, radii, spacing, breakpoints: all from the token package. */
-@import "@zofu/ui-tokens/tokens.css";
+@import "@nova/ui-tokens/tokens.css";
 
 /* Coarse pointer (phones, tablets): tap targets grow to 44 px. */
 @custom-variant touch (@media (pointer: coarse));

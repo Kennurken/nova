@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Zofu: три варианта</title>
+<title>Nova: три варианта</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600;700;800&family=Geologica:wght@300;400;500;600;700&family=Unbounded:wght@500;600;700&family=Onest:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -391,12 +391,12 @@ const info=()=>roomInfo[st.room]||{until:'',next:'Нет пар до конца 
 
 /* =================== A =================== */
 const A={
- rail(cur){return `<aside class="rail"><div class="brand"><i>Z</i>Zofu</div>
+ rail(cur){return `<aside class="rail"><div class="brand"><i>Z</i>Nova</div>
   ${[['home','Главная'],['g','Мои группы'],['msg','Сообщения',3],['map','Карта'],['grades','Успеваемость']].map(([k,l,b])=>`<a href="#" data-go="${k}" ${k===cur?'aria-current="page"':''}>${l}${b?`<span class="badge">${b}</span>`:''}</a>`).join('')}
   <div class="me"><b>Сапарова Айгерим</b>Куратор, ИС-21 и ИС-22</div></aside>`},
  login(){return `<div class="va login">
   <div class="lform">
-   <div style="display:flex;justify-content:space-between;align-items:center"><div class="brand"><i style="color:#fff">Z</i>Zofu</div>
+   <div style="display:flex;justify-content:space-between;align-items:center"><div class="brand"><i style="color:#fff">Z</i>Nova</div>
    <div class="lang" role="group" aria-label="Язык"><button aria-pressed="false">Қаз</button><button aria-pressed="true">Рус</button><button aria-pressed="false">Eng</button></div></div>
    <div><h1>Вход в кабинет</h1><p class="lede">Логин и пароль выдаёт деканат.</p></div>
    <div><label for="la">Логин или ИИН</label><input id="la" autocomplete="username" placeholder="210140012345"></div>
@@ -404,7 +404,7 @@ const A={
    <button class="btn" style="padding:12px">Войти</button>
    <a href="#" style="color:var(--signal);font-size:14px">Забыли пароль?</a>
   </div>
-  <div class="lside"><h2>Аудитория 305 — третий этаж, четвёртая дверь слева</h2><p>Zofu показывает, где пара, свободен ли кабинет и что написал куратор. Сразу после входа.</p><div class="planbox">${planSVG({route:1})}</div></div>
+  <div class="lside"><h2>Аудитория 305 — третий этаж, четвёртая дверь слева</h2><p>Nova показывает, где пара, свободен ли кабинет и что написал куратор. Сразу после входа.</p><div class="planbox">${planSVG({route:1})}</div></div>
  </div>`},
  home(){return `<div class="va"><div class="shell">${A.rail('home')}<main>
   <div class="top"><div><h1>Среда, 11 ноября</h1><p class="lede">У ваших групп 3 пары сегодня. 4 студента требуют внимания.</p></div>
@@ -447,9 +447,9 @@ const A={
 
 /* =================== B =================== */
 const B={
- bar(cur){return `<header class="bar"><div class="brand">zofu<span>.</span></div><nav>${[['home','Сегодня'],['g','Группы'],['msg','Сообщения'],['map','Карта'],['grades','Журнал']].map(([k,l])=>`<a href="#" data-go="${k}" ${k===cur?'aria-current="page"':''}>${l}</a>`).join('')}</nav><div class="who"><b>Сапарова А.</b>куратор ИС-21, ИС-22</div></header>`},
+ bar(cur){return `<header class="bar"><div class="brand">nova<span>.</span></div><nav>${[['home','Сегодня'],['g','Группы'],['msg','Сообщения'],['map','Карта'],['grades','Журнал']].map(([k,l])=>`<a href="#" data-go="${k}" ${k===cur?'aria-current="page"':''}>${l}</a>`).join('')}</nav><div class="who"><b>Сапарова А.</b>куратор ИС-21, ИС-22</div></header>`},
  login(){return `<div class="vb login"><div class="ghostplan">${planSVG({route:1,dims:1})}</div>
-  <form class="lcard" onsubmit="return false"><div style="display:flex;justify-content:space-between;align-items:center"><div class="brand" style="font-size:22px;font-weight:600">zofu<span style="color:var(--sun)">.</span></div>
+  <form class="lcard" onsubmit="return false"><div style="display:flex;justify-content:space-between;align-items:center"><div class="brand" style="font-size:22px;font-weight:600">nova<span style="color:var(--sun)">.</span></div>
    <div class="lang" role="group" aria-label="Язык"><button type="button" aria-pressed="false">қаз</button><button type="button" aria-pressed="true">рус</button><button type="button" aria-pressed="false">eng</button></div></div>
    <h1>Войти</h1><p style="color:var(--sub);font-size:14px">Логин и пароль выдаёт деканат.</p>
    <label for="lb1">Логин или ИИН</label><input id="lb1" autocomplete="username">
@@ -477,9 +477,9 @@ const B={
 /* =================== C =================== */
 const orn=`<svg class="orn" viewBox="0 0 1200 26" preserveAspectRatio="none" aria-hidden="true"><path fill="currentColor" d="M0 26V14h40c6 0 8-10 14-10s8 10 14 10h40c6 0 8-10 14-10s8 10 14 10h40c6 0 8-10 14-10s8 10 14 10h40c6 0 8-10 14-10s8 10 14 10h40c6 0 8-10 14-10s8 10 14 10h40c6 0 8-10 14-10s8 10 14 10h40c6 0 8-10 14-10s8 10 14 10h40c6 0 8-10 14-10s8 10 14 10h40c6 0 8-10 14-10s8 10 14 10h40c6 0 8-10 14-10s8 10 14 10h40c6 0 8-10 14-10s8 10 14 10h40c6 0 8-10 14-10s8 10 14 10h40c6 0 8-10 14-10s8 10 14 10h40c6 0 8-10 14-10s8 10 14 10h40c6 0 8-10 14-10s8 10 14 10h40c6 0 8-10 14-10s8 10 14 10H1200v12z"/></svg>`;
 const C={
- top(cur){return `<header class="top"><div class="brand">Zofu</div><nav>${[['home','Главная'],['g','Группы'],['msg','Чаты'],['map','Карта'],['grades','Оценки']].map(([k,l])=>`<a href="#" data-go="${k}" ${k===cur?'aria-current="page"':''}>${l}</a>`).join('')}</nav><div class="avatar" title="Сапарова Айгерим">АС</div></header>`},
+ top(cur){return `<header class="top"><div class="brand">Nova</div><nav>${[['home','Главная'],['g','Группы'],['msg','Чаты'],['map','Карта'],['grades','Оценки']].map(([k,l])=>`<a href="#" data-go="${k}" ${k===cur?'aria-current="page"':''}>${l}</a>`).join('')}</nav><div class="avatar" title="Сапарова Айгерим">АС</div></header>`},
  login(){return `<div class="vc login"><div class="sky">${orn}</div><div class="lwrap"><form class="lcard" onsubmit="return false">
-  <div style="display:flex;justify-content:space-between;align-items:center"><div class="brand">Zofu</div><div class="lang" role="group" aria-label="Язык"><button type="button" aria-pressed="false">Қаз</button><button type="button" aria-pressed="true">Рус</button><button type="button" aria-pressed="false">Eng</button></div></div>
+  <div style="display:flex;justify-content:space-between;align-items:center"><div class="brand">Nova</div><div class="lang" role="group" aria-label="Язык"><button type="button" aria-pressed="false">Қаз</button><button type="button" aria-pressed="true">Рус</button><button type="button" aria-pressed="false">Eng</button></div></div>
   <h1>Добро пожаловать</h1><p class="sub">Войдите логином, который выдал деканат.</p>
   <label for="lc1">Логин или ИИН</label><input id="lc1" autocomplete="username">
   <label for="lc2">Пароль</label><input id="lc2" type="password" autocomplete="current-password">
@@ -512,7 +512,7 @@ function render(){
   document.getElementById('vsw').innerHTML=Object.entries(V).map(([k,l])=>`<button data-v="${k}" aria-pressed="${k===st.v}">${l}</button>`).join('');
   document.getElementById('ssw').innerHTML=Object.entries(S).map(([k,l])=>`<button data-s="${k}" aria-pressed="${k===st.s}">${l}</button>`).join('');
   document.getElementById('app').innerHTML=VIEWS[st.v][st.s]();
-  try{localStorage.setItem('zofu-variant',JSON.stringify({v:st.v,s:st.s}))}catch(e){}
+  try{localStorage.setItem('nova-variant',JSON.stringify({v:st.v,s:st.s}))}catch(e){}
 }
 document.addEventListener('click',e=>{
   const t=e.target.closest('[data-v],[data-s],[data-go],[data-room]');if(!t)return;
@@ -523,7 +523,7 @@ document.addEventListener('click',e=>{
   render();
 });
 document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('.room')){e.preventDefault();e.target.dispatchEvent(new MouseEvent('click',{bubbles:true}))}});
-try{const p=JSON.parse(localStorage.getItem('zofu-variant')||'null');if(p&&VIEWS[p.v]&&S[p.s]){st.v=p.v;st.s=p.s}}catch(e){}
+try{const p=JSON.parse(localStorage.getItem('nova-variant')||'null');if(p&&VIEWS[p.v]&&S[p.s]){st.v=p.v;st.s=p.s}}catch(e){}
 const q=new URLSearchParams(location.search);if(VIEWS[q.get('v')])st.v=q.get('v');if(S[q.get('s')])st.s=q.get('s');
 render();
 </script>

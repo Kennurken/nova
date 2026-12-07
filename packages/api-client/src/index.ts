@@ -1,4 +1,4 @@
-import type { Locale } from "@zofu/types";
+import type { Locale } from "@nova/types";
 
 type MaybePromise<T> = T | Promise<T>;
 

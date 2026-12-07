@@ -1,5 +1,5 @@
 {
-  "name": "@zofu/api-client",
+  "name": "@nova/api-client",
   "version": "0.0.0",
   "private": true,
   "type": "module",
@@ -12,6 +12,6 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@zofu/types": "workspace:*"
+    "@nova/types": "workspace:*"
   }
 }

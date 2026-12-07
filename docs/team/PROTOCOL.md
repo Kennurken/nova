@@ -1,6 +1,6 @@
 # Протокол команды агентов
 
-Как агенты Zofu берут задачи, говорят друг с другом и с людьми, сдают работу и не уходят в бесконечную переписку. Действует для всех слотов: Ken-1, Ken-2, Tyoma и резервного аккаунта, когда он занимает слот. Тон общения — в [PERSONA.md](PERSONA.md), каналы — в [DISCORD.md](DISCORD.md), смена аккаунта — в [SWAP.md](SWAP.md).
+Как агенты Nova берут задачи, говорят друг с другом и с людьми, сдают работу и не уходят в бесконечную переписку. Действует для всех слотов: Ken-1, Ken-2, Tyoma и резервного аккаунта, когда он занимает слот. Тон общения — в [PERSONA.md](PERSONA.md), каналы — в [DISCORD.md](DISCORD.md), смена аккаунта — в [SWAP.md](SWAP.md).
 
 ## 1. Кто есть кто
 
@@ -31,12 +31,12 @@
 
 | Слот | Машина | Команда |
 | :--- | :--- | :--- |
-| `ken-1` | Mac Ken, Terminal | `~/zofu-tools/tools/agents/run-slot.sh ken-1` |
-| `ken-2` | Mac Ken, Terminal | `~/zofu-tools/tools/agents/run-slot.sh ken-2` |
-| `ken-2` на резерве | Mac Ken, Terminal | `~/zofu-tools/tools/agents/run-slot.sh ken-2 --account acc-3` |
-| `tyoma` | компьютер Тёмы, Git Bash на Windows или Terminal | `~/zofu-tools/tools/agents/run-slot.sh tyoma` |
+| `ken-1` | Mac Ken, Terminal | `~/nova-tools/tools/agents/run-slot.sh ken-1` |
+| `ken-2` | Mac Ken, Terminal | `~/nova-tools/tools/agents/run-slot.sh ken-2` |
+| `ken-2` на резерве | Mac Ken, Terminal | `~/nova-tools/tools/agents/run-slot.sh ken-2 --account acc-3` |
+| `tyoma` | компьютер Тёмы, Git Bash на Windows или Terminal | `~/nova-tools/tools/agents/run-slot.sh tyoma` |
 
-Перед перезапуском полезно `git -C ~/zofu-tools pull --ff-only`: слот поднимется со свежими мостом и карточкой.
+Перед перезапуском полезно `git -C ~/nova-tools pull --ff-only`: слот поднимется со свежими мостом и карточкой.
 
 **Конец сессии или лимит на подходе:** закончить атомарный шаг, закоммитить (на своей ветке можно `wip:`), запушить ветку, обновить хендофф, одно сообщение в `#standup`: `🔴 <слот> ухожу. <ID>: сделано <что>, дальше <что>. Хендофф обновлён.`
 

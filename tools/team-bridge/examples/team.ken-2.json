@@ -1,5 +1,5 @@
 {
-  "_note": "Copy to ~/.zofu/slots/ken-2/team.json. IDs are the TEAM server's; no secrets here.",
+  "_note": "Copy to ~/.nova/slots/ken-2/team.json. IDs are the TEAM server's; no secrets here.",
   "slot": "ken-2",
   "devs": ["1446978881566412850"],
   "teammateBots": [
@@ -8,7 +8,7 @@
     "1574336108593025054",
     "1574336208434237521"
   ],
-  "_roles": "Developer, Zofu Team -> dev; Agent, Zofu AI -> teammate bot; Guest -> guest",
+  "_roles": "Developer, Nova Team -> dev; Agent, Nova AI -> teammate bot; Guest -> guest",
   "devRoles": ["1574338843925282826", "1574337640629669918"],
   "agentRoles": ["1574339214462427146", "1574337644513591316"],
   "guestRoles": ["1574340065004363847"],

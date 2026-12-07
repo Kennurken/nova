@@ -19,21 +19,21 @@
 
 ```bash
 # 1. Стабильная копия main (мост и скрипты) и рабочий worktree слота
-git clone https://github.com/Kennurken/zofu ~/zofu-tools
-git -C ~/zofu-tools worktree add ~/zofu-work/tyoma -b tyoma/idle main
+git clone https://github.com/Kennurken/nova ~/nova-tools
+git -C ~/nova-tools worktree add ~/nova-work/tyoma -b tyoma/idle main
 
 # 2. Каталог моста слота: токен бота, доступы, команда
-mkdir -p ~/.zofu/slots/tyoma && chmod 700 ~/.zofu/slots/tyoma
-cp ~/zofu-tools/tools/team-bridge/examples/team.ken-2.json   ~/.zofu/slots/tyoma/team.json
-cp ~/zofu-tools/tools/team-bridge/examples/access.ken-2.json ~/.zofu/slots/tyoma/access.json
+mkdir -p ~/.nova/slots/tyoma && chmod 700 ~/.nova/slots/tyoma
+cp ~/nova-tools/tools/team-bridge/examples/team.ken-2.json   ~/.nova/slots/tyoma/team.json
+cp ~/nova-tools/tools/team-bridge/examples/access.ken-2.json ~/.nova/slots/tyoma/access.json
 # в team.json: "slot": "tyoma", в "devs" — Discord ID Тёмы и Ken;
 # в access.json — каналы по таблице «Настройки ботов» в DISCORD.md (свой канал #tyoma, только от Тёмы)
-printf 'DISCORD_BOT_TOKEN=%s\n' '<токен бота AI · Tyoma>' > ~/.zofu/slots/tyoma/.env
-chmod 600 ~/.zofu/slots/tyoma/.env   # на Windows не нужно: у NTFS нет прав POSIX
+printf 'DISCORD_BOT_TOKEN=%s\n' '<токен бота AI · Tyoma>' > ~/.nova/slots/tyoma/.env
+chmod 600 ~/.nova/slots/tyoma/.env   # на Windows не нужно: у NTFS нет прав POSIX
 
 # 3. Зависимости моста и проекта
-(cd ~/zofu-tools/tools/team-bridge && bun install)
-(cd ~/zofu-work/tyoma && pnpm install --frozen-lockfile)
+(cd ~/nova-tools/tools/team-bridge && bun install)
+(cd ~/nova-work/tyoma && pnpm install --frozen-lockfile)
 ```
 
 Токен бота даёт Ken лично. В Discord, git и чат он не попадает никогда; утёк — сразу `🔥` в `#blockers`, токен меняется.
@@ -41,8 +41,8 @@ chmod 600 ~/.zofu/slots/tyoma/.env   # на Windows не нужно: у NTFS н�
 ## Каждый день
 
 ```bash
-git -C ~/zofu-tools pull --ff-only          # свежий мост, скрипты, карточки
-~/zofu-tools/tools/agents/run-slot.sh tyoma # запуск слота (аккаунт default — обычный ~/.claude)
+git -C ~/nova-tools pull --ff-only          # свежий мост, скрипты, карточки
+~/nova-tools/tools/agents/run-slot.sh tyoma # запуск слота (аккаунт default — обычный ~/.claude)
 ```
 
 `--dry-run` печатает команду без запуска. Claude Code при старте спросит подтверждение канала разработки — это нормально.
@@ -71,7 +71,7 @@ git add -A && git commit -m "feat(mobile): native tokens in the theme"
 
 # 3. Хендофф — после каждого коммита и не реже раза в 45 минут
 $EDITOR .handoff.md                         # шаблон: docs/team/handoff/TEMPLATE.md
-~/zofu-tools/tools/agents/handoff.sh tyoma
+~/nova-tools/tools/agents/handoff.sh tyoma
 
 # 4. Перед PR: свежий main и чистые проверки
 git fetch origin main && git merge origin/main   # без rebase общих веток и без force push
@@ -105,8 +105,8 @@ gh pr create --base main --title "feat(mobile): …" --body "Что и заче�
 - Контекст сессии за ~200k токенов — довести шаг, закоммитить, обновить хендофф и в `#tyoma`: `🧠 @Тёма контекст ~200k, перезапусти слот. Хендофф обновлён, дальше <ID>.` и следом команду для копирования. До перезапуска новых задач не брать. Тёма в терминале слота делает `/exit`, затем:
 
   ```bash
-  git -C ~/zofu-tools pull --ff-only
-  ~/zofu-tools/tools/agents/run-slot.sh tyoma
+  git -C ~/nova-tools pull --ff-only
+  ~/nova-tools/tools/agents/run-slot.sh tyoma
   ```
 
 - Лимит аккаунта на подходе — то же самое, плюс в `#standup`: `🔴 tyoma ухожу. <ID>: сделано <что>, дальше <что>. Хендофф обновлён.`
@@ -120,5 +120,5 @@ gh pr create --base main --title "feat(mobile): …" --body "Что и заче�
 - Токены входа — только в SecureStore; секретов в сборке нет.
 - Интерфейс — с дизайн-скиллами из [AGENTS.md](../../AGENTS.md#дизайн-обязательно-для-шагов-u-m-w-br), проверка на эмуляторе Android: маленький и большой экран, светлая и тёмная тема.
 - В коммитах, PR, коде и документах нет `Co-Authored-By` с ИИ, «Generated with» и упоминаний ИИ как автора.
-- Только Zofu и только сервер TEAM. Решения владельца не выдумывать: нет ответа в документах — вопрос в `#blockers`.
+- Только Nova и только сервер TEAM. Решения владельца не выдумывать: нет ответа в документах — вопрос в `#blockers`.
 - `.env`, ключи, токены, реальные данные студентов — никогда в git и Discord.

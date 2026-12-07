@@ -14,7 +14,7 @@ Timetable layout (no group, teacher or room is ever booked twice in one slot):
 from typing import Final
 
 SLUG: Final = "demo"
-NAME: Final = "Демо-университет Zofu"
+NAME: Final = "Демо-университет Nova"
 ADMIN_LOGIN: Final = "demo.admin"
 
 TERM: Final = {

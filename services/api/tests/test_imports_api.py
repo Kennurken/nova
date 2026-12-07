@@ -485,7 +485,7 @@ async def test_template_downloads_and_is_empty(
     assert response.status_code == 200
     assert response.headers["content-type"] == XLSX_CONTENT_TYPE
     assert response.headers["content-disposition"] == (
-        'attachment; filename="zofu-structure-template.xlsx"'
+        'attachment; filename="nova-structure-template.xlsx"'
     )
     empty = await upload(client, "preview", h, response.content)
     assert (empty.status_code, empty.json()["code"]) == (422, "empty_file")

@@ -23,7 +23,7 @@ from app.errors import ApiError
 from app.settings import get_settings
 
 ALGORITHM: Final = "HS256"
-AUDIENCE: Final = "zofu"
+AUDIENCE: Final = "nova"
 MIN_KEY_BYTES: Final = 32
 PLATFORM_TENANT: Final = "p"
 

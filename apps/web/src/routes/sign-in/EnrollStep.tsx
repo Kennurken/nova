@@ -1,4 +1,4 @@
-import type { SignInStep } from "@zofu/api-client";
+import type { SignInStep } from "@nova/api-client";
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { authApi } from "../../lib/authStore";
 import { useLocale } from "../../lib/i18n";

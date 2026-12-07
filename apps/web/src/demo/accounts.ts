@@ -1,4 +1,4 @@
-import { isAtLeast, type UniversityRole } from "@zofu/types";
+import { isAtLeast, type UniversityRole } from "@nova/types";
 
 /** University slug the demo sign-in screen already defaults to (`CredentialsStep.tsx`). */
 export const DEMO_UNIVERSITY = "demo";

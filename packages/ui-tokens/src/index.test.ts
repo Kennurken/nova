@@ -123,16 +123,16 @@ describe("layout tokens", () => {
 describe("css output", () => {
   it("names variables in kebab case with units", () => {
     const vars = cssVariables();
-    expect(vars["--zofu-color-signal-tint"]).toBe("#EEF3FD");
-    expect(vars["--zofu-radius-md"]).toBe("8px");
-    expect(vars["--zofu-space-48"]).toBe("48px");
-    expect(cssVariables("dark")["--zofu-color-paper"]).toBe(colorDark.paper);
+    expect(vars["--nova-color-signal-tint"]).toBe("#EEF3FD");
+    expect(vars["--nova-radius-md"]).toBe("8px");
+    expect(vars["--nova-space-48"]).toBe("48px");
+    expect(cssVariables("dark")["--nova-color-paper"]).toBe(colorDark.paper);
   });
 
   it("renders a :root block", () => {
     const css = cssText();
     expect(css.startsWith(":root {\n")).toBe(true);
-    expect(css).toContain("  --zofu-color-ink: #17212B;");
+    expect(css).toContain("  --nova-color-ink: #17212B;");
   });
 
   it("renders both themes and a Tailwind theme without default palettes", () => {
@@ -141,7 +141,7 @@ describe("css output", () => {
     expect(css).toContain("@media (prefers-color-scheme: dark)");
     expect(css).toContain("--color-*: initial;");
     expect(css).toContain("--spacing-*: initial;");
-    expect(css).toContain("--color-signal: var(--zofu-color-signal);");
+    expect(css).toContain("--color-signal: var(--nova-color-signal);");
     expect(css).toContain("--breakpoint-stack: 900px;");
   });
 

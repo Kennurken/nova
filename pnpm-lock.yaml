@@ -41,16 +41,16 @@ importers:
       '@tanstack/react-router':
         specifier: 1.170.46
         version: 1.170.46(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      '@zofu/api-client':
+      '@nova/api-client':
         specifier: workspace:*
         version: link:../../packages/api-client
-      '@zofu/i18n':
+      '@nova/i18n':
         specifier: workspace:*
         version: link:../../packages/i18n
-      '@zofu/types':
+      '@nova/types':
         specifier: workspace:*
         version: link:../../packages/types
-      '@zofu/ui-tokens':
+      '@nova/ui-tokens':
         specifier: workspace:*
         version: link:../../packages/ui-tokens
       react:
@@ -93,13 +93,13 @@ importers:
 
   packages/api-client:
     dependencies:
-      '@zofu/types':
+      '@nova/types':
         specifier: workspace:*
         version: link:../types
 
   packages/i18n:
     dependencies:
-      '@zofu/types':
+      '@nova/types':
         specifier: workspace:*
         version: link:../types
 

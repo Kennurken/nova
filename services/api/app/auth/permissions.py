@@ -65,7 +65,7 @@ GRANTS: Final[dict[Permission, frozenset[UniversityRole]]] = {
 }
 
 # Marker attribute on dependencies produced by `permit`, read by the route coverage test.
-PERMISSION_ATTR: Final = "__zofu_permission__"
+PERMISSION_ATTR: Final = "__nova_permission__"
 
 
 def allowed(role: str, permission: Permission) -> bool:

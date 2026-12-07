@@ -1,6 +1,6 @@
 import { screen } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
-import type { LessonOut, TermOut } from "@zofu/api-client";
+import type { LessonOut, TermOut } from "@nova/api-client";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { renderWithProviders } from "../../test/render";
 import { GradesJournal } from "./GradesJournal";

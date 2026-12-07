@@ -11,7 +11,7 @@ from openpyxl import Workbook
 from app.structure.imports.spec import SHEETS
 
 _INTRO = (
-    "Zofu structure import template.",
+    "Nova structure import template.",
     "Fill only the sheets you need: sheets and columns are matched by their names.",
     "One row is one object (a faculty, a student, a lesson...). Empty rows are ignored.",
     "Rows refer to each other by code or login, never by id. A reference must exist in the"

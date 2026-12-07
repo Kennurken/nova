@@ -10,7 +10,7 @@ from app.db.session import get_engine
 from app.errors import ApiError, ErrorBody
 
 router = APIRouter(tags=["health"])
-logger = logging.getLogger("zofu.api")
+logger = logging.getLogger("nova.api")
 
 
 class HealthStatus(BaseModel):

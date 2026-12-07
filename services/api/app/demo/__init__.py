@@ -1,1 +1,1 @@
-"""Fictional demo university for showing Zofu (DEMO-B1)."""
+"""Fictional demo university for showing Nova (DEMO-B1)."""

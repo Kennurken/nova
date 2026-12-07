@@ -1,4 +1,4 @@
-import { LOCALES, type Locale } from "@zofu/i18n";
+import { LOCALES, type Locale } from "@nova/i18n";
 import type { ReactNode } from "react";
 import { cx } from "../../lib/cx";
 import { useLocale } from "../../lib/i18n";

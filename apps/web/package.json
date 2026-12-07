@@ -1,5 +1,5 @@
 {
-  "name": "@zofu/web",
+  "name": "@nova/web",
   "version": "0.0.0",
   "private": true,
   "type": "module",
@@ -27,10 +27,10 @@
   "dependencies": {
     "@tanstack/react-query": "5.107.1",
     "@tanstack/react-router": "1.170.46",
-    "@zofu/api-client": "workspace:*",
-    "@zofu/i18n": "workspace:*",
-    "@zofu/types": "workspace:*",
-    "@zofu/ui-tokens": "workspace:*",
+    "@nova/api-client": "workspace:*",
+    "@nova/i18n": "workspace:*",
+    "@nova/types": "workspace:*",
+    "@nova/ui-tokens": "workspace:*",
     "react": "19.3.1",
     "react-dom": "19.3.1"
   }

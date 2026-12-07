@@ -5,7 +5,7 @@ async function post(path: string, body: unknown, token?: string): Promise<Respon
   const { demoFetch } = await import("./mockApi");
   const headers: Record<string, string> = { "content-type": "application/json" };
   if (token) headers["authorization"] = `Bearer ${token}`;
-  return demoFetch(`https://zofu.demo${path}`, {
+  return demoFetch(`https://nova.demo${path}`, {
     method: "POST",
     headers,
     body: JSON.stringify(body),
@@ -42,12 +42,12 @@ async function get(path: string, token?: string): Promise<Response> {
   const { demoFetch } = await import("./mockApi");
   const headers: Record<string, string> = {};
   if (token) headers["authorization"] = `Bearer ${token}`;
-  return demoFetch(`https://zofu.demo${path}`, { method: "GET", headers });
+  return demoFetch(`https://nova.demo${path}`, { method: "GET", headers });
 }
 
 async function put(path: string, body: unknown, token: string): Promise<Response> {
   const { demoFetch } = await import("./mockApi");
-  return demoFetch(`https://zofu.demo${path}`, {
+  return demoFetch(`https://nova.demo${path}`, {
     method: "PUT",
     headers: { "content-type": "application/json", authorization: `Bearer ${token}` },
     body: JSON.stringify(body),
@@ -217,7 +217,7 @@ describe("demoFetch /auth/me and /auth/logout", () => {
     const tokens = required((await json(login)).tokens, "tokens");
 
     const { demoFetch } = await import("./mockApi");
-    const me = await demoFetch("https://zofu.demo/auth/me", {
+    const me = await demoFetch("https://nova.demo/auth/me", {
       method: "GET",
       headers: { authorization: `Bearer ${tokens.access_token}` },
     });
@@ -230,7 +230,7 @@ describe("demoFetch /auth/me and /auth/logout", () => {
     expect(meBody.id).not.toBe(meBody.session_id);
 
     await post("/auth/logout", {}, tokens.access_token);
-    const after = await demoFetch("https://zofu.demo/auth/me", {
+    const after = await demoFetch("https://nova.demo/auth/me", {
       method: "GET",
       headers: { authorization: `Bearer ${tokens.access_token}` },
     });

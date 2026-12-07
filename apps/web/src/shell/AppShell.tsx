@@ -1,4 +1,4 @@
-import { LOCALES, type Locale } from "@zofu/i18n";
+import { LOCALES, type Locale } from "@nova/i18n";
 import { Link, Outlet, useNavigate } from "@tanstack/react-router";
 import { useId, type ReactNode } from "react";
 import { signOut } from "../lib/authStore";

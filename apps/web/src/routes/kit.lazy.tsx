@@ -1,4 +1,4 @@
-import { LOCALES, type Locale } from "@zofu/i18n";
+import { LOCALES, type Locale } from "@nova/i18n";
 import { createLazyRoute } from "@tanstack/react-router";
 import { useState, type ReactNode } from "react";
 import { cx } from "../lib/cx";

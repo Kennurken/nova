@@ -349,22 +349,19 @@
       "roles": "Who it's for",
       "trust": "Trust",
       "pilot": "Pilot",
-      "signIn": "Open the demo"
+      "menu": "Menu",
+      "close": "Close the menu",
+      "demo": "Demo"
     },
     "hero": {
-      "title": "A university's classes, rooms and grades in one place",
-      "lede": "Nova runs on top of Platonus and Univer: students see their timetable, the room on the campus map and their grades with history; teachers enter a grade once, and every change to it stays in the log for good.",
+      "title": "The campus at a glance",
+      "lede": "Timetable, the room on the building plan and grades with their edit history. Works on top of Platonus and Univer.",
       "ctaPilot": "Apply for a pilot",
       "ctaDemo": "Open the demo",
       "demoNote": "A demo university with fictional data, no sign-up.",
-      "cardLabel": "What a student sees",
-      "cardNext": "Next class",
-      "cardSubject": "Algorithms and data structures",
-      "cardMeta": "Practice · 11:40–13:00",
-      "cardWhere": "Main building, floor 2",
-      "cardGrade": "Latest grade",
-      "cardGradeValue": "85 for the 1 December practice",
-      "cardHistory": "corrected from 70, in the history"
+      "planLabel": "Plan of floor 2 in the main building: the way to room 201",
+      "planWhere": "Main building, floor 2",
+      "planStart": "You are here"
     },
     "pains": {
       "title": "Sound familiar?",

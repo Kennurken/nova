@@ -1,5 +1,5 @@
 import type { RoomOut } from "@nova/api-client";
-import type { KeyboardEvent } from "react";
+import type { KeyboardEvent, ReactNode } from "react";
 import { cx } from "../../lib/cx";
 import { useLocale } from "../../lib/i18n";
 import type { RoomNow } from "../../lib/roomStatus";
@@ -21,7 +21,34 @@ export interface FloorPlanProps {
   rooms: readonly RoomOut[];
   statusOf: (roomId: string) => RoomNow;
   selectedId: string | null;
-  onSelect: (roomId: string) => void;
+  /** Without it the plan is a picture (`role="img"`): rooms are not buttons. */
+  onSelect?: (roomId: string) => void;
+  /** Drawn over the rooms, in the plan's own coordinates (see `floorLayout`). */
+  children?: ReactNode;
+}
+
+/** Where everything sits on a plan of `count` rooms: the same numbers FloorPlan draws with. */
+export function floorLayout(count: number) {
+  const perRow = Math.max(1, Math.ceil(count / 2));
+  const corridorY = PAD + ROOM_H;
+  return {
+    width: PAD * 2 + STAIRS_W + perRow * ROOM_W,
+    height: PAD * 2 + ROOM_H * 2 + CORRIDOR_H,
+    corridorY,
+    corridorH: CORRIDOR_H,
+    pad: PAD,
+    room(index: number) {
+      const top = index < perRow;
+      const column = top ? index : index - perRow;
+      return {
+        top,
+        x: PAD + STAIRS_W + column * ROOM_W,
+        y: top ? PAD : corridorY + CORRIDOR_H,
+        w: ROOM_W,
+        h: ROOM_H,
+      };
+    },
+  };
 }
 
 /**
@@ -30,24 +57,29 @@ export interface FloorPlanProps {
  * Each room is a keyboard-reachable button with its number and status in its name;
  * colour is never the only signal, the status word is in the side panel too.
  */
-export function FloorPlan({ title, rooms, statusOf, selectedId, onSelect }: FloorPlanProps) {
+export function FloorPlan({
+  title,
+  rooms,
+  statusOf,
+  selectedId,
+  onSelect,
+  children,
+}: FloorPlanProps) {
   const { t } = useLocale();
-  const perRow = Math.max(1, Math.ceil(rooms.length / 2));
-  const width = PAD * 2 + STAIRS_W + perRow * ROOM_W;
-  const height = PAD * 2 + ROOM_H * 2 + CORRIDOR_H;
-  const corridorY = PAD + ROOM_H;
+  const layout = floorLayout(rooms.length);
+  const { width, height, corridorY } = layout;
 
   function onKey(event: KeyboardEvent<SVGGElement>, roomId: string) {
     if (event.key === "Enter" || event.key === " ") {
       event.preventDefault();
-      onSelect(roomId);
+      onSelect?.(roomId);
     }
   }
 
   return (
     <svg
       viewBox={`0 0 ${width} ${height}`}
-      role="group"
+      role={onSelect ? "group" : "img"}
       aria-label={title}
       className="block h-auto w-full"
     >
@@ -88,22 +120,23 @@ export function FloorPlan({ title, rooms, statusOf, selectedId, onSelect }: Floo
         </text>
       </g>
       {rooms.map((room, index) => {
-        const top = index < perRow;
-        const column = top ? index : index - perRow;
-        const x = PAD + STAIRS_W + column * ROOM_W;
-        const y = top ? PAD : corridorY + CORRIDOR_H;
+        const { top, x, y } = layout.room(index);
         const now = statusOf(room.id);
         const selected = room.id === selectedId;
         return (
           <g
             key={room.id}
-            role="button"
-            tabIndex={0}
-            aria-pressed={selected}
-            aria-label={`${t("room.plate", { number: room.name })}, ${t(`status.${now.status}`)}`}
-            onClick={() => onSelect(room.id)}
-            onKeyDown={(event) => onKey(event, room.id)}
-            className="group cursor-pointer outline-none"
+            {...(onSelect
+              ? {
+                  role: "button",
+                  tabIndex: 0,
+                  "aria-pressed": selected,
+                  "aria-label": `${t("room.plate", { number: room.name })}, ${t(`status.${now.status}`)}`,
+                  onClick: () => onSelect(room.id),
+                  onKeyDown: (event: KeyboardEvent<SVGGElement>) => onKey(event, room.id),
+                  className: "group cursor-pointer outline-none",
+                }
+              : { "aria-hidden": true, className: "group" })}
           >
             <rect
               x={x + 3}
@@ -116,7 +149,7 @@ export function FloorPlan({ title, rooms, statusOf, selectedId, onSelect }: Floo
                 "transition-[fill] duration-150",
                 selected
                   ? "fill-signal-tint stroke-signal"
-                  : "fill-surface stroke-plan-wall group-hover:fill-paper",
+                  : cx("fill-surface stroke-plan-wall", onSelect && "group-hover:fill-paper"),
                 "group-focus-visible:stroke-signal",
               )}
             />
@@ -142,6 +175,7 @@ export function FloorPlan({ title, rooms, statusOf, selectedId, onSelect }: Floo
           </g>
         );
       })}
+      {children ? <g aria-hidden="true">{children}</g> : null}
     </svg>
   );
 }

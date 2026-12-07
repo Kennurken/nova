@@ -1,214 +1,225 @@
-import { LOCALES, type Locale } from "@nova/i18n";
-import { Link, Outlet, useNavigate } from "@tanstack/react-router";
-import { useId, type ReactNode } from "react";
-import { signOut } from "../lib/authStore";
+import { Link, Outlet, useRouter, useRouterState } from "@tanstack/react-router";
+import { useEffect, useId, useRef } from "react";
 import { cx } from "../lib/cx";
 import { useLocale } from "../lib/i18n";
-import { THEME_PREFERENCES, type ThemePreference } from "../lib/prefs";
-import { useTheme } from "../lib/theme";
-import { useAuth } from "../lib/useAuth";
-import { ChevronDownIcon } from "../ui/icons";
+import {
+  AccountCard,
+  RailLanguageSwitch,
+  SettingsMenu,
+  SignOutButton,
+  ThemeSelect,
+} from "./Account";
+import { NavList, railFocus } from "./Nav";
 
-/** Short labels for the language switch, each written in its own language. */
-const LOCALE_SHORT: Record<Locale, string> = { kk: "Қаз", ru: "Рус", en: "Eng" };
+const isDemo = (import.meta.env.VITE_DEMO as string | undefined) === "1";
 
-const railFocus = "focus-visible:outline-on-rail";
+/** Below this width the sidebar folds into a top bar and a drawer (`stack` in the tokens). */
+const STACK_QUERY = "(min-width: 900px)";
 
-function NavLink({
-  to,
-  children,
+function Brand({
+  className,
+  onNavigate,
 }: {
-  to: "/" | "/grades" | "/students" | "/schedule" | "/map" | "/_kit";
-  children: ReactNode;
+  className?: string;
+  onNavigate?: (() => void) | undefined;
 }) {
+  const { t } = useLocale();
   return (
     <Link
-      to={to}
-      activeOptions={{ exact: true }}
-      className={cx(
-        "relative flex min-h-control touch:min-h-tap shrink-0 items-center rounded-sm px-10 whitespace-nowrap",
-        "text-on-rail transition-colors hover:bg-rail-hover",
-        "aria-[current=page]:bg-rail-raised aria-[current=page]:font-semibold",
-        "before:absolute before:rounded-full before:bg-signal before:opacity-0 aria-[current=page]:before:opacity-100",
-        "before:inset-x-10 before:bottom-0 before:h-4 stack:before:inset-x-auto stack:before:inset-y-8 stack:before:left-0 stack:before:h-auto stack:before:w-4",
-        railFocus,
-      )}
+      to="/"
+      onClick={onNavigate}
+      className={cx("flex items-center gap-10 rounded-sm", railFocus, className)}
     >
-      {children}
+      <span
+        aria-hidden="true"
+        className="grid size-24 place-items-center rounded-sm bg-signal text-body font-extrabold text-on-signal"
+      >
+        N
+      </span>
+      <span translate="no" className="text-brand font-extrabold">
+        {t("app.name")}
+      </span>
     </Link>
   );
 }
 
-function LanguageSwitch() {
-  const { locale, setLocale, t } = useLocale();
-  return (
-    <div role="group" aria-label={t("language.label")} className="flex gap-4">
-      {LOCALES.map((code) => (
-        <button
-          key={code}
-          type="button"
-          lang={code}
-          aria-label={t(`language.${code}` as const)}
-          aria-pressed={locale === code}
-          onClick={() => setLocale(code)}
-          className={cx(
-            "min-h-control touch:min-h-tap flex-1 rounded-sm px-8 text-small font-medium transition-colors",
-            "text-on-rail-sub hover:bg-rail-hover hover:text-on-rail",
-            "aria-pressed:bg-rail-raised aria-pressed:text-on-rail aria-pressed:inset-ring aria-pressed:inset-ring-rail-field",
-            railFocus,
-          )}
-        >
-          {LOCALE_SHORT[code]}
-        </button>
-      ))}
-    </div>
-  );
-}
+const railButton = cx(
+  "inline-flex min-h-control touch:min-h-tap items-center rounded-sm px-10 text-small font-medium",
+  "text-on-rail transition-colors duration-state hover:bg-rail-hover",
+  railFocus,
+);
 
-function ThemeSelect({ compact = false }: { compact?: boolean }) {
-  const { theme, setTheme } = useTheme();
-  const { t } = useLocale();
-  const id = useId();
-  return (
-    <div className="grid gap-4">
-      <label htmlFor={id} className={compact ? "sr-only" : "text-small text-on-rail-sub"}>
-        {t("theme.label")}
-      </label>
-      <div className="relative">
-        <select
-          id={id}
-          value={theme}
-          onChange={(event) => setTheme(event.target.value as ThemePreference)}
-          className={cx(
-            "h-control touch:h-tap touch:text-control w-full appearance-none rounded-sm border border-rail-field bg-rail-raised pr-32 pl-10",
-            "text-small text-on-rail",
-            railFocus,
-          )}
-        >
-          {THEME_PREFERENCES.map((value) => (
-            <option key={value} value={value}>
-              {t(`theme.${value}` as const)}
-            </option>
-          ))}
-        </select>
-        <ChevronDownIcon className="pointer-events-none absolute top-1/2 right-10 -translate-y-1/2 text-on-rail-sub" />
-      </div>
-    </div>
-  );
-}
-
-function UserMenu() {
-  const { t } = useLocale();
-  const { me } = useAuth();
-  const navigate = useNavigate();
-  if (!me) return null;
-
-  async function handleSignOut() {
-    await signOut();
-    await navigate({ to: "/sign-in" });
-  }
-
-  return (
-    <div className="grid gap-8 border-t border-rail-line pt-12">
-      <p className="truncate text-small text-on-rail-sub">
-        {t("signIn.signedInAs", { login: me.login })} · {t(`role.${me.role}` as const)}
-      </p>
-      <button
-        type="button"
-        onClick={() => void handleSignOut()}
-        className={cx(
-          "min-h-control touch:min-h-tap justify-self-start rounded-sm px-8 text-small font-medium text-on-rail-sub",
-          "hover:bg-rail-hover hover:text-on-rail",
-          railFocus,
-        )}
-      >
-        {t("action.signOut")}
-      </button>
-    </div>
+/**
+ * After a move to another screen, focus goes to the new page's heading, so a
+ * screen reader announces where the person is and Tab starts from the content.
+ * The first load keeps the browser's own focus.
+ */
+function useFocusPageOnNavigate() {
+  const router = useRouter();
+  useEffect(
+    () =>
+      router.subscribe("onResolved", (event) => {
+        if (!event.fromLocation || !event.pathChanged) return;
+        requestAnimationFrame(() => {
+          const main = document.getElementById("main");
+          const target = main?.querySelector<HTMLElement>("h1") ?? main;
+          if (!target) return;
+          if (!target.hasAttribute("tabindex")) target.setAttribute("tabindex", "-1");
+          target.focus({ preventScroll: true });
+        });
+      }),
+    [router],
   );
 }
 
 /**
- * App shell of direction A: dark 232 px sidebar; below 900 px it becomes a
- * top bar (brand and settings, then the scrollable nav row).
+ * A thin signal line over the content while a screen loads (A19). It shows only
+ * when loading takes longer than 150 ms (a CSS delay), creeps to 85 % and, once
+ * the screen is there, fills and fades. Styles in styles.css (`.nova-route-progress`).
+ */
+function RouteProgress({ pending }: { pending: boolean }) {
+  return (
+    <div aria-hidden="true" className="sticky top-[56px] z-10 h-0 stack:top-0">
+      <div className="nova-route-progress" data-pending={pending ? "" : undefined} />
+    </div>
+  );
+}
+
+/** The demo cabinet says plainly that its data is made up, and where to ask for the real thing (LND-047). */
+function DemoBanner() {
+  const { t } = useLocale();
+  return (
+    <p className="mb-20 flex flex-wrap items-baseline gap-x-12 gap-y-4 border-b border-line pb-12 text-small text-sub">
+      <span className="font-semibold text-ink">{t("demo.banner")}</span>
+      <Link
+        to="/welcome"
+        hash="pilot"
+        className="font-semibold text-signal underline underline-offset-4"
+      >
+        {t("demo.bannerCta")}
+      </Link>
+    </p>
+  );
+}
+
+/**
+ * Below 900 px: the navigation in a modal `<dialog>` sliding in from the left
+ * (240 ms in, 160 ms out, styles.css `.nova-drawer`). The dialog brings the
+ * focus trap and Esc; closing hands focus back to the Menu button.
+ */
+function useDrawer() {
+  const drawer = useRef<HTMLDialogElement>(null);
+  const opener = useRef<HTMLButtonElement>(null);
+
+  const open = () => {
+    const dialog = drawer.current;
+    if (!dialog) return;
+    dialog.showModal();
+    dialog.querySelector<HTMLElement>('nav [aria-current="page"]')?.focus();
+  };
+  const close = () => drawer.current?.close();
+
+  // Growing past 900 px with the drawer open would leave a modal over the sidebar.
+  useEffect(() => {
+    if (typeof window.matchMedia !== "function") return;
+    const wide = window.matchMedia(STACK_QUERY);
+    const onChange = () => {
+      if (wide.matches) drawer.current?.close();
+    };
+    wide.addEventListener("change", onChange);
+    return () => wide.removeEventListener("change", onChange);
+  }, []);
+
+  return { drawer, opener, open, close };
+}
+
+/**
+ * The cabinet shell of direction A. From 900 px: a dark 232 px sidebar (brand,
+ * screens, then the person, settings and sign-out). Below: a 56 px top bar and the
+ * same content in a drawer. Screen changes move only the page (`.nova-page`).
  */
 export function AppShell() {
   const { t } = useLocale();
+  const drawerId = useId();
+  const { drawer, opener, open, close } = useDrawer();
+  const pending = useRouterState({ select: (state) => state.status === "pending" });
+  useFocusPageOnNavigate();
+
   return (
     <div className="min-h-dvh stack:grid stack:grid-cols-[var(--spacing-sidebar)_minmax(0,1fr)]">
       <a
         href="#main"
-        className="sr-only z-10 rounded-md bg-signal px-16 py-8 font-semibold whitespace-nowrap text-on-signal focus:not-sr-only focus:fixed focus:top-8 focus:left-8"
+        className="sr-only z-30 rounded-md bg-signal px-16 py-8 font-semibold whitespace-nowrap text-on-signal focus:not-sr-only focus:fixed focus:top-8 focus:left-8"
       >
         {t("nav.skip")}
       </a>
-      <header className="bg-rail text-on-rail stack:sticky stack:top-0 stack:h-dvh stack:overflow-y-auto">
-        <div className="flex h-full flex-col gap-8 p-12 stack:gap-4 stack:py-20">
-          <div className="flex items-center justify-between gap-12">
-            <Link
-              to="/"
-              className={cx(
-                "flex items-center gap-10 rounded-sm px-4 stack:px-10 stack:pb-20",
-                railFocus,
-              )}
-            >
-              <span
-                aria-hidden="true"
-                className="grid size-24 place-items-center rounded-sm bg-signal text-body font-extrabold text-on-signal"
-              >
-                N
-              </span>
-              <span translate="no" className="text-brand font-extrabold">
-                {t("app.name")}
-              </span>
-            </Link>
-            <div className="stack:hidden">
-              <LanguageSwitch />
-            </div>
-          </div>
-          <div className="flex flex-wrap items-center gap-8 stack:block">
-            <nav aria-label={t("nav.label")} className="max-w-full shrink-0 overflow-x-auto">
-              <ul className="flex gap-4 stack:flex-col">
-                <li>
-                  <NavLink to="/">{t("nav.home")}</NavLink>
-                </li>
-                <li>
-                  <NavLink to="/grades">{t("nav.grades")}</NavLink>
-                </li>
-                <li>
-                  <NavLink to="/students">{t("nav.students")}</NavLink>
-                </li>
-                <li>
-                  <NavLink to="/schedule">{t("nav.schedule")}</NavLink>
-                </li>
-                <li>
-                  <NavLink to="/map">{t("nav.map")}</NavLink>
-                </li>
-                <li>
-                  <NavLink to="/_kit">{t("nav.kit")}</NavLink>
-                </li>
-              </ul>
-            </nav>
-            <div className="ml-auto shrink-0 stack:hidden">
-              <ThemeSelect compact />
-            </div>
-          </div>
-          <div className="hidden gap-12 border-t border-rail-line pt-12 stack:mt-auto stack:grid">
-            <LanguageSwitch />
-            <ThemeSelect />
-          </div>
-          <div className="hidden stack:block">
-            <UserMenu />
+
+      <header className="sticky top-0 z-20 flex h-[56px] items-center justify-between gap-12 bg-rail px-12 text-on-rail stack:hidden">
+        <Brand className="px-4" />
+        <button
+          ref={opener}
+          type="button"
+          aria-haspopup="dialog"
+          aria-controls={drawerId}
+          onClick={open}
+          className={railButton}
+        >
+          {t("nav.menu")}
+        </button>
+      </header>
+
+      <header className="hidden bg-rail text-on-rail stack:sticky stack:top-0 stack:flex stack:h-dvh stack:flex-col stack:gap-4 stack:overflow-y-auto stack:px-12 stack:py-20">
+        <Brand className="px-10 pb-20" />
+        <NavList variant="sidebar" />
+        <div className="mt-auto grid gap-10 border-t border-rail-line pt-12">
+          <AccountCard />
+          <div className="flex flex-wrap gap-4">
+            <SettingsMenu />
+            <SignOutButton />
           </div>
         </div>
       </header>
+
       <main
         id="main"
         tabIndex={-1}
-        className="min-w-0 px-content-x-compact py-content-y-compact stack:px-content-x stack:py-content-y focus:outline-none"
+        aria-busy={pending || undefined}
+        className="min-w-0 focus:outline-none"
       >
-        <Outlet />
+        <RouteProgress pending={pending} />
+        <div className="px-content-x-compact py-content-y-compact stack:px-content-x stack:py-content-y">
+          {isDemo ? <DemoBanner /> : null}
+          <div className="nova-page">
+            <Outlet />
+          </div>
+        </div>
       </main>
+
+      <dialog
+        ref={drawer}
+        id={drawerId}
+        aria-label={t("nav.menu")}
+        onClose={() => opener.current?.focus()}
+        // A click on the backdrop lands on the dialog itself: close, as Esc does.
+        onClick={(event) => event.target === event.currentTarget && close()}
+        className="nova-drawer fixed inset-y-0 overscroll-contain left-0 m-0 h-dvh max-h-none w-[min(300px,86vw)] max-w-none bg-rail p-0 text-on-rail stack:hidden"
+      >
+        <div className="flex min-h-full flex-col gap-12 px-12 pt-8 pb-20">
+          <div className="flex h-[48px] items-center justify-between gap-12">
+            <Brand className="px-4" onNavigate={close} />
+            <button type="button" onClick={close} className={railButton}>
+              {t("nav.close")}
+            </button>
+          </div>
+          <NavList variant="drawer" onNavigate={close} />
+          <div className="mt-auto grid gap-12 border-t border-rail-line pt-12">
+            <AccountCard />
+            <RailLanguageSwitch />
+            <ThemeSelect />
+            <SignOutButton className="justify-self-start" />
+          </div>
+        </div>
+      </dialog>
     </div>
   );
 }

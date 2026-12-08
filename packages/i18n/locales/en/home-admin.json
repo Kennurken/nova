@@ -1,5 +1,65 @@
 {
   "homeAdmin": {
-    "title": "Admin home"
+    "title": "Admin home",
+    "integrity": {
+      "title": "Grade journal integrity",
+      "intact": "Chain intact",
+      "intactText": "Every journal record matches the one before it. A grade changed after the fact would show.",
+      "broken": "Chain broken",
+      "brokenText": "First mismatch at record no. {seq}. Do not trust the journal after it until the cause is found.",
+      "events": "Records in the journal",
+      "unlogged": "Grades without a record",
+      "unloggedNote": "Some grades have no entry in the record log. Check where they came from.",
+      "check": "Check again",
+      "checking": "Checking",
+      "checkedAt": "Checked at {time}",
+      "resultIntact": "Check finished: chain intact, {events} records.",
+      "resultBroken": "Check finished: chain broken at record no. {seq}.",
+      "chainLabel": "Links of the record chain"
+    },
+    "glance": {
+      "title": "University at a glance",
+      "groups": "Groups",
+      "students": "Students",
+      "teachers": "Teachers",
+      "teachersHint": "teaching this term",
+      "rooms": "Rooms",
+      "emptyTitle": "No university data yet",
+      "emptyText": "Import the structure and groups, students and rooms will appear here.",
+      "emptyAction": "Open the schedule"
+    },
+    "records": {
+      "title": "Latest journal records",
+      "open": "Open the journal",
+      "emptyTitle": "No records yet",
+      "emptyText": "When a teacher or an admin sets a grade, its record appears here.",
+      "emptyAction": "Open the journal",
+      "list": "Latest grade changes",
+      "classKind": "Class on {date}",
+      "midterm1": "Midterm 1",
+      "midterm2": "Midterm 2",
+      "exam": "Exam",
+      "first": "Grade set: {points}",
+      "changed": "Was {from}, now {to}",
+      "corrected": "corrected",
+      "by": "{name}, {role}",
+      "reason": "Reason: {reason}",
+      "unknownActor": "unknown author",
+      "unknownStudent": "Student",
+      "unknownSubject": "Subject"
+    },
+    "rooms": {
+      "title": "Rooms right now",
+      "busy": "Busy",
+      "soon": "Free soon",
+      "free": "Free",
+      "total": "Rooms in total: {count}",
+      "noLessons": "No classes today, every room is free.",
+      "bar": "Busy {busy}, free soon {soon}, free {free}",
+      "map": "Open the map",
+      "emptyTitle": "No rooms yet",
+      "emptyText": "Add rooms and their load shows up here.",
+      "emptyAction": "Open the map"
+    }
   }
 }

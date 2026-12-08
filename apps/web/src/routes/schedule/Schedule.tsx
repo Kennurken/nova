@@ -259,7 +259,7 @@ export function Schedule({ initial, onSelectionChange }: ScheduleProps = {}) {
               <span aria-hidden="true">←</span>
               <span className="sr-only">{t("schedule.prevWeek")}</span>
             </Button>
-            <p aria-live="polite" className="min-w-[13rem] text-center">
+            <p aria-live="polite" className="min-w-[11rem] text-center">
               <span className="block text-body font-semibold text-ink tabular-nums">
                 {week
                   ? t("schedule.weekTitle", {
@@ -397,14 +397,14 @@ function LessonItem({
           <Link
             to="/map"
             search={{ room: lesson.room.id }}
-            className="group shrink-0 rounded-sm transition-transform duration-press ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal active:scale-[0.97] motion-reduce:transition-none motion-reduce:active:scale-100"
+            className="group flex max-w-[calc(100%-3.5rem)] min-w-0 rounded-sm transition-transform duration-press ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal active:scale-[0.97] motion-reduce:transition-none motion-reduce:active:scale-100"
           >
             <RoomPlate
               number={lesson.room.name}
               current={current}
               caption={t("schedule.onMap")}
               className={cx(
-                "transition-colors duration-state ease-out",
+                "max-w-full transition-colors duration-state ease-out",
                 !current && "group-hover:bg-signal group-hover:[&>span]:text-on-signal",
               )}
             />

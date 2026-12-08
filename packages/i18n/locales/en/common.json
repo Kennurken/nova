@@ -295,7 +295,8 @@
       "lecture": "lec.",
       "practice": "pr.",
       "lab": "lab"
-    }
+    },
+    "noStudents": "No students in this group yet"
   },
   "weekday": {
     "1": "Mon",

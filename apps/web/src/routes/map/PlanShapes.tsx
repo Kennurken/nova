@@ -281,6 +281,7 @@ export function PlanShapes({
                 y={shape.y + stripe + pad * 0.6 + size * 1.0}
                 fontSize={size}
                 className={selected ? "plan-number plan-plate-number" : "plan-number"}
+                aria-hidden="true"
               >
                 {number}
               </text>
@@ -291,6 +292,7 @@ export function PlanShapes({
                 y={shape.y + stripe + pad * 0.6 + plateH + small * 1.3}
                 fontSize={small}
                 className="plan-status plan-detail"
+                aria-hidden="true"
                 data-status={status}
                 fontWeight={600}
               >
@@ -303,6 +305,7 @@ export function PlanShapes({
                 y={shape.y + shape.h - pad}
                 fontSize={Math.max(2.5, Math.min(6, room / Math.max(caption.length * 0.56, 1)))}
                 className="plan-caption plan-detail"
+                aria-hidden="true"
               >
                 {caption}
               </text>

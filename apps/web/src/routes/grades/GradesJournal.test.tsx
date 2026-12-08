@@ -1,7 +1,7 @@
 import { screen } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import type { LessonOut, TermOut } from "@nova/api-client";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { renderWithProviders } from "../../test/render";
 import { GradesJournal } from "./GradesJournal";
 
@@ -58,6 +58,10 @@ async function pickGroupAndSubject(user: ReturnType<typeof userEvent.setup>) {
 
 describe("GradesJournal: per-lesson edit rights", () => {
   it("lets a teacher edit only the lessons that are theirs", async () => {
+    // Columns run up to today: pin a Sunday so the Tuesday and Thursday lessons have
+    // held the same number of times (on a Tuesday the counts differ by one).
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-12-06T12:00:00") });
+    onTestFinished(() => void vi.useRealTimers());
     structureApi.listLessons.mockResolvedValue([
       lesson({ id: "mine", teacher: { id: "teacherA", full_name: "Абенов Ерлан Маратович" } }),
       lesson({

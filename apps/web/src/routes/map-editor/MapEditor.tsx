@@ -417,7 +417,7 @@ export function MapEditor() {
                 setBuildingId(event.target.value);
                 setFloor(1);
               }}
-              className="h-control rounded-md border border-field bg-surface px-8 text-body text-ink focus-visible:outline-2 focus-visible:outline-signal"
+              className="h-control w-[15rem] truncate rounded-md border border-field bg-surface px-8 text-body text-ink focus-visible:outline-2 focus-visible:outline-signal"
             >
               {buildings.map((b) => (
                 <option key={b.id} value={b.id}>

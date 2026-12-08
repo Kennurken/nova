@@ -22,6 +22,9 @@ export function RoomPlate({
   className,
 }: RoomPlateProps) {
   const t = useT();
+  // "1106Б" or "Ғ-1104А" in a narrow timetable column: a longer number gets a smaller
+  // face instead of breaking in the middle.
+  const length = [...number].length;
   return (
     <span
       className={cx(
@@ -33,18 +36,22 @@ export function RoomPlate({
         className,
       )}
     >
-      <span className="sr-only">{t("room.plate", { number })}</span>
+      <span className="sr-only">{t("room.plate", { number })}</span>{" "}
       <span
         aria-hidden="true"
         className={cx(
-          "font-extrabold tabular-nums break-all",
-          size === "md" && "text-room-plate",
+          "font-extrabold tabular-nums wrap-anywhere",
+          size === "md" && length <= 4 && "text-room-plate",
+          size === "md" && length > 4 && length <= 6 && "text-lead leading-none",
+          size === "md" && length > 6 && "text-body leading-none",
           size === "lg" && "text-room-plate-large",
           size === "xl" && "text-plate-xl",
         )}
       >
         {number}
       </span>
+      {/* Spaces between the parts keep a link's name "Room 102 on map", not "Room 102on map". */}
+      {caption ? " " : null}
       {caption ? (
         <span className={cx("mt-4 text-micro", current ? "text-on-signal" : "text-plate-sub")}>
           {caption}

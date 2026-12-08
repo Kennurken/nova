@@ -315,7 +315,7 @@
   },
   "students": {
     "title": "Студенттер",
-    "lede": "Өз топтарыңыз бойынша іздеу, студенттің бағалары мен сабақ кестесі бар карточкасы.",
+    "lede": "Өз топтарыңыздың құрамы және студенттің бағалары мен сабақ кестесі бар карточкасы.",
     "groupsTitle": "Менің топтарым",
     "membersTitle": "{group} тобының құрамы",
     "membersEmpty": "Бұл топта әзірге ешкім жоқ",
@@ -324,7 +324,7 @@
     "noResults": "Ештеңе табылмады",
     "noResultsText": "Жазылуын тексеріңіз немесе аттың басқа бөлігін көріңіз.",
     "card": {
-      "back": "Іздеуге оралу",
+      "back": "Тізімге оралу",
       "gradesTitle": "Бағалар",
       "gradeSubjectColumn": "Пән",
       "gradeKindColumn": "Не",
@@ -332,8 +332,33 @@
       "gradePointsColumn": "Балл",
       "noGrades": "Әзірге баға жоқ",
       "scheduleTitle": "Топтың сабақ кестесі",
-      "noLessons": "Сабақ табылмады"
-    }
+      "noLessons": "Сабақ табылмады",
+      "groupLabel": "Топ",
+      "loginLabel": "Логин",
+      "curatorLabel": "Куратор",
+      "tabsLabel": "Карточка бөлімдері",
+      "gradesTab": "Бағалар",
+      "scheduleTab": "Сабақ кестесі",
+      "scheduleDayColumn": "Күн",
+      "scheduleTimeColumn": "Уақыт",
+      "scheduleSubjectColumn": "Пән",
+      "scheduleTeacherColumn": "Оқытушы",
+      "scheduleRoomColumn": "Аудитория",
+      "loadError": "Карточканы ашу мүмкін болмады"
+    },
+    "groupsLabel": "Топ",
+    "allGroups": "Барлық топтарым",
+    "searchHintGroup": "{group} тобынан іздейміз",
+    "searchHintAll": "Барлық топтарыңыз бойынша, кемінде 2 таңба",
+    "searchPromptAll": "Аты немесе логинді енгізіңіз",
+    "searchPromptAllText": "Іздеу барлық топтарыңыз бойынша жүреді. Тізімді бірден көру үшін жоғарыдан топты таңдаңыз.",
+    "listLabel": "Студенттер: {scope}",
+    "noGroups": "Әзірге топ жоқ",
+    "noGroupsText": "Сізді топтың оқытушысы немесе кураторы етіп тағайындағанда, ол осында шығады.",
+    "noMatchesInGroup": "{group} тобында ешкім табылмады",
+    "pickTitle": "Студентті таңдаңыз",
+    "pickText": "Сол жақтағы тізімнен карточканы ашыңыз: бағалар және топтың сабақ кестесі.",
+    "loadError": "Тізімді жүктеу мүмкін болмады"
   },
   "weekdayLong": {
     "1": "Дүйсенбі",

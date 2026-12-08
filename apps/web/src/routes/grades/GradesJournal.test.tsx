@@ -256,8 +256,9 @@ describe("GradesJournal: deep links", () => {
     const scrollIntoView = vi.fn();
     Element.prototype.scrollIntoView = scrollIntoView; // jsdom has none
     await screen.findAllByRole("button", { name: /^Баллы за/ });
-    await vi.waitFor(() => expect(document.activeElement?.textContent).toContain("01.12"));
-    expect(document.activeElement?.getAttribute("tabindex")).toBe("-1");
+    // Wait for the header itself: <body> also contains "01.12", so a text check alone races.
+    await vi.waitFor(() => expect(document.activeElement?.getAttribute("tabindex")).toBe("-1"));
+    expect(document.activeElement?.textContent).toContain("01.12");
     expect(scrollIntoView).toHaveBeenCalledTimes(1);
     await vi.waitFor(() =>
       expect(onSelectionChange).toHaveBeenLastCalledWith({

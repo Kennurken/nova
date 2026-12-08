@@ -15,10 +15,12 @@
  */
 
 import type { UniversityRole } from "@nova/types";
+import { minutesOf } from "../lib/roomStatus";
 import { addDaysIso, educationWeek, todayIso } from "../lib/weeks";
 import {
   classDays,
   gradedInClass,
+  hashParts,
   milestoneDay,
   milestonesDue,
   points,
@@ -472,6 +474,21 @@ export function demoGradesUntil(today: string = todayIso()): string {
   return yesterday > data.grades_until ? yesterday : data.grades_until;
 }
 
+/**
+ * When the teacher put the grade in: some time after the class ends (the same evening for most
+ * classes, a few minutes apart per student), so "latest changes" read like a real day of work
+ * and not one batch at noon. Milestones go in at 15:00. Almaty time, stored as UTC.
+ */
+function gradedAt(g: PlannedGrade): string {
+  if (g.kind !== "class" || !g.lesson) return new Date(`${g.on}T15:00:00+05:00`).toISOString();
+  const delay = 10 + (hashParts("entered", g.lesson.id, g.on) % 300);
+  const perStudent = hashParts("entered", g.lesson.id, g.on, g.student.login) % 4;
+  const minutes = Math.min(minutesOf(g.lesson.ends_at) + delay + perStudent, 23 * 60 + 50);
+  const hh = String(Math.floor(minutes / 60)).padStart(2, "0");
+  const mm = String(minutes % 60).padStart(2, "0");
+  return new Date(`${g.on}T${hh}:${mm}:00+05:00`).toISOString();
+}
+
 function seed(): void {
   for (const g of planGrades(demoGradesUntil())) {
     const teacher = g.lesson?.teacher ?? subjectTeacher(g.student.group_id, g.subject.id);
@@ -489,7 +506,7 @@ function seed(): void {
       { id: teacher.id, fullName: teacher.full_name, role: "teacher" },
       // Like `seed-demo` in the API: it is the event's user agent there, never a reason.
       null,
-      `${g.on}T${g.kind === "class" ? "12" : "15"}:00:00Z`,
+      gradedAt(g),
     );
   }
 }

@@ -74,7 +74,7 @@ describe("CampusMap", () => {
     renderWithProviders(<CampusMap />);
     expect(await screen.findByText("Сейчас: Алгоритмы, SE-24-1")).toBeTruthy();
     expect(
-      screen.getByRole("button", { name: "Аудитория 201, Занята", pressed: true }),
+      screen.getByRole("button", { name: /^Аудитория 201, Занята до 11:20/, pressed: true }),
     ).toBeTruthy();
     expect(screen.queryByRole("button", { name: /Аудитория 101/ })).toBeNull();
   });

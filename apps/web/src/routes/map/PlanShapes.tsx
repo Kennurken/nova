@@ -202,9 +202,14 @@ export function PlanShapes({
         const plateW = Math.min(shape.w - pad * 2, number.length * size * 0.66 + size * 0.7);
         const plateH = size * 1.28;
         const interactive = Boolean(onSelect && shape.room_id);
-        const label = number
-          ? `${t("room.plate", { number })}${info.now ? `, ${t(`status.${info.now.status}`)}` : ""}`
-          : t(`plan.kind.${shape.kind}`);
+        // The name holds every word drawn on the room (WCAG 2.5.3), in reading order.
+        const label = [
+          number ? t("room.plate", { number }) : t(`plan.kind.${shape.kind}`),
+          statusText,
+          caption,
+        ]
+          .filter(Boolean)
+          .join(", ");
 
         return (
           <g

@@ -144,12 +144,13 @@ export function EditorCanvas({
       (target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName));
     const down = (event: KeyboardEvent) => {
       if (event.code !== "Space" || typing(event.target) || event.repeat) return;
-      if (
-        !(event.target instanceof Node) ||
-        !svgRef.current?.closest("[data-editor]")?.contains(event.target)
-      )
-        return;
-      if (event.target instanceof HTMLButtonElement) return;
+      // Inside the editor, or on something around it (the page, the main area).
+      const target = event.target;
+      const editor = svgRef.current?.closest("[data-editor]");
+      const inEditor =
+        target instanceof Node &&
+        Boolean(editor && (editor.contains(target) || target.contains(editor)));
+      if (!inEditor || target instanceof HTMLButtonElement) return;
       event.preventDefault();
       spaceRef.current = true;
       setSpaceDown(true);

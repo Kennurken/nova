@@ -103,10 +103,10 @@ describe("AdminHome", () => {
     const hrefOf = async (name: RegExp) =>
       (await screen.findByRole("link", { name })).getAttribute("href");
 
-    expect(await hrefOf(/^Открыть: Группы/)).toBe("/students");
-    expect(await hrefOf(/^Открыть: Студенты/)).toBe("/students");
-    expect(await hrefOf(/^Открыть: Преподаватели/)).toBe("/schedule");
-    expect(await hrefOf(/^Открыть: Аудитории/)).toBe("/map");
+    expect(await hrefOf(/^Группы/)).toBe("/students");
+    expect(await hrefOf(/^Студенты/)).toBe("/students");
+    expect(await hrefOf(/^Преподаватели/)).toBe("/schedule");
+    expect(await hrefOf(/^Аудитории/)).toBe("/map");
     expect(await hrefOf(/^Открыть журнал$/)).toBe("/grades");
     expect(await hrefOf(/^Открыть карту$/)).toBe("/map");
   });
@@ -114,13 +114,13 @@ describe("AdminHome", () => {
   it("counts real numbers: groups, students, teachers and rooms are above zero", async () => {
     renderWithProviders(<AdminHome />);
     const tile = async (name: RegExp) => {
-      const label = (await screen.findByRole("link", { name })).getAttribute("aria-label") ?? "";
-      return Number(label.split(": ").pop()?.replace(/\s/g, ""));
+      const link = await screen.findByRole("link", { name });
+      return Number(link.querySelector(".sr-only")?.textContent?.replace(/\s/g, ""));
     };
-    expect(await tile(/^Открыть: Группы/)).toBeGreaterThan(0);
-    expect(await tile(/^Открыть: Студенты/)).toBeGreaterThan(0);
-    expect(await tile(/^Открыть: Преподаватели/)).toBeGreaterThan(0);
-    expect(await tile(/^Открыть: Аудитории/)).toBeGreaterThan(0);
+    expect(await tile(/^Группы/)).toBeGreaterThan(0);
+    expect(await tile(/^Студенты/)).toBeGreaterThan(0);
+    expect(await tile(/^Преподаватели/)).toBeGreaterThan(0);
+    expect(await tile(/^Аудитории/)).toBeGreaterThan(0);
   });
 
   it("checks the chain again on demand", async () => {

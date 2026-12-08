@@ -34,23 +34,14 @@ function Tile({
   value: number;
   hint?: string;
 }) {
-  const { t } = useLocale();
   return (
     <li className="min-w-0">
-      <Link
-        to={to}
-        aria-label={`${t("homeAdmin.glance.open", { name: label })}: ${value}`}
-        className={tileClass}
-      >
+      <Link to={to} className={tileClass}>
         <span className="block text-small text-sub">{label}</span>
-        <span className="mt-4 block text-headline font-extrabold" aria-hidden="true">
+        <span className="mt-4 block text-headline font-extrabold">
           <CountUp value={value} />
         </span>
-        {hint ? (
-          <span className="mt-2 block text-micro text-sub" aria-hidden="true">
-            {hint}
-          </span>
-        ) : null}
+        {hint ? <span className="mt-2 block text-micro text-sub">{hint}</span> : null}
       </Link>
     </li>
   );

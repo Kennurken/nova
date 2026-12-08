@@ -24,7 +24,6 @@
       "teachers": "Teachers",
       "teachersHint": "teaching this term",
       "rooms": "Rooms",
-      "open": "Open: {name}",
       "emptyTitle": "No university data yet",
       "emptyText": "Import the structure and groups, students and rooms will appear here.",
       "emptyAction": "Open the schedule"

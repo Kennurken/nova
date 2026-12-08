@@ -61,25 +61,26 @@ export function RoomDetails({
   const { t } = useLocale();
   return (
     <div className="grid gap-16">
-      <div className="grid gap-12">
-        <div className="flex items-start justify-between gap-12">
+      {/* Phone: plate, words and close in one row, so the sheet stays low. Wide: the plate
+          on its own row, the words under it. */}
+      <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-12">
+        <span
+          key={room.id}
+          className="nova-lit col-start-1 row-start-1 inline-grid min-w-plate place-items-center rounded-md bg-grad-strong px-12 py-10 text-on-signal shadow-glow stack:px-16 stack:py-12"
+        >
           <span
-            key={room.id}
-            className="nova-lit inline-grid min-w-plate place-items-center rounded-md bg-grad-strong px-16 py-12 text-on-signal shadow-glow"
+            aria-hidden="true"
+            className={cx(
+              "font-extrabold tabular-nums wrap-anywhere leading-none tracking-[-0.03em]",
+              [...room.name].length <= 4
+                ? "text-room-plate stack:text-room-plate-large"
+                : "text-room-plate",
+            )}
           >
-            <span
-              aria-hidden="true"
-              className={cx(
-                "font-extrabold tabular-nums wrap-anywhere leading-none tracking-[-0.03em]",
-                [...room.name].length <= 4 ? "text-room-plate-large" : "text-room-plate",
-              )}
-            >
-              {room.name}
-            </span>
+            {room.name}
           </span>
-          {close}
-        </div>
-        <div className="grid gap-6">
+        </span>
+        <div className="col-start-2 row-start-1 grid gap-6 stack:col-span-3 stack:col-start-1 stack:row-start-2">
           <h2 id={headingId} className="text-section-title font-bold break-words">
             {t("room.plate", { number: room.name })}
           </h2>
@@ -90,6 +91,7 @@ export function RoomDetails({
             className="justify-self-start"
           />
         </div>
+        <div className="col-start-3 row-start-1">{close}</div>
       </div>
       <div className="grid gap-8">
         <h3 className="text-small font-semibold text-sub">{t("map.today")}</h3>

@@ -115,12 +115,6 @@ export function StudentCard({
       ),
     },
     {
-      id: "kind",
-      header: t("students.card.gradeKindColumn"),
-      cell: (g) => t(`gradeKind.${g.kind}` as const),
-      secondary: true,
-    },
-    {
       id: "date",
       header: t("students.card.gradeDateColumn"),
       numeric: true,

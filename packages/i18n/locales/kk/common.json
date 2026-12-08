@@ -324,7 +324,6 @@
     "card": {
       "back": "Тізімге оралу",
       "gradeSubjectColumn": "Пән",
-      "gradeKindColumn": "Не",
       "gradeDateColumn": "Қашан",
       "gradePointsColumn": "Балл",
       "noGrades": "Әзірге баға жоқ",

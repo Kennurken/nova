@@ -324,7 +324,6 @@
     "card": {
       "back": "Back to the list",
       "gradeSubjectColumn": "Subject",
-      "gradeKindColumn": "What",
       "gradeDateColumn": "When",
       "gradePointsColumn": "Points",
       "noGrades": "No grades yet",

@@ -324,7 +324,6 @@
     "card": {
       "back": "К списку",
       "gradeSubjectColumn": "Предмет",
-      "gradeKindColumn": "Что",
       "gradeDateColumn": "Когда",
       "gradePointsColumn": "Балл",
       "noGrades": "Оценок пока нет",

@@ -281,6 +281,8 @@
     "title": "Students",
     "lede": "Search within your own groups, a student's card with grades and schedule.",
     "groupsTitle": "My groups",
+    "membersTitle": "Members of {group}",
+    "membersEmpty": "Nobody in this group yet",
     "searchLabel": "Name or login",
     "searchHint": "At least 2 characters",
     "noResults": "Nobody found",

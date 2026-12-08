@@ -6,7 +6,12 @@ import { Students } from "./Students";
 
 const { studentsApi, structureApi, gradesApi } = vi.hoisted(() => ({
   studentsApi: { search: vi.fn(), get: vi.fn() },
-  structureApi: { listGroups: vi.fn(), listSubjects: vi.fn(), listLessons: vi.fn() },
+  structureApi: {
+    listGroups: vi.fn(),
+    listSubjects: vi.fn(),
+    listLessons: vi.fn(),
+    listMembers: vi.fn(),
+  },
   gradesApi: { list: vi.fn() },
 }));
 vi.mock("../../lib/authStore", () => ({ studentsApi, structureApi, gradesApi }));
@@ -121,5 +126,39 @@ describe("Students", () => {
 
     await user.click(screen.getByRole("button", { name: "К поиску" }));
     expect(screen.getByLabelText("Имя или логин")).toBeTruthy();
+  });
+});
+
+describe("Students: deep links", () => {
+  beforeEach(() => {
+    structureApi.listMembers = vi
+      .fn()
+      .mockResolvedValue([{ id: "s1", full_name: "Ахметов Алихан", login: "st.se241.01" }]);
+  });
+
+  it("opens the linked group's list", async () => {
+    renderWithProviders(<Students initialGroup="g1" />);
+    expect(await screen.findByText("Состав группы SE-24-1")).toBeTruthy();
+    expect(await screen.findByText("Ахметов Алихан")).toBeTruthy();
+    expect(structureApi.listMembers).toHaveBeenCalledWith("g1");
+  });
+
+  it("falls back to the plain screen on an unknown group", async () => {
+    const onGroupChange = vi.fn();
+    renderWithProviders(<Students initialGroup="nope" onGroupChange={onGroupChange} />);
+    await screen.findByText("SE-24-1");
+    expect(screen.queryByText(/Состав группы/)).toBeNull();
+    expect(structureApi.listMembers).not.toHaveBeenCalled();
+    await vi.waitFor(() => expect(onGroupChange).toHaveBeenLastCalledWith(undefined));
+  });
+
+  it("writes the opened group back, and clears it on a second press", async () => {
+    const onGroupChange = vi.fn();
+    const user = userEvent.setup();
+    renderWithProviders(<Students onGroupChange={onGroupChange} />);
+    await user.click(await screen.findByRole("button", { name: "SE-24-1" }));
+    await vi.waitFor(() => expect(onGroupChange).toHaveBeenLastCalledWith("g1"));
+    await user.click(screen.getByRole("button", { name: "SE-24-1" }));
+    await vi.waitFor(() => expect(onGroupChange).toHaveBeenLastCalledWith(undefined));
   });
 });

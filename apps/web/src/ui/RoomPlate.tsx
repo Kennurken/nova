@@ -37,7 +37,7 @@ export function RoomPlate({
       <span
         aria-hidden="true"
         className={cx(
-          "font-extrabold tabular-nums break-all",
+          "font-extrabold tabular-nums wrap-anywhere",
           size === "md" && "text-room-plate",
           size === "lg" && "text-room-plate-large",
           size === "xl" && "text-plate-xl",

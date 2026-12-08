@@ -1,0 +1,75 @@
+/* Map editor overlay (U5): drawn in screen pixels over the plan. Tokens only. */
+
+.nova-sel {
+  fill: none;
+  stroke: var(--nova-color-signal);
+  stroke-width: 1.5px;
+  animation: nova-editor-in 120ms var(--ease-out) both;
+}
+.nova-sel-group {
+  fill: none;
+  stroke: var(--nova-color-signal);
+  stroke-width: 1px;
+  stroke-dasharray: 4 3;
+}
+/* Snap guides in the second accent, so they never read as a selection. */
+.nova-guide {
+  stroke: var(--plan-accent-2);
+  stroke-width: 1px;
+  shape-rendering: crispEdges;
+}
+.nova-marquee {
+  fill: color-mix(in srgb, var(--nova-color-signal) 8%, transparent);
+  stroke: var(--nova-color-signal);
+  stroke-width: 1px;
+}
+.nova-draft {
+  fill: color-mix(in srgb, var(--nova-color-signal) 12%, transparent);
+  stroke: var(--nova-color-signal);
+  stroke-width: 1.5px;
+  stroke-dasharray: 5 3;
+}
+.nova-handle {
+  fill: var(--nova-color-surface);
+  stroke: var(--nova-color-signal);
+  stroke-width: 1.5px;
+  transition: fill var(--nova-dur-state) var(--ease-out);
+  animation: nova-editor-in 120ms var(--ease-out) both;
+}
+.nova-handle:hover {
+  fill: var(--nova-color-signal);
+}
+.nova-size rect {
+  fill: var(--nova-color-signal);
+}
+.nova-size text {
+  fill: var(--nova-color-on-signal);
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* A shape that was just added grows into place. */
+.nova-born {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: nova-shape-born 240ms var(--ease-out) both;
+}
+
+@keyframes nova-editor-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes nova-shape-born {
+  from {
+    opacity: 0;
+    transform: scale(0.9);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nova-born {
+    animation: nova-editor-in 120ms linear both;
+  }
+}

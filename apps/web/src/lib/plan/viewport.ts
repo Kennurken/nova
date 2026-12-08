@@ -36,6 +36,8 @@ export interface ViewportOptions {
   wheelPans?: boolean;
   /** Whether a press may start panning; by default any press does. */
   canPan?: (event: PointerEvent) => boolean;
+  /** Open every floor whole, even in a tall panel (the editor). */
+  alwaysFit?: boolean;
 }
 
 /** Apple's projection: where a flick at `velocity` px/ms comes to rest, in px. */
@@ -94,8 +96,13 @@ export class PlanViewport {
   /** Pixels at the bottom of the panel hidden under something (a phone's sheet). */
   private insetBottom = 0;
 
-  constructor(private readonly options: ViewportOptions) {
+  constructor(private options: ViewportOptions) {
     this.apply = options.apply ?? (() => {});
+  }
+
+  /** Replaces the "may this press pan?" rule (the editor's tool changes it). */
+  setCanPan(rule: (event: PointerEvent) => boolean) {
+    this.options.canPan = rule;
   }
 
   /** Where the view goes on screen; called from an effect once the elements exist. Draws at once. */
@@ -163,7 +170,7 @@ export class PlanViewport {
    */
   openingView(): View {
     const fit = this.fitView();
-    if (this.width >= this.height) return fit;
+    if (this.options.alwaysFit || this.width >= this.height) return fit;
     const byHeight = Math.max(this.height - FIT_PADDING * 2, 1) / this.content.h;
     return { ...fit, k: Math.max(fit.k, Math.min(byHeight * 0.85, fit.k * 2.5)) };
   }

@@ -243,6 +243,9 @@ export function CampusMap() {
     );
   }
 
+  // Two or three short names read best as a segment; long or many ones go into a list.
+  const segmented =
+    data.buildings.length <= 3 && data.buildings.every((b) => [...b.name].length <= 24);
   const planTitle = t("map.planTitle", { building: buildingName(buildingId ?? ""), floor });
   const focusRoomId =
     focusRoom && places.some((s) => s.room_id === focusRoom)
@@ -316,7 +319,29 @@ export function CampusMap() {
           ) : null}
         </div>
         <div className="flex flex-wrap items-center gap-8 stack:justify-end">
-          {data.buildings.length > 1 ? (
+          {data.buildings.length > 1 && !segmented ? (
+            <label className="min-w-0">
+              <span className="sr-only">{t("map.building")}</span>
+              <select
+                value={buildingId ?? ""}
+                onChange={(event) =>
+                  setView({
+                    building: event.target.value,
+                    floor: campus?.floorsOf(event.target.value)[0] ?? 1,
+                    direction: 0,
+                  })
+                }
+                className="h-control w-full max-w-[22rem] min-w-0 truncate rounded-md border border-field bg-surface px-10 text-body font-semibold text-ink touch:h-tap focus-visible:outline-2 focus-visible:outline-signal"
+              >
+                {data.buildings.map((b) => (
+                  <option key={b.id} value={b.id}>
+                    {b.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          ) : null}
+          {data.buildings.length > 1 && segmented ? (
             <div
               role="group"
               aria-label={t("map.building")}

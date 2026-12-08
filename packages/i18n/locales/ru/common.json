@@ -290,7 +290,12 @@
       "midterm2Full": "Рубежный контроль 2",
       "examFull": "Экзамен"
     },
-    "classes": "Занятия"
+    "classes": "Занятия",
+    "typeShort": {
+      "lecture": "лек.",
+      "practice": "пр.",
+      "lab": "лаб."
+    }
   },
   "weekday": {
     "1": "Пн",

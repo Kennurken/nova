@@ -290,7 +290,12 @@
       "midterm2Full": "Midterm 2",
       "examFull": "Exam"
     },
-    "classes": "Classes"
+    "classes": "Classes",
+    "typeShort": {
+      "lecture": "lec.",
+      "practice": "pr.",
+      "lab": "lab"
+    }
   },
   "weekday": {
     "1": "Mon",

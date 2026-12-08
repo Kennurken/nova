@@ -290,7 +290,12 @@
       "midterm2Full": "Аралық бақылау 2",
       "examFull": "Емтихан"
     },
-    "classes": "Сабақтар"
+    "classes": "Сабақтар",
+    "typeShort": {
+      "lecture": "дәр.",
+      "practice": "пр.",
+      "lab": "зерт."
+    }
   },
   "weekday": {
     "1": "Дс",

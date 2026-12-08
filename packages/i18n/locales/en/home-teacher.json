@@ -25,11 +25,11 @@
     },
     "gaps": {
       "title": "Journals with gaps",
-      "summary": "Journals with empty cells: {n}",
+      "summary": "Journals with unfilled days: {n}",
       "since": "since {date}",
-      "empty": "Empty: {n}",
+      "empty": "Days without grades: {n}",
       "emptyTitle": "All journals are filled in",
-      "emptyText": "Every student has points for the lessons that have passed.",
+      "emptyText": "Every class day that has passed is filled in the journal.",
       "openJournal": "Open journal"
     },
     "stats": {

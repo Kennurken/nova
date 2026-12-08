@@ -1,4 +1,4 @@
-import type { GradeOut, LessonOut, MemberOut, TermOut } from "@nova/api-client";
+import type { GradeOut, LessonOut, TermOut } from "@nova/api-client";
 import { lessonsOn, minutesOf } from "../../../lib/roomStatus";
 import { addDaysIso, occurrencesOf, weekStart } from "../../../lib/weeks";
 
@@ -78,31 +78,28 @@ export function pairsOf(lessons: readonly LessonOut[]): Pair[] {
 }
 
 export interface Gap extends Pair {
-  /** Student-by-lesson cells of past lessons without a grade. */
-  empty: number;
-  /** The earliest date with an empty cell. */
+  /** Past class days of the pair on which nobody in the group has a grade. */
+  unfilled: number;
+  /** The earliest such day. */
   since: string;
 }
 
 /**
- * Empty cells of one journal: for every past class of the pair (up to yesterday) and every
- * member, the cell is empty when no class grade exists for that student, lesson and date.
+ * Unfilled days of one journal: a class day of the pair up to yesterday is unfilled when the
+ * group has no class grade for the subject on that date at all. A student who was absent or
+ * not asked does not make a gap; a day nobody was graded does.
  */
 export function gapOf(
   pair: Pair,
   lessons: readonly LessonOut[],
   term: TermOut,
-  members: readonly MemberOut[],
   grades: readonly GradeOut[],
   today: string,
 ): Gap | null {
-  const graded = new Set(
-    grades
-      .filter((g) => g.kind === "class" && g.lesson_id && g.held_on)
-      .map((g) => `${g.student_id}|${g.lesson_id}|${g.held_on}`),
+  const gradedDays = new Set(
+    grades.filter((g) => g.kind === "class" && g.held_on).map((g) => g.held_on),
   );
-  let empty = 0;
-  let since = "";
+  const unfilledDays = new Set<string>();
   for (const lesson of lessons) {
     if (lesson.group.id !== pair.groupId || lesson.subject.id !== pair.subjectId) continue;
     for (const heldOn of occurrencesOf(
@@ -111,13 +108,9 @@ export function gapOf(
       lesson.weekday,
       lesson.week_parity,
     )) {
-      if (heldOn >= today) continue;
-      let missing = 0;
-      for (const m of members) if (!graded.has(`${m.id}|${lesson.id}|${heldOn}`)) missing++;
-      if (missing === 0) continue;
-      empty += missing;
-      if (!since || heldOn < since) since = heldOn;
+      if (heldOn < today && !gradedDays.has(heldOn)) unfilledDays.add(heldOn);
     }
   }
-  return empty > 0 ? { ...pair, empty, since } : null;
+  if (unfilledDays.size === 0) return null;
+  return { ...pair, unfilled: unfilledDays.size, since: [...unfilledDays].sort()[0] ?? "" };
 }

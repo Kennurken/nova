@@ -122,7 +122,7 @@ describe("TeacherHome", () => {
     renderWithProviders(<TeacherHome />);
     const gaps = await block("Журналы с пропусками");
     const link = await within(gaps).findByRole("link", {
-      name: /SE-24-1, Алгоритмы.*Пустых: \d+/,
+      name: /SE-24-1, Алгоритмы.*Дней без оценок: \d+/,
     });
     expect(link.getAttribute("href")).toBe("/grades");
   });

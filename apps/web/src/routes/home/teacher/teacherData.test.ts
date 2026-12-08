@@ -73,10 +73,6 @@ describe("lessonsThisWeek", () => {
 describe("gapOf", () => {
   const [pair] = pairsOf([lesson("a")]);
   if (!pair) throw new Error("no pair");
-  const members = [
-    { id: "s1", full_name: "A", login: null },
-    { id: "s2", full_name: "B", login: null },
-  ];
   const grade = (studentId: string, heldOn: string): GradeOut => ({
     id: `${studentId}${heldOn}`,
     student_id: studentId,
@@ -89,21 +85,20 @@ describe("gapOf", () => {
     points: 10,
     updated_at: "2026-12-01T00:00:00Z",
   });
+  const short = { ...term, starts_on: "2026-11-30" };
 
-  it("counts empty cells of past classes only and names the earliest date", () => {
-    // Mondays before 2026-12-07 in the term: many; grade everything but two cells.
-    const all: GradeOut[] = [];
-    for (let day = 7; day <= 30; day += 7)
-      all.push(grade("s1", `2026-11-${String(day).padStart(2, "0")}`));
-    const gap = gapOf(pair, [lesson("a")], term, members, all, MONDAY);
-    expect(gap?.empty).toBeGreaterThan(0);
-    expect(gap?.since).toBe("2026-09-07");
+  it("counts past class days nobody was graded on and names the earliest", () => {
+    // Mondays 2026-11-30 and 12-07 are past on the 14th; only the 7th has a grade.
+    const gap = gapOf(pair, [lesson("a")], short, [grade("s1", "2026-12-07")], "2026-12-14");
+    expect(gap).toMatchObject({ unfilled: 1, since: "2026-11-30" });
   });
 
-  it("is null when every cell has a grade", () => {
-    const single = { ...term, starts_on: "2026-12-01" };
-    const full = [grade("s1", "2026-12-07"), grade("s2", "2026-12-07")];
-    // Today is the 14th: only the 7th is past.
-    expect(gapOf(pair, [lesson("a")], single, members, full, "2026-12-14")).toBeNull();
+  it("does not count a day as a gap when only some students were graded", () => {
+    const grades = [grade("s1", "2026-11-30"), grade("s2", "2026-12-07")];
+    expect(gapOf(pair, [lesson("a")], short, grades, "2026-12-14")).toBeNull();
+  });
+
+  it("ignores today and later days", () => {
+    expect(gapOf(pair, [lesson("a")], short, [], "2026-11-30")).toBeNull();
   });
 });

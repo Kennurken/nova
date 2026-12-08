@@ -1,4 +1,4 @@
-import type { GradeOut, LessonOut, MemberOut, TermOut } from "@nova/api-client";
+import type { GradeOut, LessonOut, TermOut } from "@nova/api-client";
 import { Link } from "@tanstack/react-router";
 import { useEffect, useLayoutEffect, useRef } from "react";
 import { cx } from "../../../lib/cx";
@@ -338,16 +338,17 @@ async function loadGaps(api: HomeApi, teacherId: string, today: string): Promise
   const { term, lessons } = schedule;
   const gaps = await Promise.all(
     pairsOf(lessons).map(async (pair) => {
-      const [members, grades]: [MemberOut[], GradeOut[]] = await Promise.all([
-        api.structure.listMembers(pair.groupId),
-        api.grades.list({ group_id: pair.groupId, subject_id: pair.subjectId, term_id: term.id }),
-      ]);
-      return gapOf(pair, lessons, term, members, grades, today);
+      const grades: GradeOut[] = await api.grades.list({
+        group_id: pair.groupId,
+        subject_id: pair.subjectId,
+        term_id: term.id,
+      });
+      return gapOf(pair, lessons, term, grades, today);
     }),
   );
   return gaps
     .filter((g): g is Gap => g !== null)
-    .sort((a, b) => b.empty - a.empty || a.groupCode.localeCompare(b.groupCode));
+    .sort((a, b) => b.unfilled - a.unfilled || a.groupCode.localeCompare(b.groupCode));
 }
 
 function GapsSkeleton() {
@@ -402,7 +403,7 @@ function GapsBlock({ teacherId }: { teacherId: string }) {
                 </span>
               </span>
               <span className="rounded-full bg-signal-tint px-12 py-4 text-small font-bold tabular-nums text-signal">
-                {t("homeTeacher.gaps.empty", { n: gap.empty })}
+                {t("homeTeacher.gaps.empty", { n: gap.unfilled })}
               </span>
             </Link>
           </li>

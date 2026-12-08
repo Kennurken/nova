@@ -81,7 +81,7 @@ function typing(target: EventTarget | null) {
  * with the revision it started from so nobody's work is overwritten silently.
  */
 export function MapEditor() {
-  const { t } = useLocale();
+  const { t, locale } = useLocale();
   const wide = useSyncExternalStore(subscribeWide, isWide, () => true);
   const canvas = useRef<EditorCanvasHandle>(null);
   const [buildings, setBuildings] = useState<BuildingOut[] | null>(null);
@@ -121,7 +121,7 @@ export function MapEditor() {
     return () => {
       cancelled = true;
     };
-  }, [reloadTick]);
+  }, [reloadTick, locale]);
 
   const building = buildingId ?? buildings?.[0]?.id ?? null;
   const key = `${building ?? ""}:${floor}`;

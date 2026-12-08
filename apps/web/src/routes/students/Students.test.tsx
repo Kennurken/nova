@@ -1,6 +1,7 @@
 import { screen, within } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { useLocale } from "../../lib/i18n";
 import { renderWithProviders } from "../../test/render";
 import { Students } from "./Students";
 
@@ -97,6 +98,16 @@ beforeEach(() => {
   studentsApi.search.mockResolvedValue([]);
 });
 
+/** A button standing in for the language switch in the shell. */
+function ToKazakh() {
+  const { setLocale } = useLocale();
+  return (
+    <button type="button" onClick={() => setLocale("kk")}>
+      kk
+    </button>
+  );
+}
+
 describe("Students: groups", () => {
   it("opens the first group's list straight away, no search needed", async () => {
     renderWithProviders(<Students />);
@@ -106,6 +117,23 @@ describe("Students: groups", () => {
       "true",
     );
     expect(structureApi.listMembers).toHaveBeenCalledWith("g1");
+  });
+
+  it("loads the names again in the new language, keeping the list meanwhile", async () => {
+    const user = userEvent.setup();
+    renderWithProviders(
+      <>
+        <ToKazakh />
+        <Students />
+      </>,
+    );
+    await screen.findByText("Ахметов Алихан");
+    structureApi.listMembers.mockImplementation(() => new Promise(() => {}));
+    await user.click(screen.getByRole("button", { name: "kk" }));
+    expect(structureApi.listMembers).toHaveBeenCalledTimes(2);
+    expect(structureApi.listGroups).toHaveBeenCalledTimes(2);
+    // Still the old names, not a skeleton, until the Kazakh ones land.
+    expect(screen.getByText("Ахметов Алихан")).toBeTruthy();
   });
 
   it("switches groups with the chips and shows an empty group's own state", async () => {

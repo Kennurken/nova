@@ -78,7 +78,7 @@ export function StudentCard({
     return () => {
       cancelled = true;
     };
-  }, [studentId, attempt]);
+  }, [studentId, attempt, locale]);
 
   const shownId = loaded?.id;
   const pending = shownId !== studentId;

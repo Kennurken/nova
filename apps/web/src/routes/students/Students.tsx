@@ -57,6 +57,7 @@ type Members = { groupId: string; rows: Row[] } | { groupId: string; error: true
 
 /** The open group's roster, kept per group id so a switch never shows the old list as new. */
 function useMembers(groupId: string | undefined) {
+  const { locale } = useLocale();
   const [members, setMembers] = useState<Members | null>(null);
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
@@ -73,7 +74,7 @@ function useMembers(groupId: string | undefined) {
     return () => {
       cancelled = true;
     };
-  }, [groupId, attempt]);
+  }, [groupId, attempt, locale]);
   const current = members?.groupId === groupId ? members : null;
   return {
     rows: current && "rows" in current ? current.rows : null,
@@ -89,6 +90,7 @@ type Hits = { text: string; rows: Row[] } | { text: string; error: true };
 
 /** Server search across all my groups, debounced; null until the query is long enough. */
 function useSearch(text: string, enabled: boolean) {
+  const { locale } = useLocale();
   const [hits, setHits] = useState<Hits | null>(null);
   const [attempt, setAttempt] = useState(0);
   const active = enabled && text.length >= MIN_QUERY;
@@ -109,7 +111,7 @@ function useSearch(text: string, enabled: boolean) {
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [active, text, attempt]);
+  }, [active, text, attempt, locale]);
   // While a new query is in flight the last answer stays, so the list does not flash.
   return {
     active,
@@ -142,7 +144,7 @@ export function Students({
   onStudentChange,
   canSearch = true,
 }: StudentsProps = {}) {
-  const { t } = useLocale();
+  const { t, locale } = useLocale();
   const [groups, setGroups] = useState<GroupOut[] | null>(null);
   const [groupsFailed, setGroupsFailed] = useState(false);
   const [groupsAttempt, setGroupsAttempt] = useState(0);
@@ -172,7 +174,7 @@ export function Students({
     return () => {
       cancelled = true;
     };
-  }, [groupsAttempt]);
+  }, [groupsAttempt, locale]);
 
   // A known group from the link, "all", or else the first group: never an empty screen.
   const allMode = canSearch && groupChoice === ALL_GROUPS && (groups?.length ?? 0) > 0;

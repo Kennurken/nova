@@ -383,11 +383,8 @@ function LessonItem({
       )}
     >
       <div className="flex items-start justify-between gap-8">
-        <p className="grid text-small font-semibold text-ink tabular-nums">
-          <span>
-            {lesson.starts_at}–{lesson.ends_at}
-          </span>
-          {line ? <span className={current ? "text-signal" : "text-ink"}>{line}</span> : null}
+        <p className="text-small font-semibold text-ink tabular-nums">
+          {lesson.starts_at}–{lesson.ends_at}
         </p>
         {lesson.room ? (
           <Link
@@ -407,6 +404,17 @@ function LessonItem({
           </Link>
         ) : null}
       </div>
+      {/* Its own row: next to the plate a 10rem column would break it into two lines. */}
+      {line ? (
+        <p
+          className={cx(
+            "text-small font-semibold text-pretty tabular-nums",
+            current ? "text-signal" : "text-ink",
+          )}
+        >
+          {line}
+        </p>
+      ) : null}
       <p
         className={cx(
           "text-body font-semibold text-pretty break-words",

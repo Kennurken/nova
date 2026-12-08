@@ -6,6 +6,7 @@ import { prefersReducedMotion } from "../../lib/motion";
 import { readLastJournal, writeLastJournal } from "../../lib/prefs";
 import { useAuth } from "../../lib/useAuth";
 import { formatDayMonth, occurrencesOf, todayIso } from "../../lib/weeks";
+import { JournalGridSkeleton } from "../../ui/PageSkeletons";
 import { PageHeader } from "../../ui/PageHeader";
 import { Panel } from "../../ui/Panel";
 import { Select } from "../../ui/Select";
@@ -478,6 +479,8 @@ export function GradesJournal({ initial, onSelectionChange }: GradesJournalProps
             <Panel>
               <ErrorState onRetry={retry} />
             </Panel>
+          ) : !lessons ? (
+            <JournalGridSkeleton />
           ) : !groupId || !subjectId ? (
             <Panel>
               <EmptyState title={t("grades.pickTitle")} text={t("grades.pickText")} />

@@ -302,12 +302,11 @@
     transition-duration: var(--nova-dur-exit);
   }
 
+  /* Reduced motion: no travel; the global rule above makes the fade instant. */
   @media (prefers-reduced-motion: reduce) {
     .nova-toast,
     .nova-toast[data-leaving] {
       translate: none;
-      transition-property: opacity;
-      transition-duration: 120ms; /* motion.reducedFade */
     }
 
     .nova-toast {

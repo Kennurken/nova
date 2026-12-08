@@ -17,7 +17,8 @@ import { floorOf } from "../../lib/roomStatus";
 import { buttonClass } from "../../ui/Button";
 import { CheckIcon, SpinnerIcon } from "../../ui/icons";
 import { PageHeader } from "../../ui/PageHeader";
-import { ErrorState, LoadingState } from "../../ui/States";
+import { EditorSkeleton } from "../../ui/PageSkeletons";
+import { ErrorState } from "../../ui/States";
 import { toast } from "../../ui/Toast";
 import { FloorSwitcher } from "../map/FloorSwitcher";
 import type { PlaceInfo } from "../map/PlanShapes";
@@ -396,7 +397,7 @@ export function MapEditor() {
     return (
       <>
         {header}
-        <LoadingState />
+        <EditorSkeleton />
       </>
     );
   }

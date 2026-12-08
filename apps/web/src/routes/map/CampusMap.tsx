@@ -26,7 +26,8 @@ import { floorOf, lessonsOn, roomNow } from "../../lib/roomStatus";
 import { todayIso } from "../../lib/weeks";
 import { PageHeader } from "../../ui/PageHeader";
 import { RoomPlate } from "../../ui/RoomPlate";
-import { EmptyState, ErrorState, LoadingState } from "../../ui/States";
+import { PlanSkeleton } from "../../ui/PageSkeletons";
+import { EmptyState, ErrorState } from "../../ui/States";
 import { StatusChip } from "../../ui/StatusChip";
 import { TextField } from "../../ui/TextField";
 import { buildCampus } from "./campus";
@@ -234,7 +235,7 @@ export function CampusMap() {
     return (
       <>
         <PageHeader title={t("map.title")} />
-        <LoadingState />
+        <PlanSkeleton />
       </>
     );
   }

@@ -117,6 +117,8 @@ export function Toaster() {
     () => false,
   );
   const [hovered, setHovered] = useState(false);
+  // Leaving the cabinet (sign-out) takes its toasts along: none waits for the next person.
+  useEffect(() => clearToasts, []);
 
   // The region is always in the page, so screen readers hear the first toast too.
   return (

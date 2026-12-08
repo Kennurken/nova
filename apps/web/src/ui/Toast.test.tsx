@@ -57,4 +57,12 @@ describe("Toaster", () => {
     act(() => vi.advanceTimersByTime(TOAST_VISIBLE_MS));
     expect(screen.getByText("Сохранено").closest("[data-leaving]")).not.toBeNull();
   });
+
+  it("drops its toasts when the shell goes away", () => {
+    const { unmount } = renderWithProviders(<Toaster />);
+    act(() => void toast("Сохранено"));
+    unmount();
+    renderWithProviders(<Toaster />);
+    expect(screen.queryByText("Сохранено")).toBeNull();
+  });
 });

@@ -484,3 +484,93 @@ describe("demoFetch over the whole demo university", () => {
     expect(names).toEqual([...names].sort((a, b) => a.localeCompare(b, "en")));
   });
 });
+
+describe("demoFetch floor plans (FE8, U5)", () => {
+  interface Plan {
+    floor: number;
+    width: number;
+    height: number;
+    revision: number;
+    shapes: { id: string; kind: string; room_id: string | null }[];
+  }
+
+  async function mainBuilding(token: string) {
+    const buildings = (await json(await get("/structure/buildings", token))) as unknown as {
+      id: string;
+      name: string;
+    }[];
+    return required(
+      buildings.find((b) => b.name === "Главный корпус"),
+      "the main building",
+    ).id;
+  }
+
+  it("serves every floor of a building, the ground floor with a lecture hall", async () => {
+    const token = await signIn("st.se241.01");
+    const building = await mainBuilding(token);
+    const plans = (await json(
+      await get(`/structure/floor-plans?building_id=${building}`, token),
+    )) as unknown as Plan[];
+    expect(plans.map((p) => p.floor)).toEqual([1, 2, 3]);
+    const ground = required(plans[0], "floor 1");
+    expect(ground.shapes.some((s) => s.kind === "hall" && s.room_id)).toBe(true);
+    expect(ground.shapes.filter((s) => s.room_id).length).toBe(6);
+  });
+
+  it("lets only the admin save, bumps the revision and refuses a stale one", async () => {
+    const admin = await signIn("demo.admin");
+    const building = await mainBuilding(admin);
+    const [plan] = (await json(
+      await get(`/structure/floor-plans?building_id=${building}`, admin),
+    )) as unknown as Plan[];
+    const body = { ...required(plan, "floor 1"), shapes: plan?.shapes.slice(1) ?? [] };
+
+    const student = await signIn("st.se241.01");
+    expect((await put(`/structure/floor-plans/${building}/1`, body, student)).status).toBe(403);
+
+    const saved = (await json(
+      await put(`/structure/floor-plans/${building}/1`, body, admin),
+    )) as unknown as Plan;
+    expect(saved.revision).toBe(body.revision + 1);
+    expect(saved.shapes).toHaveLength(body.shapes.length);
+
+    const stale = await put(`/structure/floor-plans/${building}/1`, body, admin);
+    expect(stale.status).toBe(409);
+  });
+
+  it("refuses a shape outside the sheet and a room placed twice", async () => {
+    const admin = await signIn("demo.admin");
+    const building = await mainBuilding(admin);
+    const plans = (await json(
+      await get(`/structure/floor-plans?building_id=${building}`, admin),
+    )) as unknown as Plan[];
+    const ground = required(plans[0], "floor 1");
+    const outside = {
+      ...ground,
+      shapes: [
+        {
+          id: "x",
+          kind: "wc",
+          x: 0,
+          y: 0,
+          w: ground.width + 10,
+          h: 10,
+          room_id: null,
+          label: null,
+        },
+      ],
+    };
+    expect((await put(`/structure/floor-plans/${building}/1`, outside, admin)).status).toBe(422);
+    const roomOfFloor2 = required(
+      plans[1]?.shapes.find((s) => s.room_id)?.room_id,
+      "a room on floor 2",
+    );
+    const twice = {
+      ...ground,
+      shapes: [
+        { id: "y", kind: "room", x: 0, y: 0, w: 10, h: 10, room_id: roomOfFloor2, label: null },
+      ],
+    };
+    expect((await put(`/structure/floor-plans/${building}/1`, twice, admin)).status).toBe(422);
+  });
+});

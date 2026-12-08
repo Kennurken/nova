@@ -1,0 +1,74 @@
+import { describe, expect, it } from "vitest";
+import { PlanViewport, project, rubberband, type Matrix } from "./viewport";
+
+function setup() {
+  let last: Matrix = { x: 0, y: 0, k: 1 };
+  const viewport = new PlanViewport({ apply: (m) => (last = m), reduced: () => true });
+  viewport.setSize(1000, 500);
+  viewport.setContent({ x: 0, y: 0, w: 400, h: 200 });
+  return { viewport, matrix: () => last };
+}
+
+describe("PlanViewport", () => {
+  it("fits the whole floor into the panel, centred", () => {
+    const { viewport, matrix } = setup();
+    // (1000 - 48) / 400 = 2.38 and (500 - 48) / 200 = 2.26: height decides.
+    expect(viewport.view.k).toBeCloseTo(2.26);
+    expect(viewport.zoom).toBeCloseTo(1);
+    const m = matrix();
+    expect(m.x + 200 * m.k).toBeCloseTo(500);
+    expect(m.y + 100 * m.k).toBeCloseTo(250);
+  });
+
+  it("zooms about the pointer: the plan point under it stays put", () => {
+    const { viewport } = setup();
+    const before = viewport.toPlan(300, 200);
+    viewport.zoomBy(2, 300, 200, false);
+    const after = viewport.toPlan(300, 200);
+    expect(after.x).toBeCloseTo(before.x);
+    expect(after.y).toBeCloseTo(before.y);
+    expect(viewport.zoom).toBeCloseTo(2);
+  });
+
+  it("keeps scale and position within limits", () => {
+    const { viewport } = setup();
+    viewport.zoomBy(1000, 500, 250, false);
+    expect(viewport.view.k).toBe(viewport.maxScale);
+    viewport.zoomBy(0.0001, 500, 250, false);
+    expect(viewport.view.k).toBe(viewport.minScale);
+    // Smaller than the panel: the plan stays in the middle however far it is pushed.
+    viewport.panBy(5000, 5000);
+    expect(viewport.view.cx).toBe(200);
+    expect(viewport.view.cy).toBe(100);
+  });
+
+  it("brings a room to the middle, at least as close as now", () => {
+    const { viewport } = setup();
+    viewport.centerOn({ x: 300, y: 20, w: 90, h: 70 }, false);
+    const m = viewport.toMatrix();
+    const k = viewport.view.k;
+    expect(k).toBeGreaterThan(viewport.fitScale);
+    // A room at the plan's edge cannot reach the middle, but it is wholly on screen.
+    expect(m.x + 300 * k).toBeGreaterThanOrEqual(0);
+    expect(m.x + 390 * k).toBeLessThanOrEqual(1000);
+    expect(m.y + 20 * k).toBeGreaterThanOrEqual(0);
+    expect(m.y + 90 * k).toBeLessThanOrEqual(500);
+  });
+
+  it("projects a flick and resists past an edge", () => {
+    expect(project(1)).toBeCloseTo(499);
+    expect(project(-0.5)).toBeCloseTo(-249.5);
+    expect(rubberband(100, 500)).toBeLessThan(100);
+    expect(rubberband(200, 500)).toBeGreaterThan(rubberband(100, 500));
+    expect(rubberband(-100, 500)).toBeCloseTo(-rubberband(100, 500));
+  });
+
+  it("opens a long floor on a phone bigger than 'whole floor', and fit still shows all of it", () => {
+    const viewport = new PlanViewport({ reduced: () => true });
+    viewport.setSize(328, 480);
+    viewport.setContent({ x: 0, y: 0, w: 460, h: 190 });
+    expect(viewport.zoom).toBeGreaterThan(1.5);
+    viewport.fit(false);
+    expect(viewport.zoom).toBeCloseTo(1);
+  });
+});

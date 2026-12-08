@@ -1,6 +1,13 @@
-import type { BuildingOut, LessonOut, RoomOut, TermOut } from "@nova/api-client";
+import type {
+  BuildingOut,
+  FloorPlanOut,
+  LessonOut,
+  PlanShape,
+  RoomOut,
+  TermOut,
+} from "@nova/api-client";
 import { useNavigate, useSearch } from "@tanstack/react-router";
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { structureApi } from "../../lib/authStore";
 import { cx } from "../../lib/cx";
 import { useLocale } from "../../lib/i18n";
@@ -12,7 +19,10 @@ import { RoomPlate } from "../../ui/RoomPlate";
 import { EmptyState, ErrorState, LoadingState } from "../../ui/States";
 import { StatusChip } from "../../ui/StatusChip";
 import { TextField } from "../../ui/TextField";
-import { FloorPlan } from "./FloorPlan";
+import { buildCampus } from "./campus";
+import { FloorSwitcher } from "./FloorSwitcher";
+import { MapCanvas } from "./MapCanvas";
+import type { PlaceInfo } from "./PlanShapes";
 
 function nowMinutes(): number {
   const now = new Date();
@@ -24,6 +34,7 @@ interface Loaded {
   rooms: RoomOut[];
   lessons: LessonOut[];
   term: TermOut | undefined;
+  plans: FloorPlanOut[];
 }
 
 /**
@@ -40,7 +51,9 @@ export function CampusMap() {
   const [data, setData] = useState<Loaded | null>(null);
   const [failed, setFailed] = useState(false);
   const [reloadTick, setReloadTick] = useState(0);
-  const [view, setView] = useState<{ building: string; floor: number } | null>(null);
+  const [view, setView] = useState<{ building: string; floor: number; direction: number } | null>(
+    null,
+  );
   const [query, setQuery] = useState("");
   const [now, setNow] = useState(nowMinutes);
   const today = todayIso();
@@ -60,10 +73,15 @@ export function CampusMap() {
           structureApi.listTerms({ on: today }),
         ]);
         const term = terms.find((candidate) => candidate.week !== null) ?? terms[0];
-        const lessons = term ? await structureApi.listLessons({ term_id: term.id }) : [];
+        const [lessons, plans] = await Promise.all([
+          term ? structureApi.listLessons({ term_id: term.id }) : Promise.resolve([]),
+          Promise.all(buildings.map((b) => structureApi.listFloorPlans(b.id))).then((lists) =>
+            lists.flat(),
+          ),
+        ]);
         if (cancelled) return;
         setFailed(false);
-        setData({ buildings, rooms, lessons, term });
+        setData({ buildings, rooms, lessons, term, plans });
       } catch {
         if (!cancelled) setFailed(true);
       }
@@ -78,8 +96,15 @@ export function CampusMap() {
 
   // The room in the URL decides the building and floor until the person picks another;
   // without one, start at the first building's first floor.
-  const buildingId = view?.building ?? selected?.building_id ?? data?.buildings[0]?.id ?? null;
-  const floor = view?.floor ?? (selected ? floorOf(selected.name) : 1);
+  const campus = useMemo(() => (data ? buildCampus(data.rooms, data.plans) : null), [data]);
+  const spot = selected && campus ? campus.whereIs(selected.id) : null;
+  const buildingId = view?.building ?? spot?.buildingId ?? data?.buildings[0]?.id ?? null;
+  const floors = campus && buildingId ? campus.floorsOf(buildingId) : [];
+  const floor = view?.floor ?? spot?.floor ?? floors[0] ?? 1;
+  const roomNames = useMemo(
+    () => new Map((data?.rooms ?? []).map((room) => [room.id, room.name])),
+    [data],
+  );
 
   const todays = useMemo(
     () => (data?.term ? lessonsOn(data.lessons, data.term, today) : []),
@@ -87,13 +112,13 @@ export function CampusMap() {
   );
   const statusOf = useMemo(() => (roomId: string) => roomNow(roomId, todays, now), [todays, now]);
 
-  const buildingRooms = (data?.rooms ?? []).filter((room) => room.building_id === buildingId);
-  const floors = [...new Set(buildingRooms.map((room) => floorOf(room.name)))].sort(
-    (a, b) => a - b,
+  const place = useCallback(
+    (shape: PlanShape): PlaceInfo => ({
+      number: shape.room_id ? (roomNames.get(shape.room_id) ?? null) : null,
+      now: shape.room_id ? statusOf(shape.room_id) : null,
+    }),
+    [roomNames, statusOf],
   );
-  const floorRooms = buildingRooms
-    .filter((room) => floorOf(room.name) === floor)
-    .sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
 
   const needle = query.trim().toLowerCase();
   const results = needle
@@ -132,6 +157,12 @@ export function CampusMap() {
     );
   }
 
+  const plan = campus?.planOf(buildingId ?? "", floor) ?? {
+    width: 1,
+    height: 1,
+    shapes: [],
+    auto: false,
+  };
   const planTitle = t("map.planTitle", {
     building: buildingName(buildingId ?? ""),
     floor: floor ?? 1,
@@ -168,7 +199,9 @@ export function CampusMap() {
                       <span className="grid gap-2">
                         <span className="text-small text-sub">
                           {buildingName(room.building_id)},{" "}
-                          {t("room.floor", { floor: floorOf(room.name) })}
+                          {t("room.floor", {
+                            floor: campus?.whereIs(room.id)?.floor ?? floorOf(room.name),
+                          })}
                         </span>
                         <StatusChip
                           status={statusOf(room.id).status}
@@ -191,6 +224,7 @@ export function CampusMap() {
             <RoomCard
               room={selected}
               building={buildingName(selected.building_id)}
+              floor={spot?.floor ?? floorOf(selected.name)}
               now={statusOf(selected.id)}
             />
           ) : (
@@ -206,7 +240,13 @@ export function CampusMap() {
                   <ToggleButton
                     key={b.id}
                     pressed={b.id === buildingId}
-                    onClick={() => setView({ building: b.id, floor: 1 })}
+                    onClick={() =>
+                      setView({
+                        building: b.id,
+                        floor: campus?.floorsOf(b.id)[0] ?? 1,
+                        direction: 0,
+                      })
+                    }
                   >
                     {b.name}
                   </ToggleButton>
@@ -214,33 +254,27 @@ export function CampusMap() {
               </div>
             ) : null}
             {floors.length > 1 ? (
-              <div role="group" aria-label={t("map.floor")} className="flex gap-4">
-                {floors.map((f) => (
-                  <ToggleButton
-                    key={f}
-                    label={`${t("map.floor")} ${f}`}
-                    pressed={f === floor}
-                    onClick={() => setView({ building: buildingId ?? "", floor: f })}
-                  >
-                    {f}
-                  </ToggleButton>
-                ))}
-              </div>
+              <FloorSwitcher
+                floors={floors}
+                value={floor}
+                onChange={(f) =>
+                  setView({ building: buildingId ?? "", floor: f, direction: Math.sign(f - floor) })
+                }
+              />
             ) : null}
           </div>
-          <Panel padded>
-            <div className="overflow-x-auto">
-              <div className="min-w-[36rem]">
-                <FloorPlan
-                  title={planTitle}
-                  rooms={floorRooms}
-                  statusOf={statusOf}
-                  selectedId={selected?.id ?? null}
-                  onSelect={select}
-                />
-              </div>
-            </div>
-          </Panel>
+          <MapCanvas
+            title={planTitle}
+            plan={plan}
+            floorKey={`${buildingId ?? ""}:${floor}`}
+            direction={view?.direction ?? 0}
+            place={place}
+            selectedRoomId={selected?.id ?? null}
+            focusRoomId={selected?.id ?? plan.shapes.find((s) => s.room_id)?.room_id ?? null}
+            onSelect={select}
+            className="h-[min(68vh,40rem)] min-h-[22rem]"
+          />
+          {plan.auto ? <p className="text-small text-sub">{t("map.autoPlan")}</p> : null}
           <p className="text-small text-sub">{t("map.legend")}</p>
         </div>
       </div>
@@ -278,7 +312,17 @@ function ToggleButton({
   );
 }
 
-function RoomCard({ room, building, now }: { room: RoomOut; building: string; now: RoomNow }) {
+function RoomCard({
+  room,
+  building,
+  floor,
+  now,
+}: {
+  room: RoomOut;
+  building: string;
+  floor: number;
+  now: RoomNow;
+}) {
   const { t } = useLocale();
   return (
     <Panel padded>
@@ -292,7 +336,7 @@ function RoomCard({ room, building, now }: { room: RoomOut; building: string; no
           />
           <div className="grid gap-4">
             <p className="text-small text-sub">
-              {building}, {t("room.floor", { floor: floorOf(room.name) })}
+              {building}, {t("room.floor", { floor })}
             </p>
             <StatusChip status={now.status} {...(now.until ? { until: now.until } : {})} />
           </div>

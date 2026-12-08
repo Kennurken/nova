@@ -408,12 +408,18 @@
     "building": "Building",
     "floor": "Floor",
     "stairs": "Stairs",
-    "legend": "Bar by the door: green is free, orange frees up soon, red has a class on. Status by the timetable.",
+    "legend": "Every room shows its status in words and colour: free, free soon, busy. Status follows the timetable.",
     "nowClass": "Now: {subject}, {group}",
     "nextClass": "Next at {time}: {subject}, {group}",
     "noMoreToday": "No more classes today",
     "emptyTitle": "No rooms yet",
-    "emptyText": "The university admin adds buildings and rooms when importing the structure."
+    "emptyText": "The university admin adds buildings and rooms when importing the structure.",
+    "zoomIn": "Zoom in",
+    "zoomOut": "Zoom out",
+    "fit": "Whole floor",
+    "zoomLevel": "Zoom {percent}%",
+    "canvasHint": "Drag to move the plan. Zoom with a pinch, Ctrl and the wheel, or the plus and minus keys; 0 shows the whole floor.",
+    "autoPlan": "Laid out from room numbers: this floor has no drawn plan yet."
   },
   "landing": {
     "nav": {
@@ -622,6 +628,18 @@
       "demo": "In the demo all people and data are fictional.",
       "rights": "© 2026 Nova",
       "nav": "Site sections"
+    }
+  },
+  "plan": {
+    "kind": {
+      "room": "Room",
+      "hall": "Lecture hall",
+      "corridor": "Corridor",
+      "stairs": "Stairs",
+      "elevator": "Lift",
+      "wc": "Toilets",
+      "entrance": "Entrance",
+      "label": "Label"
     }
   }
 }

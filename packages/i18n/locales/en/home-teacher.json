@@ -1,5 +1,44 @@
 {
   "homeTeacher": {
-    "title": "Teacher home"
+    "title": "Teacher home",
+    "openSchedule": "Open schedule",
+    "minutes": "{m} min",
+    "hours": "{h} h",
+    "hoursMinutes": "{h} h {m} min",
+    "next": {
+      "title": "Next lesson",
+      "in": "In {time}",
+      "now": "In progress, {time} left",
+      "tomorrow": "Tomorrow",
+      "openJournal": "Open journal",
+      "showOnMap": "Show on map",
+      "emptyTitle": "No upcoming lessons",
+      "emptyText": "Nothing is scheduled for the coming week."
+    },
+    "timeline": {
+      "title": "Today by the clock",
+      "now": "now",
+      "current": "in progress",
+      "done": "finished",
+      "emptyTitle": "No lessons today",
+      "emptyText": "See the schedule for the next classes."
+    },
+    "gaps": {
+      "title": "Journals with gaps",
+      "summary": "Journals with empty cells: {n}",
+      "since": "since {date}",
+      "empty": "Empty: {n}",
+      "emptyTitle": "All journals are filled in",
+      "emptyText": "Every student has points for the lessons that have passed.",
+      "openJournal": "Open journal"
+    },
+    "stats": {
+      "title": "My load",
+      "groups": "Groups",
+      "students": "Students",
+      "week": "Lessons this week",
+      "emptyTitle": "No lessons this term",
+      "emptyText": "Your load shows up once classes are assigned to you."
+    }
   }
 }

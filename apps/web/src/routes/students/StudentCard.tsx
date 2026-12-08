@@ -245,7 +245,13 @@ export function StudentCard({
       </div>
 
       {failed ? (
-        <ErrorState title={t("students.card.loadError")} onRetry={() => setAttempt((n) => n + 1)} />
+        <ErrorState
+          title={t("students.card.loadError")}
+          onRetry={() => {
+            setLoaded(null);
+            setAttempt((n) => n + 1);
+          }}
+        />
       ) : (
         <div
           ref={body}

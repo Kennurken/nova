@@ -214,7 +214,13 @@ export function Schedule({ initial, onSelectionChange }: ScheduleProps = {}) {
     return (
       <>
         <PageHeader title={t("schedule.title")} />
-        <ErrorState onRetry={() => setReloadTick((n) => n + 1)} />
+        <ErrorState
+          onRetry={() => {
+            // Back to the skeleton at once: the press is answered, not left hanging.
+            setFailed(false);
+            setReloadTick((n) => n + 1);
+          }}
+        />
       </>
     );
   }

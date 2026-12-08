@@ -287,7 +287,11 @@ export function GradesJournal({ initial, onSelectionChange }: GradesJournalProps
     setHistory({ gradeId, returnTo: active instanceof HTMLElement ? active : null });
   }, []);
 
+  // Back to loading at once: the press is answered, not left on the error until the reply.
   function retry() {
+    setTermsError(false);
+    setLessonsError(false);
+    setTableError(false);
     setReloadTick((tick) => tick + 1);
   }
 

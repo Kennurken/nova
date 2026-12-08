@@ -227,7 +227,13 @@ export function CampusMap() {
     return (
       <>
         <PageHeader title={t("map.title")} />
-        <ErrorState onRetry={() => setReloadTick((n) => n + 1)} />
+        <ErrorState
+          onRetry={() => {
+            // Back to the skeleton at once: the press is answered, not left hanging.
+            setFailed(false);
+            setReloadTick((n) => n + 1);
+          }}
+        />
       </>
     );
   }

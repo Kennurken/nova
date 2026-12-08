@@ -78,7 +78,10 @@ function useMembers(groupId: string | undefined) {
   return {
     rows: current && "rows" in current ? current.rows : null,
     error: current !== null && "error" in current,
-    retry: () => setAttempt((n) => n + 1),
+    retry: () => {
+      setMembers(null);
+      setAttempt((n) => n + 1);
+    },
   };
 }
 
@@ -112,7 +115,10 @@ function useSearch(text: string, enabled: boolean) {
     active,
     rows: active && hits && "rows" in hits ? hits.rows : null,
     error: active && hits?.text === text && "error" in hits,
-    retry: () => setAttempt((n) => n + 1),
+    retry: () => {
+      setHits(null);
+      setAttempt((n) => n + 1);
+    },
   };
 }
 

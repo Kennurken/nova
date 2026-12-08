@@ -8,7 +8,14 @@ import { buttonClass } from "../../../ui/Button";
 import { Skeleton } from "../../../ui/States";
 import { HomeBlock } from "../HomeBlock";
 import { useHomeLoad, useToday } from "../useHomeLoad";
-import { loadEntries, pluralForm, shortName, type ChangeEntry } from "../batches";
+import {
+  entryKey,
+  entryTarget,
+  loadEntries,
+  pluralForm,
+  shortName,
+  type ChangeEntry,
+} from "../batches";
 import { loadCurated, relativeTime } from "./data";
 import { useRowsEntrance } from "./Stagger";
 
@@ -41,30 +48,17 @@ interface Names {
 const formatAverage = (n: number, locale: string) =>
   n.toLocaleString(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 
-function entryTarget(entry: ChangeEntry) {
-  if (entry.type === "correction") {
-    const g = entry.grade;
-    return { group: g.group_id, subject: g.subject_id, term: g.term_id, date: g.held_on };
-  }
-  return {
-    group: entry.groupId,
-    subject: entry.subjectId,
-    term: entry.termId,
-    date: entry.heldOn,
-  };
-}
-
 function Row({ entry, names, nowMs }: { entry: ChangeEntry; names: Names; nowMs: number }) {
   const { t, locale } = useLocale();
   const target = entryTarget(entry);
-  const gradeKind = entry.type === "correction" ? entry.grade.kind : entry.gradeKind;
+  const gradeKind = target.kind;
   const what =
-    gradeKind === "class" && target.date
-      ? t("homeCurator.changes.classOn", { date: formatDayMonth(target.date, locale) })
+    gradeKind === "class" && target.heldOn
+      ? t("homeCurator.changes.classOn", { date: formatDayMonth(target.heldOn, locale) })
       : t(`homeCurator.kind.${gradeKind === "class" ? "exam" : gradeKind}`);
   const actor = entry.type === "correction" ? entry.event : entry.actor;
   const actorName = shortName(actor?.actor_name) ?? t("homeCurator.changes.unknownActor");
-  const where = [names.subjects.get(target.subject), names.groups.get(target.group), what]
+  const where = [names.subjects.get(target.subjectId), names.groups.get(target.groupId), what]
     .filter(Boolean)
     .join(" \u00b7 ");
   const num = (n: number) => n.toLocaleString(locale);
@@ -73,10 +67,10 @@ function Row({ entry, names, nowMs }: { entry: ChangeEntry; names: Names; nowMs:
       <Link
         to="/grades"
         search={journalSearch({
-          group: target.group,
-          subject: target.subject,
-          term: target.term,
-          date: target.date ?? undefined,
+          group: target.groupId,
+          subject: target.subjectId,
+          term: target.termId,
+          date: target.heldOn ?? undefined,
         })}
         className="grid gap-4 rounded-sm px-8 py-8 transition-colors duration-state hover:bg-paper stack:grid-cols-[minmax(0,1fr)_auto_minmax(0,14rem)] stack:items-center stack:gap-16"
       >
@@ -191,12 +185,7 @@ export function ChangesBlock({ index, className }: { index: number; className: s
     >
       <ul ref={list} className="-mx-8 grid divide-y divide-line">
         {data?.entries.map((entry) => (
-          <Row
-            key={entry.type === "correction" ? entry.grade.id : (entry.gradeIds[0] ?? "")}
-            entry={entry}
-            names={data.names}
-            nowMs={data.at}
-          />
+          <Row key={entryKey(entry)} entry={entry} names={data.names} nowMs={data.at} />
         ))}
       </ul>
     </HomeBlock>

@@ -1,24 +1,41 @@
 import { useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
-import type { GradeEventOut, GradeOut } from "@nova/api-client";
 import { cx } from "../../../lib/cx";
 import { useLocale } from "../../../lib/i18n";
 import { formatDayMonth } from "../../../lib/weeks";
 import { buttonClass } from "../../../ui/Button";
 import { Skeleton } from "../../../ui/States";
+import { journalSearch } from "../../grades/links";
+import {
+  loadEntries,
+  pluralForm,
+  shortName,
+  entryKey,
+  entryTarget,
+  type ChangeEntry,
+} from "../batches";
 import { HomeBlock } from "../HomeBlock";
 import { useHomeLoad } from "../useHomeLoad";
 import { formatAgo, pageAll } from "./data";
 import { useStaggerRows } from "./useStaggerRows";
 
-const ROWS = 6;
-
-interface RecordRow {
-  grade: GradeOut;
-  events: GradeEventOut[];
-  student: string | null;
-  subject: string | null;
+interface Names {
+  students: ReadonlyMap<string, string>;
+  subjects: ReadonlyMap<string, string>;
+  groups: ReadonlyMap<string, string>;
 }
+
+interface Records {
+  entries: ChangeEntry[];
+  names: Names;
+}
+
+const GRADES_KEY = {
+  one: "homeAdmin.records.gradesOne",
+  few: "homeAdmin.records.gradesFew",
+  many: "homeAdmin.records.gradesMany",
+  other: "homeAdmin.records.gradesOther",
+} as const;
 
 function RecordsSkeleton() {
   return (
@@ -33,79 +50,103 @@ function RecordsSkeleton() {
   );
 }
 
-function RecordsList({ rows }: { rows: RecordRow[] }) {
+function RecordsList({ entries, names }: Records) {
   const { t, locale } = useLocale();
   const list = useRef<HTMLUListElement>(null);
   useStaggerRows(list);
   const [nowMs] = useState(() => Date.now());
   const num = (n: number) => n.toLocaleString(locale);
 
-  const kindOf = (grade: GradeOut) =>
-    grade.kind === "class"
-      ? t("homeAdmin.records.classKind", {
-          date: grade.held_on ? formatDayMonth(grade.held_on, locale) : "",
-        })
-      : t(`homeAdmin.records.${grade.kind}`);
-
   return (
     <ul ref={list} aria-label={t("homeAdmin.records.list")} className="divide-y divide-line">
-      {rows.map(({ grade, events, student, subject }, i) => {
-        const last = events[events.length - 1];
-        const changed = last?.old_points != null;
+      {entries.map((entry, i) => {
+        const correction = entry.type === "correction";
+        const { groupId, subjectId, termId, kind, heldOn } = entryTarget(entry);
+        const what =
+          kind === "class"
+            ? t("homeAdmin.records.classKind", {
+                date: heldOn ? formatDayMonth(heldOn, locale) : "",
+              })
+            : t(`homeAdmin.records.${kind}`);
+        const where = [
+          names.subjects.get(subjectId) ?? t("homeAdmin.records.unknownSubject"),
+          names.groups.get(groupId),
+          what,
+        ]
+          .filter(Boolean)
+          .join(" \u00b7 ");
+        const actor = correction ? entry.event : entry.actor;
+        const who = shortName(actor?.actor_name) ?? t("homeAdmin.records.unknownActor");
         return (
-          <li key={grade.id} className={cx("grid gap-2 py-10", i === 0 && "pt-0")}>
-            <div className="flex items-baseline justify-between gap-12">
-              <span className="min-w-0 break-words font-semibold">
-                {student ?? t("homeAdmin.records.unknownStudent")}
+          <li key={entryKey(entry)}>
+            <Link
+              to="/grades"
+              search={journalSearch({
+                group: groupId,
+                subject: subjectId,
+                term: termId,
+                date: heldOn ?? undefined,
+              })}
+              className={cx(
+                "grid gap-2 rounded-sm py-10 transition-colors duration-state hover:bg-paper",
+                i === 0 && "pt-0",
+              )}
+            >
+              <span className="flex items-baseline justify-between gap-12">
+                <span className="min-w-0 break-words font-semibold">
+                  {entry.type === "correction"
+                    ? (names.students.get(entry.grade.student_id) ??
+                      t("homeAdmin.records.unknownStudent"))
+                    : t(GRADES_KEY[pluralForm(locale, entry.count)], { count: num(entry.count) })}
+                </span>
+                <span className="shrink-0 font-bold tabular-nums">
+                  {entry.type === "correction" ? (
+                    entry.was !== null && entry.was !== entry.now ? (
+                      <>
+                        <span aria-hidden="true">
+                          {num(entry.was)} {"\u2192"} {num(entry.now)}
+                        </span>
+                        <span className="sr-only">
+                          {t("homeAdmin.records.changed", {
+                            from: num(entry.was),
+                            to: num(entry.now),
+                          })}
+                        </span>
+                      </>
+                    ) : (
+                      <>
+                        <span aria-hidden="true">{num(entry.now)}</span>
+                        <span className="sr-only">
+                          {t("homeAdmin.records.first", { points: num(entry.now) })}
+                        </span>
+                      </>
+                    )
+                  ) : (
+                    t("homeAdmin.records.average", { value: formatAverage(entry.average, locale) })
+                  )}
+                </span>
               </span>
-              <span className="shrink-0 font-bold tabular-nums">
-                {last && changed ? (
-                  <>
-                    <span aria-hidden="true">
-                      {num(last.old_points ?? 0)} → {num(last.new_points)}
-                    </span>
-                    <span className="sr-only">
-                      {t("homeAdmin.records.changed", {
-                        from: num(last.old_points ?? 0),
-                        to: num(last.new_points),
-                      })}
-                    </span>
-                  </>
-                ) : (
-                  <>
-                    <span aria-hidden="true">{num(grade.points)}</span>
-                    <span className="sr-only">
-                      {t("homeAdmin.records.first", { points: num(grade.points) })}
-                    </span>
-                  </>
-                )}
+              <span className="flex flex-wrap items-baseline gap-x-8 text-small text-sub">
+                <span className="min-w-0 break-words">{where}</span>
+                {correction ? (
+                  <span className="rounded-sm bg-signal-tint px-6 text-micro font-semibold text-signal">
+                    {t("homeAdmin.records.corrected")}
+                  </span>
+                ) : null}
               </span>
-            </div>
-            <div className="flex flex-wrap items-baseline gap-x-8 text-small text-sub">
-              <span className="min-w-0 break-words">
-                {subject ?? t("homeAdmin.records.unknownSubject")}, {kindOf(grade)}
+              <span className="text-small text-sub">
+                {actor
+                  ? t("homeAdmin.records.by", { name: who, role: t(`role.${actor.actor_role}`) })
+                  : who}
+                {", "}
+                {formatAgo(entry.latestAt, locale, nowMs)}
               </span>
-              {events.length > 1 ? (
-                <span className="rounded-sm bg-signal-tint px-6 text-micro font-semibold text-signal">
-                  {t("homeAdmin.records.corrected")}
+              {correction && entry.reason ? (
+                <span className="text-small break-words">
+                  {t("homeAdmin.records.reason", { reason: entry.reason })}
                 </span>
               ) : null}
-            </div>
-            <p className="text-small text-sub">
-              {last
-                ? t("homeAdmin.records.by", {
-                    name: last.actor_name ?? t("homeAdmin.records.unknownActor"),
-                    role: t(`role.${last.actor_role}`),
-                  })
-                : t("homeAdmin.records.unknownActor")}
-              {", "}
-              {formatAgo(grade.updated_at, locale, nowMs)}
-            </p>
-            {last?.reason ? (
-              <p className="text-small break-words">
-                {t("homeAdmin.records.reason", { reason: last.reason })}
-              </p>
-            ) : null}
+            </Link>
           </li>
         );
       })}
@@ -113,28 +154,30 @@ function RecordsList({ rows }: { rows: RecordRow[] }) {
   );
 }
 
+const formatAverage = (n: number, locale: string) =>
+  n.toLocaleString(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+
 export function RecordsBlock() {
   const { t } = useLocale();
-  const load = useHomeLoad<RecordRow[]>(async (api) => {
+  const load = useHomeLoad<Records>(async (api) => {
     const grades = await pageAll((limit, offset) => api.grades.list({ limit, offset }), 2000);
-    const latest = [...grades]
-      .sort((a, b) => b.updated_at.localeCompare(a.updated_at))
-      .slice(0, ROWS);
-    return Promise.all(
-      latest.map(async (grade) => {
-        const [history, student, subject] = await Promise.all([
-          api.grades.history(grade.id),
-          api.students.get(grade.student_id).catch(() => null),
-          api.structure.getSubject(grade.subject_id).catch(() => null),
-        ]);
-        return {
-          grade,
-          events: [...history.events].sort((a, b) => a.seq - b.seq),
-          student: student?.full_name ?? null,
-          subject: subject?.name ?? null,
-        };
-      }),
-    );
+    const entries = await loadEntries(api, grades);
+    const studentIds = [
+      ...new Set(entries.flatMap((e) => (e.type === "correction" ? [e.grade.student_id] : []))),
+    ];
+    const [groups, subjects, students] = await Promise.all([
+      api.structure.listGroups(),
+      api.structure.listSubjects(),
+      Promise.all(studentIds.map((id) => api.students.get(id).catch(() => null))),
+    ]);
+    const names: Names = {
+      groups: new Map(groups.map((g) => [g.id, g.code])),
+      subjects: new Map(subjects.map((s) => [s.id, s.name])),
+      students: new Map(
+        students.flatMap((s) => (s?.full_name ? [[s.id, s.full_name] as const] : [])),
+      ),
+    };
+    return { entries, names };
   }, []);
 
   const open = (
@@ -142,7 +185,7 @@ export function RecordsBlock() {
       {t("homeAdmin.records.open")}
     </Link>
   );
-  const rows = load.data;
+  const rows = load.data?.entries;
   return (
     <HomeBlock
       index={2}
@@ -162,7 +205,7 @@ export function RecordsBlock() {
       }}
       className="lg:col-span-7"
     >
-      {rows ? <RecordsList rows={rows} /> : null}
+      {load.data ? <RecordsList {...load.data} /> : null}
     </HomeBlock>
   );
 }

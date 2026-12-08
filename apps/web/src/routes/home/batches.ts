@@ -167,3 +167,28 @@ export function pluralForm(locale: string, count: number): "one" | "few" | "many
   const form = new Intl.PluralRules(locale).select(count);
   return form === "zero" || form === "two" ? "other" : form;
 }
+
+/** Where an entry lives in the journal: the group, subject, term, kind and class date. */
+export function entryTarget(entry: ChangeEntry) {
+  if (entry.type === "correction") {
+    const g = entry.grade;
+    return {
+      groupId: g.group_id,
+      subjectId: g.subject_id,
+      termId: g.term_id,
+      kind: g.kind,
+      heldOn: g.held_on,
+    };
+  }
+  return {
+    groupId: entry.groupId,
+    subjectId: entry.subjectId,
+    termId: entry.termId,
+    kind: entry.gradeKind,
+    heldOn: entry.heldOn,
+  };
+}
+
+/** Stable list key of an entry. */
+export const entryKey = (entry: ChangeEntry): string =>
+  entry.type === "correction" ? entry.grade.id : (entry.gradeIds[0] ?? "");

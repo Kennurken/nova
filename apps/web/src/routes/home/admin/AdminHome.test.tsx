@@ -28,8 +28,17 @@ vi.mock("../../../lib/useAuth", () => ({
   useAuth: () => ({ status: "signed-in", me: { session_id: "admin-session" } }),
 }));
 vi.mock("@tanstack/react-router", () => ({
-  Link: ({ to, children, ...rest }: { to: string; children: React.ReactNode }) => (
-    <a href={to} {...rest}>
+  Link: ({
+    to,
+    search,
+    children,
+    ...rest
+  }: {
+    to: string;
+    search?: Record<string, string>;
+    children: React.ReactNode;
+  }) => (
+    <a href={search ? `${to}?${new URLSearchParams(search).toString()}` : to} {...rest}>
       {children}
     </a>
   ),
@@ -92,7 +101,15 @@ describe("AdminHome", () => {
     expect(await screen.findByText("Записей в журнале")).toBeTruthy();
 
     const records = await screen.findByRole("list", { name: "Последние изменения оценок" });
-    expect(within(records).getAllByRole("listitem")).toHaveLength(6);
+    const rows = within(records).getAllByRole("listitem");
+    expect(rows).toHaveLength(6);
+    // A class entered together is one row with a count, not one row per student.
+    const batch = rows.find((row) => /^\d+ (оценка|оценки|оценок)/.test(row.textContent ?? ""));
+    expect(batch).toBeTruthy();
+    expect(batch?.querySelector("a")?.getAttribute("href")).toMatch(
+      /^\/grades\?group=.+&subject=.+&term=.+&date=\d{4}-\d{2}-\d{2}$/,
+    );
+    expect(batch?.textContent).toMatch(/Средний балл \d+,\d/);
     expect(
       await screen.findByRole("img", { name: /^Занято \d+, скоро освободятся \d+/ }),
     ).toBeTruthy();

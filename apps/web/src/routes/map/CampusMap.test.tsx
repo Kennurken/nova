@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { renderWithProviders } from "../../test/render";
 import { CampusMap } from "./CampusMap";
 
-const { structureApi, navigate, search } = vi.hoisted(() => ({
+const { structureApi, navigate, search, me } = vi.hoisted(() => ({
   structureApi: {
     listBuildings: vi.fn(),
     listRooms: vi.fn(),
@@ -14,11 +14,16 @@ const { structureApi, navigate, search } = vi.hoisted(() => ({
   },
   navigate: vi.fn(),
   search: { current: {} as { room?: string } },
+  me: { current: { kind: "user", role: "student" } as { kind: string; role: string } },
 }));
 vi.mock("../../lib/authStore", () => ({ structureApi }));
+vi.mock("../../lib/useAuth", () => ({ useAuth: () => ({ status: "signed-in", me: me.current }) }));
 vi.mock("@tanstack/react-router", () => ({
   useSearch: () => search.current,
   useNavigate: () => navigate,
+  Link: ({ children, to }: { children: React.ReactNode; to: string }) => (
+    <a href={to}>{children}</a>
+  ),
 }));
 
 const MAIN = "b-main";
@@ -33,6 +38,7 @@ beforeEach(() => {
   vi.useFakeTimers({ shouldAdvanceTime: true });
   vi.setSystemTime(new Date(2026, 11, 7, 10, 30)); // Monday 10:30
   search.current = {};
+  me.current = { kind: "user", role: "student" };
   structureApi.listBuildings.mockResolvedValue([{ id: MAIN, name: "Главный корпус" }]);
   structureApi.listRooms.mockResolvedValue(rooms);
   structureApi.listFloorPlans.mockResolvedValue([]);
@@ -129,5 +135,17 @@ describe("CampusMap", () => {
     renderWithProviders(<CampusMap />);
     await user.click(await screen.findByRole("button", { name: "Закрыть карточку" }));
     expect(navigate).toHaveBeenLastCalledWith({ to: "/map", search: {}, replace: true });
+  });
+
+  it("offers the editor to the university admin only", async () => {
+    renderWithProviders(<CampusMap />);
+    await screen.findByRole("button", { name: /Аудитория, 101/ });
+    expect(screen.queryByRole("link", { name: "Редактировать план" })).toBeNull();
+  });
+
+  it("links the admin to the editor", async () => {
+    me.current = { kind: "user", role: "university_admin" };
+    renderWithProviders(<CampusMap />);
+    expect(await screen.findByRole("link", { name: "Редактировать план" })).toBeTruthy();
   });
 });

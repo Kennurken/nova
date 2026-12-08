@@ -88,10 +88,29 @@ const mapRoute = createRoute({
   pendingComponent: () => <LoadingState />,
 }).lazy(() => import("./routes/map/map.lazy").then((module) => module.Route));
 
+/** The map editor (U5): the university admin only; anyone else lands on the map. */
+const mapEditRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: "/map/edit",
+  pendingComponent: () => <LoadingState />,
+  beforeLoad: () => {
+    const { me } = getSnapshot();
+    if (!(me?.kind === "user" && me.role === "university_admin")) throw redirect({ to: "/map" });
+  },
+}).lazy(() => import("./routes/map-editor/editor.lazy").then((module) => module.Route));
+
 const routeTree = rootRoute.addChildren([
   signInRoute,
   landingRoute,
-  appRoute.addChildren([homeRoute, gradesRoute, studentsRoute, scheduleRoute, mapRoute, kitRoute]),
+  appRoute.addChildren([
+    homeRoute,
+    gradesRoute,
+    studentsRoute,
+    scheduleRoute,
+    mapRoute,
+    mapEditRoute,
+    kitRoute,
+  ]),
 ]);
 
 export const createAppRouter = () =>

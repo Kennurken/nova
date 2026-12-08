@@ -6,7 +6,7 @@ import type {
   RoomOut,
   TermOut,
 } from "@nova/api-client";
-import { useNavigate, useSearch } from "@tanstack/react-router";
+import { Link, useNavigate, useSearch } from "@tanstack/react-router";
 import {
   useCallback,
   useEffect,
@@ -17,6 +17,8 @@ import {
   type KeyboardEvent,
 } from "react";
 import { structureApi } from "../../lib/authStore";
+import { useAuth } from "../../lib/useAuth";
+import { buttonClass } from "../../ui/Button";
 import { cx } from "../../lib/cx";
 import { useLocale } from "../../lib/i18n";
 import { nextInDirection } from "../../lib/plan/geometry";
@@ -69,6 +71,8 @@ const ARROWS = {
  */
 export function CampusMap() {
   const { t } = useLocale();
+  const { me } = useAuth();
+  const canEdit = me?.kind === "user" && me.role === "university_admin";
   const search = useSearch({ strict: false });
   const navigate = useNavigate();
   const roomFromUrl = typeof search.room === "string" ? search.room : null;
@@ -262,6 +266,13 @@ export function CampusMap() {
       <PageHeader
         title={buildingName(buildingId ?? "")}
         lede={<span className="hidden stack:inline">{t("map.lede")}</span>}
+        actions={
+          canEdit ? (
+            <Link to="/map/edit" className={buttonClass("secondary", "hidden lg:inline-flex")}>
+              {t("editor.open")}
+            </Link>
+          ) : undefined
+        }
       />
       <div className="mb-12 grid gap-12 stack:grid-cols-[minmax(0,22rem)_minmax(0,1fr)] stack:items-end">
         <div className="relative">

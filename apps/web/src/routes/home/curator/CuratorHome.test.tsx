@@ -187,12 +187,44 @@ describe("CuratorHome", () => {
     expect(within(rows[0] as HTMLElement).getByText("Исаев Максим")).toBeTruthy();
     expect(within(rows[0] as HTMLElement).getByText("исправлено")).toBeTruthy();
     expect(within(rows[0] as HTMLElement).getByText("Было 70, стало 80")).toBeTruthy();
+    expect(within(rows[0] as HTMLElement).getByText("Абенов Е.")).toBeTruthy();
     expect(within(rows[1] as HTMLElement).queryByText("исправлено")).toBeNull();
+    expect(within(rows[1] as HTMLElement).getByText("1 оценка")).toBeTruthy();
     expect(
       within(rows[0] as HTMLElement)
         .getByRole("link")
         .getAttribute("href"),
     ).toMatch(/^\/grades\?group=g1&subject=\w+/);
+  });
+
+  it("shows a whole class entered together as one row with count, average and link", async () => {
+    gradesApi.list.mockResolvedValue([
+      grade("1", "a", 60, "2026-12-07T10:20:00Z"),
+      grade("2", "b", 81, "2026-12-07T10:10:00Z"),
+      grade("3", "a", 90, "2026-12-07T10:00:00Z"),
+    ]);
+    gradesApi.history.mockResolvedValue({
+      grade: {},
+      intact: true,
+      events: [
+        { seq: 1, actor_name: "Соколова Ирина Викторовна", old_points: null, new_points: 60 },
+      ],
+    });
+    renderHome();
+    const block = (
+      await screen.findByRole("heading", { name: "Последние изменения оценок" })
+    ).closest("section") as HTMLElement;
+    const rows = await within(block).findAllByRole("listitem");
+    expect(rows).toHaveLength(1);
+    const row = rows[0] as HTMLElement;
+    expect(within(row).getByText("3 оценки")).toBeTruthy();
+    expect(within(row).getByText("Соколова И. В.")).toBeTruthy();
+    expect(within(row).getByText("Средний балл 77,0")).toBeTruthy();
+    expect(within(row).getByText(/Алгоритмы · SE-24-1 · Занятие 07\.12/)).toBeTruthy();
+    expect(within(row).getByRole("link").getAttribute("href")).toBe(
+      "/grades?group=g1&subject=s1&term=t1&date=2026-12-07",
+    );
+    expect(gradesApi.history).toHaveBeenCalledTimes(1);
   });
 
   it("shows the next day with classes when none are left today", async () => {

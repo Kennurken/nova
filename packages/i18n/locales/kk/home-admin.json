@@ -46,7 +46,12 @@
       "reason": "Себебі: {reason}",
       "unknownActor": "автор белгісіз",
       "unknownStudent": "Студент",
-      "unknownSubject": "Пән"
+      "unknownSubject": "Пән",
+      "gradesOne": "{count} баға",
+      "gradesFew": "{count} баға",
+      "gradesMany": "{count} баға",
+      "gradesOther": "{count} баға",
+      "average": "Орташа балл {value}"
     },
     "rooms": {
       "title": "Аудиториялар қазір",

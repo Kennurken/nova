@@ -9,13 +9,14 @@ import { Skeleton } from "../../../ui/States";
 import { HomeBlock } from "../HomeBlock";
 import { useHomeLoad, useToday } from "../useHomeLoad";
 import {
-  RECENT_LIMIT,
-  lastEvent,
-  loadCurated,
-  newestGrades,
-  relativeTime,
-  type ChangeRow,
-} from "./data";
+  entryKey,
+  entryTarget,
+  loadEntries,
+  pluralForm,
+  shortName,
+  type ChangeEntry,
+} from "../batches";
+import { loadCurated, relativeTime } from "./data";
 import { useRowsEntrance } from "./Stagger";
 
 function Skeletons() {
@@ -31,68 +32,101 @@ function Skeletons() {
   );
 }
 
-function Row({ row, nowMs }: { row: ChangeRow; nowMs: number }) {
+const GRADES_KEY = {
+  one: "homeCurator.changes.gradesOne",
+  few: "homeCurator.changes.gradesFew",
+  many: "homeCurator.changes.gradesMany",
+  other: "homeCurator.changes.gradesOther",
+} as const;
+
+interface Names {
+  students: ReadonlyMap<string, string>;
+  subjects: ReadonlyMap<string, string>;
+  groups: ReadonlyMap<string, string>;
+}
+
+const formatAverage = (n: number, locale: string) =>
+  n.toLocaleString(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+
+function Row({ entry, names, nowMs }: { entry: ChangeEntry; names: Names; nowMs: number }) {
   const { t, locale } = useLocale();
-  const { grade, last } = row;
-  const was = last?.old_points ?? null;
+  const target = entryTarget(entry);
+  const gradeKind = target.kind;
   const what =
-    grade.kind === "class" && grade.held_on
-      ? t("homeCurator.changes.classOn", { date: formatDayMonth(grade.held_on, locale) })
-      : t(`homeCurator.kind.${grade.kind === "class" ? "exam" : grade.kind}`);
+    gradeKind === "class" && target.heldOn
+      ? t("homeCurator.changes.classOn", { date: formatDayMonth(target.heldOn, locale) })
+      : t(`homeCurator.kind.${gradeKind === "class" ? "exam" : gradeKind}`);
+  const actor = entry.type === "correction" ? entry.event : entry.actor;
+  const actorName = shortName(actor?.actor_name) ?? t("homeCurator.changes.unknownActor");
+  const where = [names.subjects.get(target.subjectId), names.groups.get(target.groupId), what]
+    .filter(Boolean)
+    .join(" \u00b7 ");
+  const num = (n: number) => n.toLocaleString(locale);
   return (
     <li>
       <Link
         to="/grades"
         search={journalSearch({
-          group: grade.group_id,
-          subject: grade.subject_id,
-          term: grade.term_id,
-          date: grade.held_on ?? undefined,
+          group: target.groupId,
+          subject: target.subjectId,
+          term: target.termId,
+          date: target.heldOn ?? undefined,
         })}
         className="grid gap-4 rounded-sm px-8 py-8 transition-colors duration-state hover:bg-paper stack:grid-cols-[minmax(0,1fr)_auto_minmax(0,14rem)] stack:items-center stack:gap-16"
       >
         <span className="min-w-0">
-          <span className="block break-words text-table font-semibold">{row.studentName}</span>
-          <span className="block break-words text-small text-sub">
-            {row.subjectName}, {what}
+          <span className="block break-words text-table font-semibold">
+            {entry.type === "correction"
+              ? (names.students.get(entry.grade.student_id) ?? "")
+              : t(GRADES_KEY[pluralForm(locale, entry.count)], { count: num(entry.count) })}
           </span>
-        </span>
-        <span className="flex flex-wrap items-center gap-8 text-table font-semibold tabular-nums">
-          {was !== null && was !== grade.points ? (
-            <>
-              <span className="sr-only">
-                {t("homeCurator.changes.was", { old: was, new: grade.points })}
-              </span>
-              <span aria-hidden="true">
-                {was} {"→"} {grade.points}
-              </span>
-            </>
-          ) : (
-            <>
-              <span className="sr-only">
-                {t("homeCurator.changes.points", { points: grade.points })}
-              </span>
-              <span aria-hidden="true">{grade.points}</span>
-            </>
-          )}
-          {row.corrected ? (
-            <span className="rounded-sm bg-signal-tint px-6 py-4 text-micro font-semibold text-signal">
-              {t("homeCurator.changes.corrected")}
+          <span className="block break-words text-small text-sub">{where}</span>
+          {entry.type === "correction" && entry.reason ? (
+            <span className="block break-words text-small text-sub">
+              {t("homeCurator.changes.reason", { reason: entry.reason })}
             </span>
           ) : null}
         </span>
+        <span className="flex flex-wrap items-center gap-8 text-table font-semibold tabular-nums">
+          {entry.type === "correction" ? (
+            <>
+              {entry.was !== null && entry.was !== entry.now ? (
+                <>
+                  <span className="sr-only">
+                    {t("homeCurator.changes.was", { old: entry.was, new: entry.now })}
+                  </span>
+                  <span aria-hidden="true">
+                    {entry.was} {"\u2192"} {entry.now}
+                  </span>
+                </>
+              ) : (
+                <>
+                  <span className="sr-only">
+                    {t("homeCurator.changes.points", { points: entry.now })}
+                  </span>
+                  <span aria-hidden="true">{entry.now}</span>
+                </>
+              )}
+              <span className="rounded-sm bg-signal-tint px-6 py-4 text-micro font-semibold text-signal">
+                {t("homeCurator.changes.corrected")}
+              </span>
+            </>
+          ) : (
+            <span>
+              {t("homeCurator.changes.average", { value: formatAverage(entry.average, locale) })}
+            </span>
+          )}
+        </span>
         <span className="min-w-0 text-small text-sub stack:text-right">
-          <span className="block break-words">
-            {last?.actor_name ?? t("homeCurator.changes.unknownActor")}
-          </span>
-          <span className="block">{relativeTime(grade.updated_at, nowMs, locale)}</span>
+          <span className="block break-words">{actorName}</span>
+          <span className="block">{relativeTime(entry.latestAt, nowMs, locale)}</span>
         </span>
       </Link>
     </li>
   );
 }
 
-/** The last six grades put in or corrected across the curated groups, with who and when. */
+/** The latest grade batches and corrections across the curated groups, with who and when. */
 export function ChangesBlock({ index, className }: { index: number; className: string }) {
   const { t } = useLocale();
   const { me } = useAuth();
@@ -101,34 +135,28 @@ export function ChangesBlock({ index, className }: { index: number; className: s
   useRowsEntrance(list);
   const meId = me?.id ?? "";
   const load = useHomeLoad(
-    async (api): Promise<{ rows: ChangeRow[]; at: number }> => {
+    async (api): Promise<{ entries: ChangeEntry[]; names: Names; at: number }> => {
       const { groups, term } = await loadCurated(api, meId, iso);
-      if (!term || groups.length === 0) return { rows: [], at: Date.now() };
+      const empty = { students: new Map(), subjects: new Map(), groups: new Map() };
+      if (!term || groups.length === 0) return { entries: [], names: empty, at: Date.now() };
       const [perGroup, rosters, subjects] = await Promise.all([
         Promise.all(groups.map((g) => api.grades.list({ group_id: g.id, term_id: term.id }))),
         Promise.all(groups.map((g) => api.students.search({ group_id: g.id }))),
         api.structure.listSubjects(),
       ]);
-      const names = new Map(rosters.flat().map((s) => [s.id, s.full_name ?? s.login]));
-      const subjectNames = new Map(subjects.map((s) => [s.id, s.name]));
-      const newest = newestGrades(perGroup.flat(), RECENT_LIMIT);
-      const histories = await Promise.all(newest.map((g) => api.grades.history(g.id)));
-      const rows = newest.map((grade, i) => {
-        const events = histories[i]?.events ?? [];
-        return {
-          grade,
-          studentName: names.get(grade.student_id) ?? "",
-          subjectName: subjectNames.get(grade.subject_id) ?? "",
-          last: lastEvent(events),
-          corrected: events.length > 1,
-        };
-      });
-      return { rows, at: Date.now() };
+      const entries = await loadEntries(api, perGroup.flat());
+      const names: Names = {
+        students: new Map(rosters.flat().map((s) => [s.id, s.full_name ?? s.login])),
+        subjects: new Map(subjects.map((s) => [s.id, s.name])),
+        groups: new Map(groups.map((g) => [g.id, g.code])),
+      };
+      return { entries, names, at: Date.now() };
     },
     [meId, iso],
   );
 
-  const state = load.state === "ready" && load.data?.rows.length === 0 ? "empty" : load.state;
+  const data = load.data;
+  const state = load.state === "ready" && load.data?.entries.length === 0 ? "empty" : load.state;
   return (
     <HomeBlock
       index={index}
@@ -156,8 +184,8 @@ export function ChangesBlock({ index, className }: { index: number; className: s
       }
     >
       <ul ref={list} className="-mx-8 grid divide-y divide-line">
-        {load.data?.rows.map((row) => (
-          <Row key={row.grade.id} row={row} nowMs={load.data?.at ?? 0} />
+        {data?.entries.map((entry) => (
+          <Row key={entryKey(entry)} entry={entry} names={data.names} nowMs={data.at} />
         ))}
       </ul>
     </HomeBlock>

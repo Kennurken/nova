@@ -7,6 +7,7 @@
   --nova-dur-exit: 160ms;
   --nova-dur-route: 200ms;
   --nova-dur-draw: 1200ms;
+  --nova-dur-count: 900ms;
   --nova-stagger: 40ms;
   --nova-reveal-shift: 12px;
   --nova-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
@@ -45,6 +46,14 @@
   --nova-color-muted: #eceff2;
   --nova-color-plan-corridor: #eceff2;
   --nova-color-plan-wall: #75828e;
+  --grad-hero:
+    radial-gradient(70% 120% at 92% 12%, #0a6577 0%, transparent 78%),
+    linear-gradient(125deg, #0b2358 0%, #1f5bd8 100%);
+  --grad-tile: linear-gradient(160deg, #e9f0fd 0%, #ffffff 72%);
+  --grad-accent: linear-gradient(90deg, #1f5bd8, #0e8fa6);
+  --on-grad: #ffffff;
+  --on-grad-sub: #e6edfb;
+  --glow-signal: rgba(31, 91, 216, 0.32);
   color-scheme: light;
 }
 
@@ -79,6 +88,14 @@
   --nova-color-muted: #222c36;
   --nova-color-plan-corridor: #1c2630;
   --nova-color-plan-wall: #6a7988;
+  --grad-hero:
+    radial-gradient(70% 120% at 92% 12%, #0b5566 0%, transparent 78%),
+    linear-gradient(125deg, #0a1633 0%, #1b3f94 100%);
+  --grad-tile: linear-gradient(160deg, #1c2b49 0%, #18212a 72%);
+  --grad-accent: linear-gradient(90deg, #7aa2f7, #4fc3d9);
+  --on-grad: #ffffff;
+  --on-grad-sub: #cfdbf3;
+  --glow-signal: rgba(122, 162, 247, 0.34);
   color-scheme: dark;
 }
 
@@ -114,6 +131,14 @@
     --nova-color-muted: #222c36;
     --nova-color-plan-corridor: #1c2630;
     --nova-color-plan-wall: #6a7988;
+    --grad-hero:
+      radial-gradient(70% 120% at 92% 12%, #0b5566 0%, transparent 78%),
+      linear-gradient(125deg, #0a1633 0%, #1b3f94 100%);
+    --grad-tile: linear-gradient(160deg, #1c2b49 0%, #18212a 72%);
+    --grad-accent: linear-gradient(90deg, #7aa2f7, #4fc3d9);
+    --on-grad: #ffffff;
+    --on-grad-sub: #cfdbf3;
+    --glow-signal: rgba(122, 162, 247, 0.34);
     color-scheme: dark;
   }
 }
@@ -229,11 +254,15 @@
   --breakpoint-*: initial;
   --breakpoint-phone: 480px;
   --breakpoint-stack: 900px;
+  --breakpoint-lg: 1024px;
   --ease-*: initial;
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
   --default-transition-duration: 180ms;
   --default-transition-timing-function: cubic-bezier(0.23, 1, 0.32, 1);
+  --color-on-grad: var(--on-grad);
+  --color-on-grad-sub: var(--on-grad-sub);
+  --shadow-glow: 0 8px 24px -6px var(--glow-signal);
   --animate-*: initial;
   --animate-spin: nova-spin 700ms linear infinite;
   --animate-pulse: nova-pulse 1400ms ease-in-out infinite;
@@ -246,5 +275,39 @@
     50% {
       opacity: 0.55;
     }
+  }
+}
+
+/* Gradient backgrounds: the hero is larger than its box so the drift has room to move. */
+
+@utility bg-grad-hero {
+  background-image: var(--grad-hero);
+  background-size: 170% 170%;
+  background-position: 0% 50%;
+}
+
+@utility bg-grad-tile {
+  background-image: var(--grad-tile);
+}
+
+@utility bg-grad-accent {
+  background-image: var(--grad-accent);
+}
+
+/* Slow ambient drift, background-position only. Reduced motion: still. */
+@utility animate-grad-drift {
+  animation: nova-grad-drift 16000ms ease-in-out infinite alternate;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
+@keyframes nova-grad-drift {
+  from {
+    background-position: 0% 50%;
+  }
+  to {
+    background-position: 100% 50%;
   }
 }

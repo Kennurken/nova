@@ -61,9 +61,14 @@
     "dark": "Тёмная"
   },
   "home": {
-    "emptyTitle": "Экраны ещё в работе",
-    "emptyText": "Вход, кабинет куратора, журнал оценок и карта появятся в следующих версиях.",
-    "openKit": "Открыть компоненты"
+    "greetingMorning": "Доброе утро, {name}",
+    "greetingDay": "Добрый день, {name}",
+    "greetingEvening": "Добрый вечер, {name}",
+    "termWeek": "{term}, неделя {week}",
+    "heroLabel": "Сегодня",
+    "blockLoading": "Загрузка блока: {title}",
+    "blockErrorTitle": "Не удалось загрузить блок",
+    "blockErrorText": "Проверьте соединение и повторите."
   },
   "status": {
     "free": "Свободна",
@@ -276,6 +281,8 @@
     "title": "Студенты",
     "lede": "Поиск по своим группам, карточка студента с оценками и расписанием.",
     "groupsTitle": "Мои группы",
+    "membersTitle": "Состав группы {group}",
+    "membersEmpty": "В этой группе пока никого нет",
     "searchLabel": "Имя или логин",
     "searchHint": "Минимум 2 символа",
     "noResults": "Никого не нашлось",

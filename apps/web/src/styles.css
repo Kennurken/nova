@@ -24,6 +24,9 @@
 @utility duration-route {
   transition-duration: var(--nova-dur-route);
 }
+@utility duration-count {
+  transition-duration: var(--nova-dur-count);
+}
 
 /*
  * Golos Text, self-hosted variable font (OFL, public/fonts/OFL.txt).

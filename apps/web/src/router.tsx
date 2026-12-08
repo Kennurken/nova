@@ -6,9 +6,12 @@ import {
   redirect,
 } from "@tanstack/react-router";
 import { ensureReady, getSnapshot } from "./lib/authStore";
-import { Home } from "./routes/Home";
+import { validateJournalSearch } from "./routes/grades/links";
+import { Home } from "./routes/home/Home";
 import { NotFound } from "./routes/NotFound";
+import { validateScheduleSearch } from "./routes/schedule/links";
 import { SignIn } from "./routes/sign-in/SignIn";
+import { validateStudentsSearch } from "./routes/students/links";
 import { AppShell } from "./shell/AppShell";
 import { routeTransitionTypes, supportsRouteTransitions } from "./shell/routeMotion";
 import { LoadingState } from "./ui/States";
@@ -59,18 +62,21 @@ const kitRoute = createRoute({
 const gradesRoute = createRoute({
   getParentRoute: () => appRoute,
   path: "/grades",
+  validateSearch: validateJournalSearch,
   pendingComponent: () => <LoadingState />,
 }).lazy(() => import("./routes/grades/grades.lazy").then((module) => module.Route));
 
 const studentsRoute = createRoute({
   getParentRoute: () => appRoute,
   path: "/students",
+  validateSearch: validateStudentsSearch,
   pendingComponent: () => <LoadingState />,
 }).lazy(() => import("./routes/students/students.lazy").then((module) => module.Route));
 
 const scheduleRoute = createRoute({
   getParentRoute: () => appRoute,
   path: "/schedule",
+  validateSearch: validateScheduleSearch,
   pendingComponent: () => <LoadingState />,
 }).lazy(() => import("./routes/schedule/schedule.lazy").then((module) => module.Route));
 

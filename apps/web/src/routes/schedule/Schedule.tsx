@@ -12,6 +12,7 @@ import { PageHeader } from "../../ui/PageHeader";
 import { RoomPlate } from "../../ui/RoomPlate";
 import { Select } from "../../ui/Select";
 import { EmptyState, ErrorState, LoadingState } from "../../ui/States";
+import type { ScheduleSearch } from "./links";
 
 const ALL = "";
 
@@ -48,8 +49,16 @@ interface Day {
  * parity from the term, lessons of odd/even weeks only in their weeks, today and the
  * class happening right now marked, each room a door plate that opens the map.
  */
-export function Schedule() {
+export interface ScheduleProps {
+  /** Selection from the URL (`/schedule?group=..&week=..`), read once on mount. */
+  initial?: ScheduleSearch;
+  /** Called with the current group and week whenever they settle, to write them to the URL. */
+  onSelectionChange?: (selection: ScheduleSearch) => void;
+}
+
+export function Schedule({ initial, onSelectionChange }: ScheduleProps = {}) {
   const { t, locale } = useLocale();
+  const [seed] = useState<ScheduleSearch>(initial ?? {});
   const { me } = useAuth();
   const isTeacher = me?.kind === "user" && me.role === "teacher";
 
@@ -57,7 +66,7 @@ export function Schedule() {
   const [lessons, setLessons] = useState<LessonOut[] | null>(null);
   const [failed, setFailed] = useState(false);
   const [reloadTick, setReloadTick] = useState(0);
-  const [groupChoice, setGroupId] = useState<string | null>(null);
+  const [groupChoice, setGroupId] = useState<string | null>(seed.group ?? null);
   const today = todayIso();
   const [monday, setMonday] = useState(() => weekStart(today));
   const [now, setNow] = useState(nowMinutes);
@@ -79,6 +88,11 @@ export function Schedule() {
         setTerms(allTerms);
         setLessons(result);
         if (term && term.week === null) setMonday(weekStart(term.starts_on));
+        // A linked week number counts from the term's first Monday; one past the end is ignored.
+        if (term && seed.week) {
+          const linked = addDaysIso(weekStart(term.starts_on), (seed.week - 1) * 7);
+          if (linked <= term.ends_on) setMonday(linked);
+        }
       } catch {
         if (!cancelled) setFailed(true);
       }
@@ -87,7 +101,7 @@ export function Schedule() {
     return () => {
       cancelled = true;
     };
-  }, [today, reloadTick]);
+  }, [today, reloadTick, seed.week]);
 
   const term = terms?.find((candidate) => candidate.week !== null) ?? terms?.[0];
 
@@ -100,7 +114,13 @@ export function Schedule() {
   // A curator or the dean's office sees several groups: start with the first one, since
   // a week of every group at once is three timetables on top of each other. A teacher's
   // own lessons are one timetable, so they start with all of them.
-  const groupId = groupChoice ?? (isTeacher ? ALL : (groups[0]?.[0] ?? ALL));
+  // A linked group that isn't in this person's timetable falls back to the default.
+  const knownChoice =
+    groupChoice !== null &&
+    (groupChoice === ALL ? isTeacher : groups.some(([id]) => id === groupChoice))
+      ? groupChoice
+      : null;
+  const groupId = knownChoice ?? (isTeacher ? ALL : (groups[0]?.[0] ?? ALL));
 
   const week = useMemo(() => {
     if (!term) return null;
@@ -123,6 +143,16 @@ export function Schedule() {
     }
     return result;
   }, [lessons, groupId, monday, week, term]);
+
+  const weekNo = week?.number;
+  const loaded = !!terms && !!lessons;
+  useEffect(() => {
+    if (!loaded || !onSelectionChange) return;
+    const next: ScheduleSearch = {};
+    if (groupId !== ALL) next.group = groupId;
+    if (weekNo !== undefined && monday !== weekStart(today)) next.week = weekNo;
+    onSelectionChange(next);
+  }, [loaded, groupId, weekNo, monday, today, onSelectionChange]);
 
   const isCurrentWeek = monday === weekStart(today);
   const canGoBack = !!term && monday > weekStart(term.starts_on);

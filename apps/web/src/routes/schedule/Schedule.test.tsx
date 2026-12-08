@@ -100,3 +100,29 @@ describe("shortName", () => {
     expect(shortName("Ким")).toBe("Ким");
   });
 });
+
+describe("Schedule: deep links", () => {
+  it("opens the linked week of the linked group", async () => {
+    renderWithProviders(<Schedule initial={{ group: "g1", week: 16 }} />);
+    expect(await screen.findByText("Неделя 16, чётная")).toBeTruthy();
+    expect(screen.getByText("Веб")).toBeTruthy();
+  });
+
+  it("ignores a week past the end of the term and an unknown group", async () => {
+    renderWithProviders(<Schedule initial={{ group: "nope", week: 99 }} />);
+    expect(await screen.findByText("Неделя 15, нечётная")).toBeTruthy();
+    expect(screen.getByText("SE-24-1")).toBeTruthy();
+  });
+
+  it("writes group and week back when the week changes", async () => {
+    const onSelectionChange = vi.fn();
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    renderWithProviders(<Schedule onSelectionChange={onSelectionChange} />);
+    await screen.findByText("Неделя 15, нечётная");
+    await vi.waitFor(() => expect(onSelectionChange).toHaveBeenLastCalledWith({ group: "g1" }));
+    await user.click(screen.getByRole("button", { name: "Следующая неделя" }));
+    await vi.waitFor(() =>
+      expect(onSelectionChange).toHaveBeenLastCalledWith({ group: "g1", week: 16 }),
+    );
+  });
+});

@@ -1,7 +1,8 @@
 import type { GradeOut, LessonOut, MemberOut, TermOut } from "@nova/api-client";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { gradesApi, structureApi } from "../../lib/authStore";
 import { useLocale } from "../../lib/i18n";
+import { prefersReducedMotion } from "../../lib/motion";
 import { useAuth } from "../../lib/useAuth";
 import { formatDayMonth, occurrencesOf, todayIso } from "../../lib/weeks";
 import { DataTable, type Column } from "../../ui/DataTable";
@@ -11,14 +12,25 @@ import { Select } from "../../ui/Select";
 import { EmptyState, ErrorState } from "../../ui/States";
 import { GradeCell } from "./GradeCell";
 import { GradeHistoryPanel } from "./GradeHistoryPanel";
+import type { JournalSearch } from "./links";
 
 interface LessonColumn {
   lesson: LessonOut;
   heldOn: string;
 }
 
-export function GradesJournal() {
+const HIGHLIGHT_MS = 1200;
+
+export interface GradesJournalProps {
+  /** Selection from the URL (`/grades?group=..`), read once on mount. Unknown ids are ignored. */
+  initial?: JournalSearch;
+  /** Called with the current selection whenever it settles, to write it back to the URL. */
+  onSelectionChange?: (selection: JournalSearch) => void;
+}
+
+export function GradesJournal({ initial, onSelectionChange }: GradesJournalProps = {}) {
   const { t, locale } = useLocale();
+  const [seed] = useState<JournalSearch>(initial ?? {});
   const { me } = useAuth();
 
   /**
@@ -38,8 +50,12 @@ export function GradesJournal() {
   const [termId, setTermId] = useState<string>("");
   const [lessons, setLessons] = useState<LessonOut[] | null>(null);
   const [lessonsError, setLessonsError] = useState(false);
-  const [groupId, setGroupId] = useState<string>("");
-  const [subjectId, setSubjectId] = useState<string>("");
+  const [groupChoice, setGroupId] = useState<string>(seed.group ?? "");
+  const [subjectChoice, setSubjectId] = useState<string>(seed.subject ?? "");
+  // The date a link asked for: scrolled to and flashed once, dropped when the pickers change.
+  const [focusDate, setFocusDate] = useState<string | undefined>(seed.date);
+  const focusTarget = useRef<HTMLElement | null>(null);
+  const focused = useRef(false);
   const [members, setMembers] = useState<MemberOut[] | null>(null);
   const [grades, setGrades] = useState<Map<string, GradeOut>>(new Map());
   const [loadingTable, setLoadingTable] = useState(false);
@@ -62,7 +78,8 @@ export function GradesJournal() {
         setTermsError(false);
         setTerms(result);
         const current = result.find((term) => term.week !== null) ?? result[0];
-        if (current) setTermId(current.id);
+        const wanted = seed.term ? result.find((term) => term.id === seed.term) : undefined;
+        if (wanted ?? current) setTermId((wanted ?? current)?.id ?? "");
       } catch {
         if (!cancelled) setTermsError(true);
       }
@@ -71,7 +88,7 @@ export function GradesJournal() {
     return () => {
       cancelled = true;
     };
-  }, [today, reloadTick]);
+  }, [today, reloadTick, seed.term]);
 
   useEffect(() => {
     if (!termId) return;
@@ -99,6 +116,11 @@ export function GradesJournal() {
     return [...byId.entries()].sort((a, b) => a[1].localeCompare(b[1]));
   }, [lessons]);
 
+  // A link can name a group or subject that doesn't exist (or isn't this person's):
+  // once the lessons are known those fall back to the empty picker.
+  const haveLessons = lessons !== null;
+  const groupId = lessons && !groups.some(([id]) => id === groupChoice) ? "" : groupChoice;
+
   const subjects = useMemo(() => {
     const byId = new Map<string, string>();
     for (const lesson of lessons ?? []) {
@@ -107,6 +129,8 @@ export function GradesJournal() {
     }
     return [...byId.entries()].sort((a, b) => a[1].localeCompare(b[1]));
   }, [lessons, groupId]);
+
+  const subjectId = lessons && !subjects.some(([id]) => id === subjectChoice) ? "" : subjectChoice;
 
   const term = terms?.find((candidate) => candidate.id === termId);
   const matchingLessons = useMemo(
@@ -135,7 +159,7 @@ export function GradesJournal() {
   }, [term, matchingLessons, today]);
 
   useEffect(() => {
-    if (!groupId || !subjectId || !termId) return;
+    if (!haveLessons || !groupId || !subjectId || !termId) return;
     let cancelled = false;
     async function load() {
       setLoadingTable(true);
@@ -164,7 +188,40 @@ export function GradesJournal() {
     return () => {
       cancelled = true;
     };
-  }, [groupId, subjectId, termId, reloadTick]);
+  }, [haveLessons, groupId, subjectId, termId, reloadTick]);
+
+  const defaultTermId = (terms?.find((term) => term.week !== null) ?? terms?.[0])?.id;
+  const ready = lessons !== null && terms !== null;
+  useEffect(() => {
+    if (!ready || !onSelectionChange) return;
+    const next: JournalSearch = {};
+    if (groupId) next.group = groupId;
+    if (subjectId) next.subject = subjectId;
+    if (termId && termId !== defaultTermId) next.term = termId;
+    if (focusDate && groupId && subjectId) next.date = focusDate;
+    onSelectionChange(next);
+  }, [ready, groupId, subjectId, termId, defaultTermId, focusDate, onSelectionChange]);
+
+  const hasFocusDate = !!focusDate && columns.some((column) => column.heldOn === focusDate);
+  useEffect(() => {
+    if (!focusDate || !hasFocusDate || loadingTable || !members || focused.current) return;
+    const target = focusTarget.current;
+    if (!target) return;
+    focused.current = true;
+    const reduced = prefersReducedMotion();
+    target.focus({ preventScroll: true });
+    target.scrollIntoView({
+      inline: "center",
+      block: "nearest",
+      behavior: reduced ? "auto" : "smooth",
+    });
+    if (!reduced && typeof target.animate === "function") {
+      target.animate([{ outlineColor: "var(--color-signal)" }, { outlineColor: "transparent" }], {
+        duration: HIGHLIGHT_MS,
+        easing: "ease-out",
+      });
+    }
+  }, [focusDate, hasFocusDate, loadingTable, members]);
 
   function handleSaved(grade: GradeOut) {
     setGrades((prev) => {
@@ -184,7 +241,9 @@ export function GradesJournal() {
       header: t("grades.studentColumn"),
       cell: (row) => row.full_name ?? row.login ?? "—",
     },
-    ...columns.map(({ lesson, heldOn }): Column<MemberOut> => {
+    ...columns.map((column): Column<MemberOut> => {
+      const { lesson, heldOn } = column;
+      const isTarget = column === columns.find((candidate) => candidate.heldOn === focusDate);
       // Two classes on one date (a lecture and a lab) would give two cells the same
       // name for a screen reader; the class type tells them apart.
       const sameDay = columns.filter((c) => c.heldOn === heldOn).length > 1;
@@ -195,11 +254,16 @@ export function GradesJournal() {
       return {
         id: `${lesson.id}:${heldOn}`,
         header: (
-          <>
+          <span
+            // The column a link points at: focus lands here and the ring fades out.
+            ref={isTarget ? (element) => void (focusTarget.current = element) : undefined}
+            tabIndex={isTarget ? -1 : undefined}
+            className="inline-block rounded-sm outline-2 outline-offset-4 outline-transparent focus-visible:outline-signal"
+          >
             {formatDayMonth(heldOn, locale)}
             <br />
             <span className="font-normal text-sub">{t(`lessonType.${lesson.lesson_type}`)}</span>
-          </>
+          </span>
         ),
         numeric: true,
         cell: (row) => (
@@ -238,6 +302,7 @@ export function GradesJournal() {
               onChange={(event) => {
                 setGroupId(event.target.value);
                 setSubjectId("");
+                setFocusDate(undefined);
               }}
               options={groups.map(([id, code]) => ({ value: id, label: code }))}
               disabled={!lessons}
@@ -245,7 +310,10 @@ export function GradesJournal() {
             <Select
               label={t("grades.subjectLabel")}
               value={subjectId}
-              onChange={(event) => setSubjectId(event.target.value)}
+              onChange={(event) => {
+                setSubjectId(event.target.value);
+                setFocusDate(undefined);
+              }}
               options={subjects.map(([id, name]) => ({ value: id, label: name }))}
               disabled={!groupId}
             />
@@ -257,6 +325,7 @@ export function GradesJournal() {
                   setTermId(event.target.value);
                   setGroupId("");
                   setSubjectId("");
+                  setFocusDate(undefined);
                 }}
                 options={terms.map((candidate) => ({ value: candidate.id, label: candidate.name }))}
                 placeholder={false}

@@ -1,7 +1,7 @@
 import { screen } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import type { LessonOut, TermOut } from "@nova/api-client";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { renderWithProviders } from "../../test/render";
 import { GradesJournal } from "./GradesJournal";
 
@@ -58,6 +58,10 @@ async function pickGroupAndSubject(user: ReturnType<typeof userEvent.setup>) {
 
 describe("GradesJournal: per-lesson edit rights", () => {
   it("lets a teacher edit only the lessons that are theirs", async () => {
+    // Columns run up to today: pin a Sunday so the Tuesday and Thursday lessons have
+    // held the same number of times (on a Tuesday the counts differ by one).
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-12-06T12:00:00") });
+    onTestFinished(() => void vi.useRealTimers());
     structureApi.listLessons.mockResolvedValue([
       lesson({ id: "mine", teacher: { id: "teacherA", full_name: "Абенов Ерлан Маратович" } }),
       lesson({
@@ -179,6 +183,94 @@ describe("GradesJournal: two classes on one date", () => {
     ).toBe(1);
     expect(screen.getAllByRole("button", { name: /^Баллы за 01\.09, лабораторная$/ })).toHaveLength(
       1,
+    );
+  });
+});
+
+describe("GradesJournal: deep links", () => {
+  const teacher = {
+    status: "signed-in",
+    me: {
+      id: "teacherA",
+      kind: "user",
+      login: "t.abenov",
+      role: "teacher",
+      university_id: "u1",
+      session_id: "s1",
+    },
+  };
+
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-12-06T12:00:00") });
+    onTestFinished(() => void vi.useRealTimers());
+    structureApi.listLessons.mockResolvedValue([
+      lesson({ teacher: { id: "teacherA", full_name: "Абенов Ерлан Маратович" } }),
+    ]);
+    useAuth.mockReturnValue(teacher);
+  });
+
+  it("opens straight on the group and subject from the link", async () => {
+    renderWithProviders(
+      <GradesJournal
+        initial={{ group: "group1", subject: "subject1" }}
+        onSelectionChange={vi.fn()}
+      />,
+    );
+    await screen.findAllByRole("button", { name: /^Баллы за/ });
+    expect((screen.getByLabelText("Группа") as HTMLSelectElement).value).toBe("group1");
+    expect((screen.getByLabelText("Предмет") as HTMLSelectElement).value).toBe("subject1");
+    expect(gradesApi.list).toHaveBeenCalledWith({
+      group_id: "group1",
+      subject_id: "subject1",
+      term_id: "term1",
+    });
+  });
+
+  it("falls back to the pickers on unknown ids, without asking for their members", async () => {
+    const onSelectionChange = vi.fn();
+    renderWithProviders(
+      <GradesJournal
+        initial={{ group: "nope", subject: "nada", term: "gone" }}
+        onSelectionChange={onSelectionChange}
+      />,
+    );
+    await screen.findByText("Выберите группу и предмет");
+    expect((screen.getByLabelText("Группа") as HTMLSelectElement).value).toBe("");
+    expect(structureApi.listMembers).not.toHaveBeenCalled();
+    await vi.waitFor(() => expect(onSelectionChange).toHaveBeenLastCalledWith({}));
+  });
+
+  it("focuses the column of the linked date and keeps the date in the link", async () => {
+    const onSelectionChange = vi.fn();
+    // Lessons are on Tuesdays; 2026-12-01 is one.
+    renderWithProviders(
+      <GradesJournal
+        initial={{ group: "group1", subject: "subject1", date: "2026-12-01" }}
+        onSelectionChange={onSelectionChange}
+      />,
+    );
+    const scrollIntoView = vi.fn();
+    Element.prototype.scrollIntoView = scrollIntoView; // jsdom has none
+    await screen.findAllByRole("button", { name: /^Баллы за/ });
+    await vi.waitFor(() => expect(document.activeElement?.textContent).toContain("01.12"));
+    expect(document.activeElement?.getAttribute("tabindex")).toBe("-1");
+    expect(scrollIntoView).toHaveBeenCalledTimes(1);
+    await vi.waitFor(() =>
+      expect(onSelectionChange).toHaveBeenLastCalledWith({
+        group: "group1",
+        subject: "subject1",
+        date: "2026-12-01",
+      }),
+    );
+  });
+
+  it("writes the picker choice back and drops the date", async () => {
+    const onSelectionChange = vi.fn();
+    const user = userEvent.setup();
+    renderWithProviders(<GradesJournal onSelectionChange={onSelectionChange} />);
+    await pickGroupAndSubject(user);
+    await vi.waitFor(() =>
+      expect(onSelectionChange).toHaveBeenLastCalledWith({ group: "group1", subject: "subject1" }),
     );
   });
 });

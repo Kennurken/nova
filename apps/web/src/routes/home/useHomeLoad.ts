@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState, type DependencyList } from "react";
 import { authApi, gradesApi, structureApi, studentsApi } from "../../lib/authStore";
+import { useLocale } from "../../lib/i18n";
 import { todayIso } from "../../lib/weeks";
 
 /** The typed API clients a home block may call. The same singletons the other screens use. */
@@ -22,6 +23,7 @@ export interface HomeLoad<T> {
 
 interface Request {
   deps: DependencyList;
+  locale: string;
 }
 
 interface Settled<T> {
@@ -38,6 +40,9 @@ const sameDeps = (a: DependencyList, b: DependencyList) =>
  * `deps` changes or `retry()` is called; a result that arrives after that is dropped.
  * One block, one hook: blocks load in parallel and fail on their own.
  *
+ * A language switch loads it again too (names come back translated), quietly: the block
+ * keeps its content in the old language until the new answer lands, no skeleton.
+ *
  *   const { state, data, retry } = useHomeLoad((api) => api.structure.listTerms(), []);
  *   <HomeBlock state={state} onRetry={retry} ...>
  */
@@ -45,10 +50,11 @@ export function useHomeLoad<T>(
   load: (api: HomeApi) => Promise<T>,
   deps: DependencyList,
 ): HomeLoad<T> {
-  // One request object per (deps, retry): a result carries the request it answers.
-  const [request, setRequest] = useState<Request>({ deps });
+  const { locale } = useLocale();
+  // One request object per (deps, language, retry): a result carries the request it answers.
+  const [request, setRequest] = useState<Request>({ deps, locale });
   const [settled, setSettled] = useState<Settled<T> | null>(null);
-  if (!sameDeps(request.deps, deps)) setRequest({ deps });
+  if (!sameDeps(request.deps, deps) || request.locale !== locale) setRequest({ deps, locale });
 
   useEffect(() => {
     let current = true;
@@ -63,9 +69,17 @@ export function useHomeLoad<T>(
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [request]);
 
-  const retry = useCallback(() => setRequest((r) => ({ deps: r.deps })), []);
+  const retry = useCallback(() => setRequest((r) => ({ deps: r.deps, locale: r.locale })), []);
 
-  if (settled?.request !== request) return { state: "loading", retry };
+  if (settled?.request !== request) {
+    // Only the language changed: show the last good content while the new one loads.
+    const relabel =
+      settled?.ok === true &&
+      settled.request.locale !== request.locale &&
+      sameDeps(settled.request.deps, request.deps);
+    if (relabel) return { state: "ready", data: settled.data as T, retry };
+    return { state: "loading", retry };
+  }
   if (!settled.ok) return { state: "error", retry };
   return { state: "ready", data: settled.data as T, retry };
 }

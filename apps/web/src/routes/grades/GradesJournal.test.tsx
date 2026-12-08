@@ -3,11 +3,12 @@ import { userEvent } from "@testing-library/user-event";
 import type { LessonOut, TermOut } from "@nova/api-client";
 import { beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { renderWithProviders } from "../../test/render";
+import { clearToasts, Toaster } from "../../ui/Toast";
 import { GradesJournal } from "./GradesJournal";
 
 const { structureApi, gradesApi, useAuth } = vi.hoisted(() => ({
   structureApi: { listTerms: vi.fn(), listLessons: vi.fn(), listMembers: vi.fn() },
-  gradesApi: { list: vi.fn() },
+  gradesApi: { list: vi.fn(), setClassGrade: vi.fn() },
   useAuth: vi.fn(),
 }));
 vi.mock("../../lib/authStore", () => ({ structureApi, gradesApi }));
@@ -123,6 +124,54 @@ describe("GradesJournal: per-lesson edit rights", () => {
     const buttons = await screen.findAllByRole("button", { name: /^Баллы за/ });
     const cells = screen.getAllByRole("cell");
     expect(buttons.length).toBe(cells.length); // every grade cell is editable, milestones too
+  });
+});
+
+describe("GradesJournal: saved grade", () => {
+  it("confirms a save with a toast naming the student and the date", async () => {
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-12-06T12:00:00") });
+    onTestFinished(() => {
+      vi.useRealTimers();
+      clearToasts();
+    });
+    structureApi.listLessons.mockResolvedValue([lesson({ id: "mine" })]);
+    gradesApi.setClassGrade.mockImplementation(async (studentId, lessonId, body) => ({
+      id: "g1",
+      student_id: studentId,
+      kind: "class",
+      lesson_id: lessonId,
+      held_on: body.held_on,
+      points: body.points,
+    }));
+    useAuth.mockReturnValue({
+      status: "signed-in",
+      me: {
+        id: "teacherA",
+        kind: "user",
+        login: "t.abenov",
+        role: "teacher",
+        university_id: "u1",
+        session_id: "s1",
+      },
+    });
+
+    const user = userEvent.setup();
+    renderWithProviders(
+      <>
+        <GradesJournal />
+        <Toaster />
+      </>,
+    );
+    await pickGroupAndSubject(user);
+    const [cell] = await screen.findAllByRole("button", { name: /^Баллы за 01\.12/ });
+    if (!cell) throw new Error("no cell for 01.12");
+    await user.click(cell);
+    await user.type(screen.getByRole("spinbutton", { name: /^Баллы за 01\.12/ }), "91{Enter}");
+
+    const region = screen.getByRole("status", { name: "Уведомления" });
+    await vi.waitFor(() =>
+      expect(region.textContent).toBe("Оценка 91 сохранена: Ахметов Алихан, 01.12"),
+    );
   });
 });
 

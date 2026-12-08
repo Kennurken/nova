@@ -18,6 +18,7 @@ import { buttonClass } from "../../ui/Button";
 import { CheckIcon, SpinnerIcon } from "../../ui/icons";
 import { PageHeader } from "../../ui/PageHeader";
 import { ErrorState, LoadingState } from "../../ui/States";
+import { toast } from "../../ui/Toast";
 import { FloorSwitcher } from "../map/FloorSwitcher";
 import type { PlaceInfo } from "../map/PlanShapes";
 import { EditorCanvas, type EditorCanvasHandle, type Tool } from "./EditorCanvas";
@@ -316,6 +317,7 @@ export function MapEditor() {
         };
       });
       setSave("saved");
+      toast(t("toast.planSaved", { floor }), { key: "plan-saved" });
     } catch (error) {
       const status = error instanceof ApiError ? error.status : 0;
       setSave(status === 409 ? "conflict" : status === 422 ? "invalid" : "error");

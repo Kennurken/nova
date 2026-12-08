@@ -10,6 +10,7 @@ import { PageHeader } from "../../ui/PageHeader";
 import { Panel } from "../../ui/Panel";
 import { Select } from "../../ui/Select";
 import { EmptyState, ErrorState } from "../../ui/States";
+import { toast } from "../../ui/Toast";
 import { GradeCell } from "./GradeCell";
 import { GradeHistoryPanel } from "./GradeHistoryPanel";
 import { JournalTable, type JournalColumn, type JournalRow } from "./JournalTable";
@@ -255,13 +256,29 @@ export function GradesJournal({ initial, onSelectionChange }: GradesJournalProps
     }
   }, [focusDate, hasFocusDate, loadingTable, members]);
 
-  const handleSaved = useCallback((grade: GradeOut) => {
-    setGrades((prev) => {
-      const next = new Map(prev);
-      next.set(gradeKey(grade), grade);
-      return next;
-    });
-  }, []);
+  const handleSaved = useCallback(
+    (grade: GradeOut) => {
+      setGrades((prev) => {
+        const next = new Map(prev);
+        next.set(gradeKey(grade), grade);
+        return next;
+      });
+      // One toast for a run of grades: each save replaces the text of the last one.
+      const member = members?.find((candidate) => candidate.id === grade.student_id);
+      toast(
+        t("toast.gradeSaved", {
+          points: grade.points,
+          student: member ? displayName(member) : "",
+          date:
+            grade.kind === "class"
+              ? journalDate(grade.held_on ?? "", locale)
+              : t(`grades.milestones.${grade.kind}Full`),
+        }),
+        { key: "grade-saved" },
+      );
+    },
+    [members, t, locale],
+  );
 
   // The cell has focus when this runs (GradeCell makes sure): it gets it back on close.
   const openHistory = useCallback((gradeId: string) => {

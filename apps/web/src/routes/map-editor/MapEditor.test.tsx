@@ -3,6 +3,7 @@ import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { renderWithProviders } from "../../test/render";
+import { clearToasts, Toaster } from "../../ui/Toast";
 import { MapEditor } from "./MapEditor";
 
 const { structureApi } = vi.hoisted(() => ({
@@ -63,7 +64,12 @@ describe("MapEditor", () => {
 
   it("adds a shape from the keyboard, edits it, undoes, and saves with the revision", async () => {
     const user = userEvent.setup();
-    renderWithProviders(<MapEditor />);
+    renderWithProviders(
+      <>
+        <MapEditor />
+        <Toaster />
+      </>,
+    );
     await screen.findByRole("list", { name: "Слои" });
     // A keyboard press on a palette tile places the shape at once (WCAG 2.5.7).
     fireEvent.click(screen.getByRole("button", { name: "Лестница" }), { detail: 0 });
@@ -79,6 +85,10 @@ describe("MapEditor", () => {
     const [building, floor, body] = structureApi.putFloorPlan.mock.calls[0] ?? [];
     expect([building, floor, body.revision, body.shapes.length]).toEqual([B, 1, 4, 3]);
     expect(await screen.findByText("Сохранено")).toBeTruthy();
+    expect(screen.getByRole("status", { name: "Уведомления" }).textContent).toBe(
+      "План 1 этажа сохранён",
+    );
+    clearToasts();
   });
 
   it("puts an unplaced room on the floor linked to it, and keeps it unique", async () => {

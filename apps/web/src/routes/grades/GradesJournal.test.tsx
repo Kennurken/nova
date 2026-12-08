@@ -321,3 +321,13 @@ describe("GradesJournal: last journal and names", () => {
     expect(header.textContent).toContain("Ахметова А.");
   });
 });
+
+describe("GradesJournal: empty group", () => {
+  it("says the group has no students instead of an empty grid", async () => {
+    structureApi.listLessons.mockResolvedValue([lesson()]);
+    structureApi.listMembers.mockResolvedValue([]);
+    useAuth.mockReturnValue({ status: "signed-in", me: null });
+    renderWithProviders(<GradesJournal initial={{ group: "group1", subject: "subject1" }} />);
+    expect(await screen.findByText("В группе пока нет студентов")).toBeTruthy();
+  });
+});

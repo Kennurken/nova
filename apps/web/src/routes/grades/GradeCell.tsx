@@ -355,7 +355,8 @@ export const GradeCell = memo(function GradeCell({
             aria-label={t("grades.history.open")}
             aria-describedby={describedId}
             title={t("grades.history.open")}
-            className="group absolute top-0 right-0 size-16 focus-visible:outline-2 focus-visible:outline-signal"
+            // 24 x 24 target (WCAG 2.5.8) over the corner; the mark itself stays small.
+            className="group absolute top-0 right-0 size-24 focus-visible:outline-2 focus-visible:outline-signal"
           >
             <span className="absolute top-0 right-0 size-6 bg-sub/60 [clip-path:polygon(0_0,100%_0,100%_100%)] group-hover:size-8 group-hover:bg-signal" />
           </button>

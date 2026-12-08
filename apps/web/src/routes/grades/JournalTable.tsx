@@ -139,27 +139,41 @@ export function JournalTable({ caption, columns, rows, loading, cell }: JournalT
                       ))}
                     </tr>
                   ))
-                : rows.map((row, rowIndex) => (
-                    <tr key={row.id} className="group/row">
-                      <th
-                        scope="row"
-                        title={row.fullName}
-                        className={cx(
-                          "sticky left-0 z-10 max-w-[200px] truncate border-b border-line bg-surface px-12 py-6 text-left font-medium whitespace-nowrap text-ink",
-                          // Shadow on the pinned column once the dates slide under it.
-                          "transition-[box-shadow] duration-state group-data-[left=true]/journal:shadow-[6px_0_8px_-6px_rgb(16_24_40/0.18)]",
-                        )}
-                      >
-                        <span aria-hidden>{row.name}</span>
-                        <span className="sr-only">{row.fullName}</span>
-                      </th>
-                      {columns.map((column, columnIndex) => (
-                        <td key={column.id} className={cx("p-0 align-middle", columnClass(column))}>
-                          {cell(row, rowIndex, column, columnIndex)}
+                : rows.length === 0
+                  ? [
+                      <tr key="empty">
+                        <td
+                          colSpan={columns.length + 1}
+                          className="sticky left-0 px-12 py-20 text-left text-small text-sub"
+                        >
+                          {t("grades.noStudents")}
                         </td>
-                      ))}
-                    </tr>
-                  ))}
+                      </tr>,
+                    ]
+                  : rows.map((row, rowIndex) => (
+                      <tr key={row.id} className="group/row">
+                        <th
+                          scope="row"
+                          title={row.fullName}
+                          className={cx(
+                            "sticky left-0 z-10 max-w-[200px] truncate border-b border-line bg-surface px-12 py-6 text-left font-medium whitespace-nowrap text-ink",
+                            // Shadow on the pinned column once the dates slide under it.
+                            "transition-[box-shadow] duration-state group-data-[left=true]/journal:shadow-[6px_0_8px_-6px_rgb(16_24_40/0.18)]",
+                          )}
+                        >
+                          <span aria-hidden>{row.name}</span>
+                          <span className="sr-only">{row.fullName}</span>
+                        </th>
+                        {columns.map((column, columnIndex) => (
+                          <td
+                            key={column.id}
+                            className={cx("p-0 align-middle", columnClass(column))}
+                          >
+                            {cell(row, rowIndex, column, columnIndex)}
+                          </td>
+                        ))}
+                      </tr>
+                    ))}
             </tbody>
           </table>
         </div>

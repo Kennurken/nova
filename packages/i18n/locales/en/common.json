@@ -61,9 +61,14 @@
     "dark": "Dark"
   },
   "home": {
-    "emptyTitle": "Screens are on the way",
-    "emptyText": "Sign-in, the curator cabinet, the gradebook and the map arrive in the next versions.",
-    "openKit": "Open components"
+    "greetingMorning": "Good morning, {name}",
+    "greetingDay": "Good afternoon, {name}",
+    "greetingEvening": "Good evening, {name}",
+    "termWeek": "{term}, week {week}",
+    "heroLabel": "Today",
+    "blockLoading": "Loading block: {title}",
+    "blockErrorTitle": "Couldn't load this block",
+    "blockErrorText": "Check your connection and try again."
   },
   "status": {
     "free": "Free",

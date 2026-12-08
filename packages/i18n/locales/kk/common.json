@@ -61,9 +61,14 @@
     "dark": "Қараңғы"
   },
   "home": {
-    "emptyTitle": "Экрандар әлі дайындалуда",
-    "emptyText": "Кіру, куратор кабинеті, бағалар журналы және карта келесі нұсқаларда пайда болады.",
-    "openKit": "Компоненттерді ашу"
+    "greetingMorning": "Қайырлы таң, {name}",
+    "greetingDay": "Қайырлы күн, {name}",
+    "greetingEvening": "Қайырлы кеш, {name}",
+    "termWeek": "{term}, {week}-апта",
+    "heroLabel": "Бүгін",
+    "blockLoading": "Блок жүктелуде: {title}",
+    "blockErrorTitle": "Блокты жүктеу мүмкін болмады",
+    "blockErrorText": "Байланысты тексеріп, қайталап көріңіз."
   },
   "status": {
     "free": "Бос",

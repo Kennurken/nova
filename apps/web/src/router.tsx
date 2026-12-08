@@ -6,7 +6,7 @@ import {
   redirect,
 } from "@tanstack/react-router";
 import { ensureReady, getSnapshot } from "./lib/authStore";
-import { Home } from "./routes/Home";
+import { Home } from "./routes/home/Home";
 import { NotFound } from "./routes/NotFound";
 import { SignIn } from "./routes/sign-in/SignIn";
 import { AppShell } from "./shell/AppShell";

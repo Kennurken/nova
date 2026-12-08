@@ -1,7 +1,46 @@
 import type { Locale } from "@nova/types";
-import en from "../locales/en/common.json" with { type: "json" };
-import kk from "../locales/kk/common.json" with { type: "json" };
-import ru from "../locales/ru/common.json" with { type: "json" };
+import enCommon from "../locales/en/common.json" with { type: "json" };
+import enHomeAdmin from "../locales/en/home-admin.json" with { type: "json" };
+import enHomeCurator from "../locales/en/home-curator.json" with { type: "json" };
+import enHomeStudent from "../locales/en/home-student.json" with { type: "json" };
+import enHomeTeacher from "../locales/en/home-teacher.json" with { type: "json" };
+import kkCommon from "../locales/kk/common.json" with { type: "json" };
+import kkHomeAdmin from "../locales/kk/home-admin.json" with { type: "json" };
+import kkHomeCurator from "../locales/kk/home-curator.json" with { type: "json" };
+import kkHomeStudent from "../locales/kk/home-student.json" with { type: "json" };
+import kkHomeTeacher from "../locales/kk/home-teacher.json" with { type: "json" };
+import ruCommon from "../locales/ru/common.json" with { type: "json" };
+import ruHomeAdmin from "../locales/ru/home-admin.json" with { type: "json" };
+import ruHomeCurator from "../locales/ru/home-curator.json" with { type: "json" };
+import ruHomeStudent from "../locales/ru/home-student.json" with { type: "json" };
+import ruHomeTeacher from "../locales/ru/home-teacher.json" with { type: "json" };
+
+/*
+ * Each role's home page keeps its strings in its own file (`home-<role>.json`, one
+ * top-level key `home<Role>`), so parallel work on different roles never touches the
+ * same file. They are merged here into the one dictionary per language.
+ */
+const ru = {
+  ...ruCommon,
+  ...ruHomeCurator,
+  ...ruHomeTeacher,
+  ...ruHomeStudent,
+  ...ruHomeAdmin,
+};
+const kk: typeof ru = {
+  ...kkCommon,
+  ...kkHomeCurator,
+  ...kkHomeTeacher,
+  ...kkHomeStudent,
+  ...kkHomeAdmin,
+};
+const en: typeof ru = {
+  ...enCommon,
+  ...enHomeCurator,
+  ...enHomeTeacher,
+  ...enHomeStudent,
+  ...enHomeAdmin,
+};
 
 export { LOCALES, isLocale, type Locale } from "@nova/types";
 

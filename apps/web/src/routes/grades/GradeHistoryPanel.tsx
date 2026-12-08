@@ -171,8 +171,14 @@ export function GradeHistoryPanel({
           { duration: "exit", easing: "out", fill: "forwards" },
         )
       : null;
-    if (exit) exit.onfinish = onClose;
-    else onClose();
+    // Close the modal first: while it is open the page behind it is inert, and the
+    // journal could not put focus back on the cell.
+    const finish = () => {
+      if (element?.open && typeof element.close === "function") element.close();
+      onClose();
+    };
+    if (exit) exit.onfinish = finish;
+    else finish();
   }
 
   return (

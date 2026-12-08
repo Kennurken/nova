@@ -285,7 +285,8 @@ export function Schedule({ initial, onSelectionChange }: ScheduleProps = {}) {
           </div>
         </div>
 
-        <div ref={daysRef}>
+        {/* `min-w-0`: the grid cell must not grow to the width of the phone's day strip. */}
+        <div ref={daysRef} className="min-w-0">
           {days.every((day) => day.lessons.length === 0) ? (
             <EmptyState title={t("schedule.emptyTitle")} text={t("schedule.emptyText")} />
           ) : (
@@ -393,7 +394,6 @@ function LessonItem({
             to="/map"
             search={{ room: lesson.room.id }}
             className="group shrink-0 rounded-sm transition-transform duration-press ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal active:scale-[0.97] motion-reduce:transition-none motion-reduce:active:scale-100"
-            aria-label={t("schedule.whereIs", { room: lesson.room.name })}
           >
             <RoomPlate
               number={lesson.room.name}

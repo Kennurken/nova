@@ -33,7 +33,7 @@ export function RoomPlate({
         className,
       )}
     >
-      <span className="sr-only">{t("room.plate", { number })}</span>
+      <span className="sr-only">{t("room.plate", { number })}</span>{" "}
       <span
         aria-hidden="true"
         className={cx(
@@ -45,6 +45,8 @@ export function RoomPlate({
       >
         {number}
       </span>
+      {/* Spaces between the parts keep a link's name "Room 102 on map", not "Room 102on map". */}
+      {caption ? " " : null}
       {caption ? (
         <span className={cx("mt-4 text-micro", current ? "text-on-signal" : "text-plate-sub")}>
           {caption}

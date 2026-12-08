@@ -86,8 +86,10 @@ describe("Schedule", () => {
   it("marks the class on now and links its room to the map", async () => {
     renderWithProviders(<Schedule />);
     expect(await screen.findByText("Идёт, до 11:20")).toBeTruthy();
-    expect(screen.getAllByLabelText("Аудитория 201 на карте").length).toBeGreaterThan(0);
-    expect(screen.getAllByText("на карте").length).toBeGreaterThan(0);
+    // The plate is the link: its name is the room and the visible "на карте".
+    expect(screen.getAllByRole("link", { name: "Аудитория 201 на карте" }).length).toBeGreaterThan(
+      0,
+    );
   });
 
   it("counts down to the next class and ticks on the minute", async () => {

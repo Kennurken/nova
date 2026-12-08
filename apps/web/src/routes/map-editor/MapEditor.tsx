@@ -410,7 +410,7 @@ export function MapEditor() {
       <div className="flex flex-wrap items-center gap-8">
         {buildings.length > 1 ? (
           <label className="flex items-center gap-8 text-small font-medium text-sub">
-            {t("editor.building")}
+            <span className="sr-only">{t("editor.building")}</span>
             <select
               value={building ?? ""}
               onChange={(event) => {
@@ -438,9 +438,11 @@ export function MapEditor() {
             }));
             setFloor(next);
           }}
-          className={iconButton}
+          aria-label={t("editor.addFloor")}
+          title={t("editor.addFloor")}
+          className={cx(iconButton, "text-[18px]")}
         >
-          {t("editor.addFloor")}
+          <span aria-hidden="true">+</span>
         </button>
         <span className="mx-4 h-24 w-px bg-line" aria-hidden="true" />
         <button

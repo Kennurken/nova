@@ -127,7 +127,7 @@ export function ToolPanel({
         role="group"
         aria-label={t("editor.add")}
         aria-describedby="nova-editor-add"
-        className="grid grid-cols-2 gap-4 px-8"
+        className="grid grid-cols-3 gap-2 px-8"
       >
         {KINDS.map((kind) => {
           const armed = tool === kind;
@@ -144,13 +144,13 @@ export function ToolPanel({
               }}
               className={cx(
                 quiet,
-                "flex min-h-control items-center gap-8 px-8 text-left text-small font-medium text-ink",
+                "grid min-h-[3.25rem] place-items-center content-center gap-4 px-4 py-6 text-center text-micro font-medium text-ink",
                 armed &&
                   "bg-signal-tint text-signal inset-ring-2 inset-ring-signal hover:bg-signal-tint",
               )}
             >
               <KindGlyph kind={kind} />
-              <span className="min-w-0 break-words">{t(`plan.kind.${kind}`)}</span>
+              <span className="text-balance">{t(`plan.kind.${kind}`)}</span>
             </button>
           );
         })}

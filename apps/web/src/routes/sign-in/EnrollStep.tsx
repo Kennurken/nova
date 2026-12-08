@@ -12,6 +12,7 @@ import { signInErrorMessage } from "./signInError";
 export interface EnrollStepProps {
   challengeToken: string;
   onDone: (outcome: SignInStep) => void | Promise<void>;
+  onBack?: () => void;
 }
 
 /** Groups a secret into 4-character blocks, easier to read and type: "ABCD EFGH IJKL". */
@@ -19,7 +20,7 @@ function formatSecret(secret: string): string {
   return (secret.match(/.{1,4}/g) ?? [secret]).join(" ");
 }
 
-export function EnrollStep({ challengeToken, onDone }: EnrollStepProps) {
+export function EnrollStep({ challengeToken, onDone, onBack }: EnrollStepProps) {
   const { t } = useLocale();
   const titleId = useId();
   const started = useRef(false);
@@ -100,10 +101,21 @@ export function EnrollStep({ challengeToken, onDone }: EnrollStepProps) {
         onChange={(event) => setCode(event.target.value)}
         disabled={loading}
       />
+      <div className="grid gap-12">
+        <Button type="submit" loading={loading} disabled={!secret}>
+          {t("action.continue")}
+        </Button>
+        {onBack ? (
+          <button
+            type="button"
+            onClick={onBack}
+            className="justify-self-start rounded-sm text-small font-medium text-signal hover:underline"
+          >
+            {t("signIn.back")}
+          </button>
+        ) : null}
+      </div>
       <FormError>{error}</FormError>
-      <Button type="submit" loading={loading} disabled={!secret}>
-        {t("action.continue")}
-      </Button>
     </form>
   );
 }

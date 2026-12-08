@@ -1,12 +1,43 @@
 import { useEffect, useState } from "react";
 import { useLocale } from "../lib/i18n";
-import { DEMO_ACCOUNTS, DEMO_PASSWORD, type DemoAccount } from "./accounts";
+import { DEMO_ACCOUNTS, DEMO_PASSWORD, findAccount, type DemoAccount } from "./accounts";
 import { currentCode, secondsRemaining } from "./totp";
 
 type WithTotp = DemoAccount & { totpSecret: string };
 
 function hasTotp(account: DemoAccount): account is WithTotp {
   return account.totpSecret !== null;
+}
+
+/** Seconds left in the current 30 s TOTP window, ticking once a second. */
+export function useCountdown(): number {
+  const [seconds, setSeconds] = useState(() => secondsRemaining());
+  useEffect(() => {
+    const id = setInterval(() => setSeconds(secondsRemaining()), 1000);
+    return () => clearInterval(id);
+  }, []);
+  return seconds;
+}
+
+/** The live code of one demo account, or `null` when it has no second factor. */
+export function useLiveCode(login: string): string | null {
+  const secret = findAccount(login)?.totpSecret ?? null;
+  const [code, setCode] = useState<string | null>(null);
+  useEffect(() => {
+    if (!secret) return;
+    let cancelled = false;
+    const tick = () =>
+      void currentCode(secret).then((next) => {
+        if (!cancelled) setCode(next);
+      });
+    tick();
+    const id = setInterval(tick, 1000);
+    return () => {
+      cancelled = true;
+      clearInterval(id);
+    };
+  }, [secret]);
+  return secret ? code : null;
 }
 
 function useLiveCodes(): Record<string, string> {
@@ -43,12 +74,7 @@ function useLiveCodes(): Record<string, string> {
 export function DemoHint() {
   const { t } = useLocale();
   const codes = useLiveCodes();
-  const [seconds, setSeconds] = useState(() => secondsRemaining());
-
-  useEffect(() => {
-    const id = setInterval(() => setSeconds(secondsRemaining()), 1000);
-    return () => clearInterval(id);
-  }, []);
+  const seconds = useCountdown();
 
   return (
     <details className="rounded-md border border-line bg-paper text-small text-sub">

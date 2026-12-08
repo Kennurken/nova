@@ -10,9 +10,10 @@ import { signInErrorMessage } from "./signInError";
 export interface NewPasswordStepProps {
   challengeToken: string;
   onDone: (outcome: SignInStep) => void | Promise<void>;
+  onBack?: () => void;
 }
 
-export function NewPasswordStep({ challengeToken, onDone }: NewPasswordStepProps) {
+export function NewPasswordStep({ challengeToken, onDone, onBack }: NewPasswordStepProps) {
   const { t } = useLocale();
   const titleId = useId();
   const [password, setPassword] = useState("");
@@ -66,10 +67,21 @@ export function NewPasswordStep({ challengeToken, onDone }: NewPasswordStepProps
         onChange={(event) => setConfirm(event.target.value)}
         disabled={loading}
       />
+      <div className="grid gap-12">
+        <Button type="submit" loading={loading}>
+          {t("action.continue")}
+        </Button>
+        {onBack ? (
+          <button
+            type="button"
+            onClick={onBack}
+            className="justify-self-start rounded-sm text-small font-medium text-signal hover:underline"
+          >
+            {t("signIn.back")}
+          </button>
+        ) : null}
+      </div>
       <FormError>{error}</FormError>
-      <Button type="submit" loading={loading}>
-        {t("action.continue")}
-      </Button>
     </form>
   );
 }

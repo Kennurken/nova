@@ -7,6 +7,7 @@ import { EnrollStep } from "./EnrollStep";
 import { NewPasswordStep } from "./NewPasswordStep";
 import { RecoveryCodes } from "./RecoveryCodes";
 import { SignInLayout } from "./SignInLayout";
+import { StepStage, type StageDirection } from "./StepStage";
 import { TotpStep } from "./TotpStep";
 
 type Step =
@@ -26,11 +27,41 @@ const DEMO_MODE = (import.meta.env.VITE_DEMO as string | undefined) === "1";
 const DemoHint = DEMO_MODE
   ? lazy(() => import("../../demo/DemoHint").then((m) => ({ default: m.DemoHint })))
   : null;
+const QuickSignIn = DEMO_MODE
+  ? lazy(() => import("../../demo/QuickSignIn").then((m) => ({ default: m.QuickSignIn })))
+  : null;
+const DemoTotpCode = DEMO_MODE
+  ? lazy(() => import("../../demo/QuickSignIn").then((m) => ({ default: m.DemoTotpCode })))
+  : null;
+
+/** Position in the flow: a higher one is "forward" for the step motion. */
+const ORDER: Record<Step["kind"], number> = {
+  credentials: 0,
+  password: 1,
+  enroll: 2,
+  totp: 3,
+  recovery: 4,
+};
+
+function stepKey(step: Step): string {
+  return "challengeToken" in step ? `${step.kind}:${step.challengeToken}` : step.kind;
+}
 
 /** `/sign-in`: login, forced password change, TOTP enrolment, the code, then the cabinet. */
 export function SignIn() {
   const navigate = useNavigate();
-  const [step, setStep] = useState<Step>({ kind: "credentials" });
+  const [stage, setStage] = useState<{ step: Step; direction: StageDirection }>({
+    step: { kind: "credentials" },
+    direction: "forward",
+  });
+  const [login, setLogin] = useState("");
+
+  const setStep = (next: Step) =>
+    setStage((previous) => ({
+      step: next,
+      direction: ORDER[next.kind] >= ORDER[previous.step.kind] ? "forward" : "back",
+    }));
+  const restart = () => setStep({ kind: "credentials" });
 
   async function handleOutcome(outcome: SignInStep): Promise<void> {
     if (outcome.status === "ok") {
@@ -50,21 +81,70 @@ export function SignIn() {
     }
   }
 
+  const renderStep = (step: Step) => {
+    switch (step.kind) {
+      case "credentials":
+        return (
+          <CredentialsStep
+            onDone={handleOutcome}
+            onLogin={setLogin}
+            renderQuickSignIn={
+              QuickSignIn
+                ? (current, fill) => (
+                    <Suspense fallback={null}>
+                      <QuickSignIn login={current} onPick={fill} />
+                    </Suspense>
+                  )
+                : undefined
+            }
+          />
+        );
+      case "password":
+        return (
+          <NewPasswordStep
+            challengeToken={step.challengeToken}
+            onDone={handleOutcome}
+            onBack={restart}
+          />
+        );
+      case "enroll":
+        return (
+          <EnrollStep
+            challengeToken={step.challengeToken}
+            onDone={handleOutcome}
+            onBack={restart}
+          />
+        );
+      case "totp":
+        return (
+          <TotpStep
+            challengeToken={step.challengeToken}
+            onDone={handleOutcome}
+            onBack={restart}
+            renderCodeHint={
+              DemoTotpCode
+                ? (fill) => (
+                    <Suspense fallback={null}>
+                      <DemoTotpCode login={login} onFill={fill} />
+                    </Suspense>
+                  )
+                : undefined
+            }
+          />
+        );
+      case "recovery":
+        return <RecoveryCodes codes={step.codes} onContinue={() => void navigate({ to: "/" })} />;
+    }
+  };
+
   return (
     <SignInLayout>
-      {step.kind === "credentials" && <CredentialsStep onDone={handleOutcome} />}
-      {step.kind === "password" && (
-        <NewPasswordStep challengeToken={step.challengeToken} onDone={handleOutcome} />
-      )}
-      {step.kind === "enroll" && (
-        <EnrollStep challengeToken={step.challengeToken} onDone={handleOutcome} />
-      )}
-      {step.kind === "totp" && (
-        <TotpStep challengeToken={step.challengeToken} onDone={handleOutcome} />
-      )}
-      {step.kind === "recovery" && (
-        <RecoveryCodes codes={step.codes} onContinue={() => void navigate({ to: "/" })} />
-      )}
+      <StepStage
+        step={stage.step}
+        stepKey={stepKey(stage.step)}
+        direction={stage.direction}
+        render={renderStep}
+      />
       {DemoHint && (
         <Suspense fallback={null}>
           <DemoHint />

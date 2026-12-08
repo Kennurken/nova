@@ -271,7 +271,26 @@
       "reason": "себебі: {reason}",
       "hashes": "{prev} → {hash}",
       "hashesLabel": "Алдыңғы жазбаның және осы жазбаның хеші"
-    }
+    },
+    "lowScore": "төмен балл",
+    "hasHistory": "тарихы бар",
+    "noGrade": "баға жоқ",
+    "saved": "Сақталды: {points}",
+    "legend": {
+      "title": "Белгілер",
+      "low": "50-ден төмен — төмен балл",
+      "history": "бұрыш — бағаның тарихы бар, басу не Enter арқылы ашыңыз"
+    },
+    "milestones": {
+      "group": "Бақылау",
+      "midterm1": "АБ1",
+      "midterm2": "АБ2",
+      "exam": "Емтихан",
+      "midterm1Full": "Аралық бақылау 1",
+      "midterm2Full": "Аралық бақылау 2",
+      "examFull": "Емтихан"
+    },
+    "classes": "Сабақтар"
   },
   "weekday": {
     "1": "Дс",

@@ -271,7 +271,26 @@
       "link": "entry #{seq} links to #{prevSeq}",
       "hashes": "{prev} → {hash}",
       "hashesLabel": "Hash of the previous entry and of this one"
-    }
+    },
+    "lowScore": "low score",
+    "hasHistory": "has history",
+    "noGrade": "no grade",
+    "saved": "Saved: {points}",
+    "legend": {
+      "title": "Key",
+      "low": "below 50 — low score",
+      "history": "corner — the grade has a history, open it with a click or Enter"
+    },
+    "milestones": {
+      "group": "Assessments",
+      "midterm1": "MT1",
+      "midterm2": "MT2",
+      "exam": "Exam",
+      "midterm1Full": "Midterm 1",
+      "midterm2Full": "Midterm 2",
+      "examFull": "Exam"
+    },
+    "classes": "Classes"
   },
   "weekday": {
     "1": "Mon",

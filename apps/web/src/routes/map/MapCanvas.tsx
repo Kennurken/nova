@@ -20,9 +20,11 @@ const DETAIL_SCALE = 1.15;
 
 export interface MapCanvasHandle {
   /** Bring a room into the middle with a short glide (instant under reduced motion). */
-  centerOnRoom: (roomId: string, animated?: boolean, bottomInset?: number) => void;
+  centerOnRoom: (roomId: string, animated?: boolean) => void;
   /** Glide to a room only if it is not already wholly on screen (keyboard focus). */
-  revealRoom: (roomId: string, bottomInset?: number) => void;
+  revealRoom: (roomId: string) => void;
+  /** Pixels of the panel's bottom hidden under the phone's sheet. */
+  setBottomInset: (pixels: number) => void;
   fit: () => void;
 }
 
@@ -126,15 +128,15 @@ export function MapCanvas({
   useImperativeHandle(
     ref,
     () => ({
-      centerOnRoom(roomId, animated = true, bottomInset = 0) {
+      centerOnRoom(roomId, animated = true) {
         const shape = shapesRef.current.find((s) => s.room_id === roomId);
-        if (shape) viewport.centerOn(shape, animated, bottomInset);
+        if (shape) viewport.centerOn(shape, animated);
       },
-      revealRoom(roomId, bottomInset = 0) {
+      revealRoom(roomId) {
         const shape = shapesRef.current.find((s) => s.room_id === roomId);
-        if (shape && !viewport.shows(shape, bottomInset))
-          viewport.centerOn(shape, true, bottomInset);
+        if (shape && !viewport.shows(shape)) viewport.centerOn(shape, true);
       },
+      setBottomInset: (pixels) => viewport.setBottomInset(pixels),
       fit: () => viewport.fit(),
     }),
     [viewport],

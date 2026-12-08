@@ -167,12 +167,16 @@ export function CampusMap() {
   const pickedOnPlan = useRef<string | null>(null);
   useEffect(() => {
     const id = selectedHere?.id ?? null;
-    if (!id) return;
+    if (!id) {
+      canvas.current?.setBottomInset(0);
+      return;
+    }
     const key = `${id}@${floorKey}`;
+    canvas.current?.setBottomInset(covered());
     if (centered.current === key || pickedOnPlan.current === id) {
-      canvas.current?.revealRoom(id, covered());
+      canvas.current?.revealRoom(id);
     } else {
-      canvas.current?.centerOnRoom(id, true, covered());
+      canvas.current?.centerOnRoom(id, true);
     }
     centered.current = key;
     pickedOnPlan.current = null;
@@ -209,7 +213,7 @@ export function CampusMap() {
     planArea.current
       ?.querySelector<SVGGElement>(`[data-room="${to.room_id}"]`)
       ?.focus({ preventScroll: true });
-    canvas.current?.revealRoom(to.room_id, covered());
+    canvas.current?.revealRoom(to.room_id);
   }
 
   const buildingName = (id: string) => data?.buildings.find((b) => b.id === id)?.name ?? "";

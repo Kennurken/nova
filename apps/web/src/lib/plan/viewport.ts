@@ -91,6 +91,8 @@ export class PlanViewport {
   private wheelSettle: ReturnType<typeof setTimeout> | null = null;
 
   private apply: (matrix: Matrix) => void;
+  /** Pixels at the bottom of the panel hidden under something (a phone's sheet). */
+  private insetBottom = 0;
 
   constructor(private readonly options: ViewportOptions) {
     this.apply = options.apply ?? (() => {});
@@ -188,16 +190,30 @@ export class PlanViewport {
     return { k, cx: this.clampAxis(view.cx, k, "x"), cy: this.clampAxis(view.cy, k, "y") };
   }
 
+  /**
+   * Limits of the view's centre. Vertically they hold for the part of the panel that is
+   * not covered, so a floor can be moved up from under a sheet.
+   */
   private limits(k: number, axis: "x" | "y") {
     const start = axis === "x" ? this.content.x : this.content.y;
     const size = axis === "x" ? this.content.w : this.content.h;
-    const half = (axis === "x" ? this.width : this.height) / 2 / k;
+    const inset = axis === "y" ? Math.min(this.insetBottom, this.height * 0.8) : 0;
+    const half = ((axis === "x" ? this.width : this.height) - inset) / 2 / k;
+    // The panel's centre sits this far below the centre of its visible part.
+    const shift = inset / 2 / k;
     const slack = SLACK / k;
     if (size / 2 + slack <= half) {
-      const middle = start + size / 2;
+      const middle = start + size / 2 + shift;
       return { min: middle, max: middle };
     }
-    return { min: start + half - slack, max: start + size - half + slack };
+    return { min: start + half - slack + shift, max: start + size - half + slack + shift };
+  }
+
+  /** Something now covers the bottom `pixels` of the panel; the view settles around it. */
+  setBottomInset(pixels: number) {
+    if (pixels === this.insetBottom) return;
+    this.insetBottom = Math.max(0, pixels);
+    this.animateTo(this.tween?.to ?? this.current, 240);
   }
 
   private clampAxis(value: number, k: number, axis: "x" | "y") {
@@ -297,7 +313,7 @@ export class PlanViewport {
   }
 
   /** Bring `rect` to the middle, zoomed so it is comfortably big but the floor around it shows. */
-  centerOn(rect: Rect, animate = true, bottomInset = 0) {
+  centerOn(rect: Rect, animate = true, bottomInset = this.insetBottom) {
     // Close enough to read the room, never a jump into it: at most 1.6 times "whole
     // floor", and never further out than now.
     const roomy = Math.min(
@@ -316,7 +332,7 @@ export class PlanViewport {
   }
 
   /** Whether `rect` is wholly on screen above `bottomInset` pixels. */
-  shows(rect: Rect, bottomInset = 0): boolean {
+  shows(rect: Rect, bottomInset = this.insetBottom): boolean {
     const m = this.toMatrix();
     const left = m.x + rect.x * m.k;
     const top = m.y + rect.y * m.k;

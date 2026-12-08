@@ -61,33 +61,35 @@ export function RoomDetails({
   const { t } = useLocale();
   return (
     <div className="grid gap-16">
-      <div className="flex items-start gap-16">
-        <span
-          key={room.id}
-          className="nova-lit inline-grid min-w-plate shrink-0 place-items-center rounded-md bg-grad-strong px-16 py-12 text-on-signal shadow-glow"
-        >
+      <div className="grid gap-12">
+        <div className="flex items-start justify-between gap-12">
           <span
-            aria-hidden="true"
-            className={cx(
-              "font-extrabold tabular-nums wrap-anywhere leading-none tracking-[-0.03em]",
-              [...room.name].length <= 4 ? "text-room-plate-large" : "text-room-plate",
-            )}
+            key={room.id}
+            className="nova-lit inline-grid min-w-plate place-items-center rounded-md bg-grad-strong px-16 py-12 text-on-signal shadow-glow"
           >
-            {room.name}
+            <span
+              aria-hidden="true"
+              className={cx(
+                "font-extrabold tabular-nums wrap-anywhere leading-none tracking-[-0.03em]",
+                [...room.name].length <= 4 ? "text-room-plate-large" : "text-room-plate",
+              )}
+            >
+              {room.name}
+            </span>
           </span>
-        </span>
-        <div className="grid min-w-0 flex-1 gap-6">
+          {close}
+        </div>
+        <div className="grid gap-6">
           <h2 id={headingId} className="text-section-title font-bold break-words">
             {t("room.plate", { number: room.name })}
           </h2>
-          <p className="text-small text-sub break-words">{where}</p>
+          <p className="text-small text-pretty text-sub">{where}</p>
           <StatusChip
             status={now.status}
             {...(now.until ? { until: now.until } : {})}
             className="justify-self-start"
           />
         </div>
-        {close}
       </div>
       <div className="grid gap-8">
         <h3 className="text-small font-semibold text-sub">{t("map.today")}</h3>

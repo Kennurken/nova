@@ -353,7 +353,8 @@
     "noMatchesInGroup": "Nobody found in {group}",
     "pickTitle": "Pick a student",
     "pickText": "Open a card from the list on the left: grades and the group's schedule.",
-    "loadError": "Couldn't load the list"
+    "loadError": "Couldn't load the list",
+    "found": "Students found: {count}"
   },
   "weekdayLong": {
     "1": "Monday",

@@ -364,10 +364,17 @@ export function Students({
                   : t("students.searchHintGroup", { group: scopeName })
               }
               type="search"
+              name="student-search"
+              autoComplete="off"
+              spellCheck={false}
               value={query}
               onChange={(event) => setQuery(event.target.value)}
             />
 
+            {/* Filtering changes the list under the field: say how many are left. */}
+            <p role="status" className="sr-only">
+              {text && rows ? t("students.found", { count: rows.length }) : ""}
+            </p>
             <section
               aria-label={t("students.listLabel", { scope: scopeName })}
               aria-busy={rows === null && !listError}

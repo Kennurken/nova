@@ -274,3 +274,14 @@ describe("Students: roster only (no students:search)", () => {
     expect(screen.queryByRole("button", { name: /Сапарова/ })).toBeNull();
   });
 });
+
+describe("Students: announcements", () => {
+  it("tells screen readers how many students the filter left", async () => {
+    const user = userEvent.setup();
+    renderWithProviders(<Students />);
+    await screen.findByText("Ахметов Алихан");
+    expect(screen.getByRole("status").textContent).toBe("");
+    await user.type(screen.getByLabelText("Имя или логин"), "алих");
+    expect(screen.getByRole("status").textContent).toBe("Найдено студентов: 1");
+  });
+});

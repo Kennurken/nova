@@ -15,7 +15,7 @@ export function RecoveryCodes({ codes, onContinue }: RecoveryCodesProps) {
   const [saved, setSaved] = useState(false);
 
   return (
-    <div className="grid gap-20" aria-labelledby={titleId}>
+    <div role="group" className="grid gap-20" aria-labelledby={titleId}>
       <div>
         <h1 id={titleId} className="text-login-title font-bold text-ink">
           {t("signIn.recovery.title")}

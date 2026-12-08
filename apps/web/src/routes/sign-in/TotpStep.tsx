@@ -1,5 +1,5 @@
 import type { SignInStep } from "@nova/api-client";
-import { useId, useState, type FormEvent } from "react";
+import { useId, useState, type FormEvent, type ReactNode } from "react";
 import { authApi } from "../../lib/authStore";
 import { useLocale } from "../../lib/i18n";
 import { Button } from "../../ui/Button";
@@ -10,9 +10,12 @@ import { signInErrorMessage } from "./signInError";
 export interface TotpStepProps {
   challengeToken: string;
   onDone: (outcome: SignInStep) => void | Promise<void>;
+  onBack?: () => void;
+  /** Demo build only: the live code of this account, with a way to fill it in. */
+  renderCodeHint?: ((fill: (code: string) => void) => ReactNode) | undefined;
 }
 
-export function TotpStep({ challengeToken, onDone }: TotpStepProps) {
+export function TotpStep({ challengeToken, onDone, onBack, renderCodeHint }: TotpStepProps) {
   const { t } = useLocale();
   const titleId = useId();
   const [useRecovery, setUseRecovery] = useState(false);
@@ -51,7 +54,7 @@ export function TotpStep({ challengeToken, onDone }: TotpStepProps) {
         onChange={(event) => setValue(event.target.value)}
         disabled={loading}
       />
-      <FormError>{error}</FormError>
+      {useRecovery ? null : renderCodeHint?.(setValue)}
       <div className="grid gap-12">
         <Button type="submit" loading={loading}>
           {t("action.continue")}
@@ -67,7 +70,17 @@ export function TotpStep({ challengeToken, onDone }: TotpStepProps) {
         >
           {useRecovery ? t("signIn.totp.useCode") : t("signIn.totp.useRecovery")}
         </button>
+        {onBack ? (
+          <button
+            type="button"
+            onClick={onBack}
+            className="justify-self-start rounded-sm text-small font-medium text-signal hover:underline"
+          >
+            {t("signIn.back")}
+          </button>
+        ) : null}
       </div>
+      <FormError>{error}</FormError>
     </form>
   );
 }

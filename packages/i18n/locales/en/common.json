@@ -173,9 +173,7 @@
     "signedInAs": "Signed in as {login}",
     "side": {
       "title": "Built to withstand scrutiny",
-      "point1": "Every university's data stays apart, enforced by the database itself, not just the app",
-      "point2": "A second factor beyond the password for every member of staff",
-      "point3": "Every grade change is kept forever, each entry linked to the one before it"
+      "lede": "Each university's data is isolated, and every grade change stays in the history"
     },
     "password": {
       "title": "Set a new password",
@@ -215,6 +213,16 @@
       "passwordTooLong": "Password is too long.",
       "passwordMatchesLogin": "Password can't be the same as your login.",
       "passwordReused": "Choose a password you haven't used here before."
+    },
+    "back": "Back",
+    "panel": {
+      "next": "Next class in {room}",
+      "later": "Next class in {room}",
+      "laterAt": "{day}, {time}",
+      "free": "Free until {time}",
+      "busy": "Class in progress until {time}",
+      "soon": "Frees up at {time}",
+      "floor": "Floor {floor}"
     }
   },
   "demo": {
@@ -223,7 +231,10 @@
     "password": "Password for every account: {password}",
     "totp": "code {code} ({seconds}s left)",
     "noTotp": "no second factor",
-    "pilotCta": "I want this for my university"
+    "pilotCta": "I want this for my university",
+    "signInAs": "Sign in as",
+    "fill": "Fill in",
+    "codeFor": "Code for this account"
   },
   "lessonType": {
     "lecture": "Lecture",

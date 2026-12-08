@@ -95,6 +95,36 @@ describe("SignIn", () => {
     const alert = await screen.findByRole("alert");
     expect(alert.textContent).toContain("Неверный логин, пароль или вуз.");
     expect(screen.getByRole("heading", { name: "Вход в кабинет" })).toBeTruthy();
+    // The fields are marked and tied to the message under the form.
+    const password = screen.getByLabelText(/^Пароль/);
+    expect(password.getAttribute("aria-invalid")).toBe("true");
+    expect(password.getAttribute("aria-describedby")).toBe(alert.id);
+    const submit = screen.getByRole("button", { name: "Войти" });
+    expect(submit.compareDocumentPosition(alert) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("moves focus to the first field of each new step and back again", async () => {
+    authApi.signIn.mockResolvedValue({
+      status: "totp_required",
+      challenge_token: "c1",
+      tokens: null,
+      recovery_codes: null,
+    });
+    const user = userEvent.setup();
+    renderWithProviders(<SignIn />);
+    await fillCredentials(user);
+
+    const code = await screen.findByLabelText(/^Код/);
+    await vi.waitFor(() => expect(document.activeElement).toBe(code));
+
+    await user.click(screen.getByRole("button", { name: "Назад" }));
+    expect(await screen.findByRole("heading", { name: "Вход в кабинет" })).toBeTruthy();
+    await vi.waitFor(() => expect(document.activeElement).toBe(screen.getByLabelText(/^Вуз/)));
+  });
+
+  it("does not show the demo quick sign-in in a real build", () => {
+    renderWithProviders(<SignIn />);
+    expect(screen.queryByText("Войти как")).toBeNull();
   });
 
   it("goes straight to the cabinet when no second factor or password change is needed", async () => {

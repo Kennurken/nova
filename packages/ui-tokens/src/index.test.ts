@@ -6,6 +6,8 @@ import {
   contrastRatio,
   cssText,
   cssVariables,
+  gradients,
+  gradientVariables,
   layout,
   motion,
   motionDurations,
@@ -102,6 +104,38 @@ describe.each(THEMES)("%s palette", (theme) => {
   });
 });
 
+describe.each(THEMES)("%s gradients", (theme) => {
+  const { stops, onGrad, onGradSub, accent } = gradients[theme];
+  const stopEntries = Object.entries(stops);
+
+  it.each(stopEntries)("onGrad on the %s stop passes AA for text", (_name, stop) => {
+    expect(contrastRatio(onGrad, stop)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it.each(stopEntries)("onGradSub on the %s stop passes AA for text", (_name, stop) => {
+    expect(contrastRatio(onGradSub, stop)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it("keeps the accent bar visible against the surface (3:1)", () => {
+    const surface = palettes[theme].surface;
+    expect(contrastRatio(accent.from, surface)).toBeGreaterThanOrEqual(3);
+    expect(contrastRatio(accent.to, surface)).toBeGreaterThanOrEqual(3);
+  });
+
+  it("exposes the six gradient variables", () => {
+    expect(Object.keys(gradientVariables(theme)).sort()).toEqual(
+      [
+        "--grad-accent",
+        "--grad-hero",
+        "--grad-tile",
+        "--glow-signal",
+        "--on-grad",
+        "--on-grad-sub",
+      ].sort(),
+    );
+  });
+});
+
 describe("recorded ratios", () => {
   it("matches the light ratios in the design doc", () => {
     expect(contrastRatio(color.ink, color.paper)).toBeCloseTo(15.2, 0);
@@ -155,6 +189,11 @@ describe("motion tokens", () => {
     expect(motion.stagger * (motion.staggerMax - 1)).toBeLessThanOrEqual(motion.enter);
   });
 
+  it("counts a number up in under a second", () => {
+    expect(motion.count).toBe(900);
+    expect(cssVariables()["--nova-dur-count"]).toBe("900ms");
+  });
+
   it("keeps the reduced-motion fade no longer than press feedback", () => {
     expect(motion.reducedFade).toBeLessThanOrEqual(motion.press);
   });
@@ -183,6 +222,7 @@ describe("css output", () => {
     expect(css).toContain("--spacing-*: initial;");
     expect(css).toContain("--color-signal: var(--nova-color-signal);");
     expect(css).toContain("--breakpoint-stack: 900px;");
+    expect(css).toContain("--breakpoint-lg: 1024px;");
   });
 
   it("renders fluid steps as clamp() and weights only the landing steps", () => {
@@ -201,6 +241,17 @@ describe("css output", () => {
       expect(vars[`--nova-dur-${name}`]).toBe(`${motion[name]}ms`);
     expect(vars["--nova-ease-in-out"]).toBe(motion.easeInOut);
     expect(webStylesheet()).toContain("--nova-dur-enter: 240ms;");
+  });
+
+  it("wires the gradient utilities and variables into Tailwind", () => {
+    const css = webStylesheet();
+    for (const name of ["bg-grad-hero", "bg-grad-tile", "bg-grad-accent", "animate-grad-drift"])
+      expect(css).toContain(`@utility ${name} {`);
+    expect(css).toContain("--color-on-grad: var(--on-grad);");
+    expect(css).toContain("--color-on-grad-sub: var(--on-grad-sub);");
+    expect(css).toContain("--shadow-glow:");
+    expect(css).toContain("--grad-hero:");
+    expect(css).toContain("prefers-reduced-motion: reduce");
   });
 
   it("keeps css/tokens.css in sync with the source (run `pnpm gen`)", async () => {

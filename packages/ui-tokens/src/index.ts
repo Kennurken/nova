@@ -102,6 +102,66 @@ export type Theme = (typeof THEMES)[number];
 
 export const palettes: Readonly<Record<Theme, Palette>> = { light: color, dark: colorDark };
 
+/**
+ * Gradients for the few big moments (greeting hero, key stat tiles, thin accents).
+ * Built from the brand `signal` blue, a deep ink-blue and a cool teal: never purple or pink.
+ * `stops` are the solid colours the hero gradient passes through; `onGrad` and `onGradSub`
+ * must keep 4.5:1 against every one of them, in both themes (tested). Data stays flat.
+ */
+export interface Gradients {
+  /** Solid colours inside `--grad-hero`: text on the hero is checked against each. */
+  stops: Readonly<{ ink: string; signal: string; teal: string }>;
+  /** Primary text on the hero. */
+  onGrad: string;
+  /** Secondary text on the hero. */
+  onGradSub: string;
+  /** Accent bar ends (non-text, 3:1 against `surface`). */
+  accent: Readonly<{ from: string; to: string }>;
+  /** Very faint tint at the top of a stat tile, fading into `surface`. */
+  tile: Readonly<{ from: string; to: string }>;
+  /** Colour of the soft hover glow, with alpha. */
+  glow: string;
+}
+
+export const gradients: Readonly<Record<Theme, Gradients>> = {
+  light: {
+    stops: { ink: "#0B2358", signal: "#1F5BD8", teal: "#0A6577" },
+    onGrad: "#FFFFFF",
+    onGradSub: "#E6EDFB",
+    accent: { from: "#1F5BD8", to: "#0E8FA6" },
+    tile: { from: "#E9F0FD", to: "#FFFFFF" },
+    glow: "rgba(31, 91, 216, 0.32)",
+  },
+  dark: {
+    stops: { ink: "#0A1633", signal: "#1B3F94", teal: "#0B5566" },
+    onGrad: "#FFFFFF",
+    onGradSub: "#CFDBF3",
+    accent: { from: "#7AA2F7", to: "#4FC3D9" },
+    tile: { from: "#1C2B49", to: "#18212A" },
+    glow: "rgba(122, 162, 247, 0.34)",
+  },
+};
+
+const heroGradient = ({ stops }: Gradients) =>
+  `radial-gradient(70% 120% at 92% 12%, ${stops.teal} 0%, transparent 78%), ` +
+  `linear-gradient(125deg, ${stops.ink} 0%, ${stops.signal} 100%)`;
+
+/**
+ * Gradient tokens as CSS custom properties, unprefixed so utilities read naturally:
+ * `--grad-hero`, `--grad-tile`, `--grad-accent`, `--on-grad`, `--on-grad-sub`, `--glow-signal`.
+ */
+export function gradientVariables(theme: Theme = "light"): Record<string, string> {
+  const g = gradients[theme];
+  return {
+    "--grad-hero": heroGradient(g),
+    "--grad-tile": `linear-gradient(160deg, ${g.tile.from} 0%, ${g.tile.to} 72%)`,
+    "--grad-accent": `linear-gradient(90deg, ${g.accent.from}, ${g.accent.to})`,
+    "--on-grad": g.onGrad,
+    "--on-grad-sub": g.onGradSub,
+    "--glow-signal": g.glow,
+  };
+}
+
 export const font = {
   family: '"Golos Text", system-ui, sans-serif',
   weight: { regular: 400, medium: 500, semibold: 600, bold: 700, extrabold: 800 },
@@ -193,8 +253,11 @@ export const layout = {
   content: 1120,
 } as const;
 
-/** Breakpoints in px: below `stack` the sidebar moves to the top, below `phone` is a phone. */
-export const breakpoint = { stack: 900, phone: 480 } as const;
+/**
+ * Breakpoints in px: below `stack` the sidebar moves to the top, below `phone` is a phone.
+ * `lg` (the `lg:` variant) is where the role home switches to its 12-column grid.
+ */
+export const breakpoint = { stack: 900, phone: 480, lg: 1024 } as const;
 
 export const focus = { width: 2, offset: 2, color: color.signal } as const;
 
@@ -227,6 +290,10 @@ export const motion = {
   spin: 700,
   /** One cycle of the skeleton pulse. */
   pulse: 1400,
+  /** A number counting up from 0 to its value (role home). */
+  count: 900,
+  /** One way of the slow ambient drift of a hero gradient. */
+  drift: 16000,
   /** Everything that appears. */
   easeOut: "cubic-bezier(0.23, 1, 0.32, 1)",
   /** Movement across the screen. */
@@ -237,7 +304,7 @@ export const motion = {
   base: 180,
 } as const;
 
-export type MotionDuration = "press" | "state" | "enter" | "exit" | "route" | "draw";
+export type MotionDuration = "press" | "state" | "enter" | "exit" | "route" | "draw" | "count";
 export const motionDurations: readonly MotionDuration[] = [
   "press",
   "state",
@@ -245,6 +312,7 @@ export const motionDurations: readonly MotionDuration[] = [
   "exit",
   "route",
   "draw",
+  "count",
 ];
 
 const kebab = (name: string) => name.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
@@ -349,6 +417,7 @@ export function webStylesheet(): string {
   add("breakpoint-*", "initial");
   add("breakpoint-phone", px(breakpoint.phone));
   add("breakpoint-stack", px(breakpoint.stack));
+  add("breakpoint-lg", px(breakpoint.lg));
 
   add("ease-*", "initial");
   add("ease-out", motion.easeOut);
@@ -356,18 +425,34 @@ export function webStylesheet(): string {
   add("default-transition-duration", `${motion.state}ms`);
   add("default-transition-timing-function", motion.easeOut);
 
+  add("color-on-grad", "var(--on-grad)");
+  add("color-on-grad-sub", "var(--on-grad-sub)");
+  add("shadow-glow", "0 8px 24px -6px var(--glow-signal)");
+
   add("animate-*", "initial");
   add("animate-spin", `nova-spin ${motion.spin}ms linear infinite`);
   add("animate-pulse", `nova-pulse ${motion.pulse}ms ease-in-out infinite`);
   theme.push("  @keyframes nova-spin {\n    to {\n      transform: rotate(1turn);\n    }\n  }");
   theme.push("  @keyframes nova-pulse {\n    50% {\n      opacity: 0.55;\n    }\n  }");
 
-  const dark = colorVariables(colorDark);
+  const dark = { ...colorVariables(colorDark), ...gradientVariables("dark") };
+  const utilities = [
+    "/* Gradient backgrounds: the hero is larger than its box so the drift has room to move. */",
+    "@utility bg-grad-hero {\n  background-image: var(--grad-hero);\n  background-size: 170% 170%;\n  background-position: 0% 50%;\n}",
+    "@utility bg-grad-tile {\n  background-image: var(--grad-tile);\n}",
+    "@utility bg-grad-accent {\n  background-image: var(--grad-accent);\n}",
+    `/* Slow ambient drift, background-position only. Reduced motion: still. */\n@utility animate-grad-drift {\n  animation: nova-grad-drift ${motion.drift}ms ease-in-out infinite alternate;\n\n  @media (prefers-reduced-motion: reduce) {\n    animation: none;\n  }\n}`,
+    "@keyframes nova-grad-drift {\n  from {\n    background-position: 0% 50%;\n  }\n  to {\n    background-position: 100% 50%;\n  }\n}",
+  ];
   return [
     "/* Generated by @nova/ui-tokens (pnpm --filter @nova/ui-tokens gen). Do not edit. */",
     "",
     block(":root", motionVariables()),
-    block(':root,\n[data-theme="light"]', { ...colorVariables(color), "color-scheme": "light" }),
+    block(':root,\n[data-theme="light"]', {
+      ...colorVariables(color),
+      ...gradientVariables("light"),
+      "color-scheme": "light",
+    }),
     block('[data-theme="dark"]', { ...dark, "color-scheme": "dark" }),
     "@media (prefers-color-scheme: dark) {",
     block(':root:not([data-theme="light"])', { ...dark, "color-scheme": "dark" }, "  ").trimEnd(),
@@ -377,6 +462,7 @@ export function webStylesheet(): string {
     ...theme,
     "}",
     "",
+    ...utilities.flatMap((chunk) => [chunk, ""]),
   ].join("\n");
 }
 

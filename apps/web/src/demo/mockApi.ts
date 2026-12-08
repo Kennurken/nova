@@ -9,6 +9,7 @@
  * strings held in memory, same spirit as everything else here being fictional data.
  */
 
+import type { FloorPlanIn } from "@nova/api-client";
 import { isAtLeast, type UniversityRole } from "@nova/types";
 import {
   DEMO_ACCOUNTS,
@@ -17,6 +18,7 @@ import {
   secretFor,
   type DemoAccount,
 } from "./accounts";
+import { FloorPlanError, createFloorPlanStore } from "./floorPlans";
 import { uuidFor } from "./ids";
 import { localeOf, localizeBody, personName } from "./localize";
 import {
@@ -140,6 +142,8 @@ function newRecoveryCodes(): string[] {
   }
   return codes;
 }
+
+const floorPlans = createFloorPlanStore(() => rooms());
 
 class MockError extends Error {
   constructor(
@@ -378,6 +382,12 @@ const ROUTES: Record<string, Handler> = {
       .map(({ id, building_id, name }) => ({ id, building_id, name }));
   },
 
+  // Floor plans (FE8, U5): the B6 contract in docs/plans/U5.md, kept in memory.
+  "GET /structure/floor-plans": (_body, headers, url) => {
+    bearerLogin(headers);
+    return floorPlans.list(url.searchParams.get("building_id") ?? "");
+  },
+
   "GET /structure/lessons": (_body, headers, url) => {
     const q = url.searchParams;
     return visibleLessons(bearerLogin(headers)).filter(
@@ -531,6 +541,27 @@ function route(method: string, path: string, handler: DynamicHandler): DynamicRo
 const MILESTONES: ReadonlySet<string> = new Set<MilestoneKind>(["midterm1", "midterm2", "exam"]);
 
 const DYNAMIC_ROUTES: readonly DynamicRoute[] = [
+  route("PUT", "/structure/floor-plans/:building_id/:floor", (params, body, headers) => {
+    const actor = bearerLogin(headers);
+    if (actor.role !== "university_admin") {
+      throw new MockError(403, "forbidden", "Only the university admin edits floor plans");
+    }
+    const buildingId = params["building_id"] ?? "";
+    const floor = Number(params["floor"]);
+    if (!buildings().some((b) => b.id === buildingId) || !Number.isInteger(floor)) notFound();
+    try {
+      return floorPlans.put(buildingId, floor, body as unknown as FloorPlanIn);
+    } catch (error) {
+      if (error instanceof FloorPlanError) {
+        throw new MockError(
+          error.status,
+          error.status === 409 ? "conflict" : "validation_error",
+          error.message,
+        );
+      }
+      throw error;
+    }
+  }),
   route("GET", "/structure/groups/:id", (params, _body, headers) => {
     return visibleGroups(bearerLogin(headers)).find((g) => g.id === params["id"]) ?? notFound();
   }),

@@ -39,6 +39,9 @@ describe("demo names in three languages", () => {
   it("keeps people Cyrillic in Kazakh and Russian, and unknown names as they are", () => {
     expect(personName("Ким Виктор Сергеевич", "kk")).toBe("Ким Виктор Сергеевич");
     expect(personName("Ким Виктор Сергеевич", "en")).toBe("Kim Viktor Sergeevich");
+    expect(personName("Новый преподаватель (демо онбординга)", "en")).toBe(
+      "New teacher (onboarding demo)",
+    );
     expect(placeName("Базы данных", "kk")).toBe("Деректер қорлары");
     expect(placeName("Базы данных", "ru")).toBe("Базы данных");
     expect(placeName("101", "en")).toBe("101");

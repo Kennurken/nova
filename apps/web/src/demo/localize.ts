@@ -53,6 +53,11 @@ export const NAMES: Readonly<Record<string, { kk: string; en: string }>> = {
   // Terms
   "Весенний семестр 2026": { kk: "2026 жылғы көктемгі семестр", en: "Spring term 2026" },
   "Осенний семестр 2026": { kk: "2026 жылғы күзгі семестр", en: "Autumn term 2026" },
+  // The onboarding account's placeholder name (accounts.ts)
+  "Новый преподаватель (демо онбординга)": {
+    kk: "Жаңа оқытушы (онбординг демосы)",
+    en: "New teacher (onboarding demo)",
+  },
   // Buildings
   "Главный корпус": { kk: "Бас корпус", en: "Main building" },
   "Лабораторный корпус": { kk: "Зертханалық корпус", en: "Laboratory building" },
@@ -134,6 +139,9 @@ export function localeOf(headers: Headers): DemoLocale {
 
 /** A person's name as the interface shows it. */
 export function personName(name: string, locale: DemoLocale): string {
+  if (locale === "ru") return name;
+  const known = NAMES[name]?.[locale];
+  if (known) return known;
   return locale === "en" ? transliterate(name) : name;
 }
 

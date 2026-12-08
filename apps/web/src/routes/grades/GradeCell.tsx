@@ -306,13 +306,13 @@ export const GradeCell = memo(function GradeCell({
 
   const low = grade !== undefined && grade.points < LOW_POINTS;
   const value = grade ? String(grade.points) : quiet ? "" : "—";
-  const details = [
-    grade ? String(grade.points) : t("grades.noGrade"),
-    low ? t("grades.lowScore") : null,
-    grade ? t("grades.hasHistory") : null,
-  ]
-    .filter(Boolean)
-    .join(", ");
+  // The name carries the visible value (WCAG 2.5.3, so voice control finds "44");
+  // the description adds what colour alone would say.
+  const pointsName = t("grades.pointsLabel", { date: dateLabel });
+  const name = grade ? `${pointsName}: ${grade.points}` : pointsName;
+  const details = grade
+    ? [low ? t("grades.lowScore") : null, t("grades.hasHistory")].filter(Boolean).join(", ")
+    : t("grades.noGrade");
   const valueClass = cx(
     "block w-full rounded-sm px-10 py-6 text-right text-small tabular-nums",
     low ? "font-semibold text-busy" : grade ? "font-medium text-ink" : "text-sub",
@@ -333,7 +333,7 @@ export const GradeCell = memo(function GradeCell({
           data-cell={position}
           onClick={() => startEdit()}
           onKeyDown={onViewKey}
-          aria-label={t("grades.pointsLabel", { date: dateLabel })}
+          aria-label={name}
           aria-describedby={describedId}
           className={cx(
             valueClass,
@@ -377,7 +377,7 @@ export const GradeCell = memo(function GradeCell({
             onOpenHistory(grade.id);
           }}
           onKeyDown={onViewKey}
-          aria-label={t("grades.history.open")}
+          aria-label={`${dateLabel}: ${grade.points}`}
           aria-describedby={describedId}
           className={cx(
             valueClass,
@@ -387,7 +387,7 @@ export const GradeCell = memo(function GradeCell({
           {value}
         </button>
         <span id={describedId} hidden>
-          {`${dateLabel}: ${details}`}
+          {`${details}. ${t("grades.history.open")}`}
         </span>
         {corner}
       </div>

@@ -22,11 +22,13 @@ interface CardData {
 }
 
 async function loadCard(studentId: string): Promise<CardData> {
-  const card = await studentsApi.get(studentId);
-  const [grades, subjects, lessons] = await Promise.all([
+  // Only the lessons wait for the card (they need its group); the rest starts at once.
+  const cardCall = studentsApi.get(studentId);
+  const [card, grades, subjects, lessons] = await Promise.all([
+    cardCall,
     gradesApi.list({ student_id: studentId }),
     structureApi.listSubjects(),
-    structureApi.listLessons({ group_id: card.group_id }),
+    cardCall.then((found) => structureApi.listLessons({ group_id: found.group_id })),
   ]);
   return {
     card,

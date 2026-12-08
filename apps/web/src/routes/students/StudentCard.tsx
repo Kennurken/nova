@@ -202,7 +202,7 @@ export function StudentCard({
         <button
           type="button"
           onClick={onBack}
-          className="-ml-8 mb-4 inline-flex min-h-control items-center rounded-sm px-8 text-small font-medium text-signal hover:underline pointer-coarse:min-h-tap @min-[56rem]/students:hidden"
+          className="-ml-8 mb-4 inline-flex min-h-control items-center rounded-sm px-8 text-small font-medium text-signal hover:underline touch:min-h-tap @min-[56rem]/students:hidden"
         >
           <ChevronDownIcon aria-hidden="true" className="mr-4 rotate-90" />
           {t("students.card.back")}
@@ -269,7 +269,7 @@ export function StudentCard({
                   tabIndex={selected ? 0 : -1}
                   onClick={() => onTab(key)}
                   className={cx(
-                    "min-h-control border-b-2 px-8 font-semibold whitespace-nowrap transition-colors duration-state pointer-coarse:min-h-tap",
+                    "min-h-control border-b-2 px-8 font-semibold whitespace-nowrap transition-colors duration-state touch:min-h-tap",
                     selected
                       ? "border-signal text-ink"
                       : "border-transparent text-sub hover:text-ink",

@@ -242,7 +242,7 @@ export function Students({
                 aria-current={current ? "true" : undefined}
                 onClick={() => open(row.id)}
                 className={cx(
-                  "grid w-full min-w-0 gap-2 rounded-sm border-l-2 px-12 py-8 text-left transition-colors duration-state pointer-coarse:min-h-tap",
+                  "grid w-full min-w-0 gap-2 rounded-sm border-l-2 px-12 py-8 text-left transition-colors duration-state touch:min-h-tap",
                   current ? "border-signal bg-signal-tint" : "border-transparent hover:bg-paper",
                 )}
               >
@@ -324,7 +324,7 @@ export function Students({
                         aria-pressed={pressed}
                         onClick={() => setGroupChoice(chip.id)}
                         className={cx(
-                          "min-h-control rounded-sm border px-12 text-small font-semibold transition-colors duration-state pointer-coarse:min-h-tap",
+                          "min-h-control rounded-sm border px-12 text-small font-semibold transition-colors duration-state touch:min-h-tap",
                           pressed
                             ? "border-signal bg-signal-tint text-ink"
                             : "border-line bg-surface text-sub hover:border-line-strong hover:text-ink",

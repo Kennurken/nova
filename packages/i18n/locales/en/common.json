@@ -316,6 +316,7 @@
   "students": {
     "title": "Students",
     "lede": "Your groups' members and a student's card with grades and schedule.",
+    "ledeRoster": "Members of the groups you teach.",
     "membersEmpty": "Nobody in this group yet",
     "searchLabel": "Name or login",
     "noResults": "Nobody found",

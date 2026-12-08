@@ -22,6 +22,8 @@ export function RoomPlate({
   className,
 }: RoomPlateProps) {
   const t = useT();
+  // "Ғ-1104А" in a narrow timetable column: a long number gets a smaller face, not a broken line.
+  const long = [...number].length > 5;
   return (
     <span
       className={cx(
@@ -38,7 +40,7 @@ export function RoomPlate({
         aria-hidden="true"
         className={cx(
           "font-extrabold tabular-nums wrap-anywhere",
-          size === "md" && "text-room-plate",
+          size === "md" && (long ? "text-lead leading-none" : "text-room-plate"),
           size === "lg" && "text-room-plate-large",
           size === "xl" && "text-plate-xl",
         )}

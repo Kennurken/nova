@@ -4,7 +4,7 @@ import { gradesApi } from "../../lib/authStore";
 import { useLocale } from "../../lib/i18n";
 import { animate } from "../../lib/motion";
 import { AlertIcon, CheckIcon } from "../../ui/icons";
-import { ErrorState, LoadingState } from "../../ui/States";
+import { ErrorState, Skeleton } from "../../ui/States";
 
 export interface GradeHistoryPanelProps {
   gradeId: string;
@@ -105,6 +105,26 @@ export function GradeHistoryEvents({
  * closes it; it slides in over 240 ms and leaves faster, in 160 ms. The journal puts
  * focus back on the cell it came from.
  */
+/** Two entries of the history while it loads: who and what, then when and why. */
+function HistorySkeleton() {
+  const { t } = useLocale();
+  return (
+    <div aria-busy="true">
+      <span role="status" className="sr-only">
+        {t("state.loading")}
+      </span>
+      <ul aria-hidden="true" className="grid">
+        {["w-3/4", "w-2/3"].map((width) => (
+          <li key={width} className="grid gap-6 border-b border-line py-8 last:border-0">
+            <Skeleton className={`h-16 ${width}`} />
+            <Skeleton className="h-12 w-1/2" />
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 export function GradeHistoryPanel({
   gradeId,
   studentName,
@@ -118,6 +138,7 @@ export function GradeHistoryPanel({
   const [history, setHistory] = useState<GradeHistory | null>(null);
   const [error, setError] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
@@ -137,7 +158,7 @@ export function GradeHistoryPanel({
     return () => {
       cancelled = true;
     };
-  }, [gradeId]);
+  }, [gradeId, attempt]);
 
   useEffect(() => {
     const element = dialog.current;
@@ -210,9 +231,9 @@ export function GradeHistoryPanel({
           </button>
         </div>
         {loading ? (
-          <LoadingState />
+          <HistorySkeleton />
         ) : error || !history ? (
-          <ErrorState />
+          <ErrorState onRetry={() => setAttempt((n) => n + 1)} />
         ) : (
           <GradeHistoryEvents history={history} />
         )}

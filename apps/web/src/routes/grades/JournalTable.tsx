@@ -180,8 +180,9 @@ export function JournalTable({ caption, columns, rows, loading, cell }: JournalT
         <dd className="flex items-center gap-8">
           <span
             aria-hidden
-            className="relative inline-block h-[18px] w-[28px] rounded-sm border border-line"
+            className="relative inline-block py-4 pr-10 pl-4 font-medium text-ink tabular-nums"
           >
+            68
             <span className="absolute top-0 right-0 size-6 bg-sub/60 [clip-path:polygon(0_0,100%_0,100%_100%)]" />
           </span>
           {t("grades.legend.history")}

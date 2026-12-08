@@ -322,7 +322,7 @@ export function GradesJournal({ initial, onSelectionChange }: GradesJournalProps
             ref={isTarget ? (element) => void (focusTarget.current = element) : undefined}
             tabIndex={isTarget ? -1 : undefined}
             title={t(`lessonType.${lesson.lesson_type}`)}
-            className="inline-grid justify-items-end gap-2 rounded-sm outline-2 outline-offset-4 outline-transparent focus-visible:outline-signal"
+            className="inline-grid justify-items-end gap-[2px] rounded-sm outline-2 outline-offset-4 outline-transparent focus-visible:outline-signal"
           >
             <span className="text-body font-semibold text-ink tabular-nums">{date}</span>
             <span className="text-micro font-medium text-sub">
@@ -338,7 +338,7 @@ export function GradesJournal({ initial, onSelectionChange }: GradesJournalProps
         milestone: true,
         groupStart: index === 0,
         header: (
-          <span className="inline-grid justify-items-end gap-2">
+          <span className="inline-grid justify-items-end gap-[2px]">
             <abbr
               title={t(`grades.milestones.${kind}Full`)}
               className="text-body font-semibold text-ink no-underline"

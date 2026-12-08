@@ -487,7 +487,8 @@ function seed(): void {
         points: g.points,
       },
       { id: teacher.id, fullName: teacher.full_name, role: "teacher" },
-      "seed-demo",
+      // Like `seed-demo` in the API: it is the event's user agent there, never a reason.
+      null,
       `${g.on}T${g.kind === "class" ? "12" : "15"}:00:00Z`,
     );
   }

@@ -98,11 +98,21 @@ export function StudentCard({
   const formatDate = (iso: string | null) =>
     iso ? dateFormat.format(new Date(`${iso}T00:00:00`)) : "";
 
+  // Midterms and the exam have no date: their kind says more than an empty cell.
+  const whenOf = (g: GradeOut) =>
+    g.held_on ? formatDate(g.held_on) : t(`gradeKind.${g.kind}` as const);
+
   const gradeColumns: Column<GradeOut>[] = [
     {
       id: "subject",
       header: t("students.card.gradeSubjectColumn"),
-      cell: (g) => data?.subjects.get(g.subject_id) ?? "",
+      // On a phone the date column is hidden and the date sits under the subject instead.
+      cell: (g) => (
+        <span className="grid">
+          <span>{data?.subjects.get(g.subject_id) ?? ""}</span>
+          <span className="text-small text-sub stack:hidden">{whenOf(g)}</span>
+        </span>
+      ),
     },
     {
       id: "kind",
@@ -114,7 +124,8 @@ export function StudentCard({
       id: "date",
       header: t("students.card.gradeDateColumn"),
       numeric: true,
-      cell: (g) => formatDate(g.held_on),
+      secondary: true,
+      cell: whenOf,
     },
     {
       id: "points",

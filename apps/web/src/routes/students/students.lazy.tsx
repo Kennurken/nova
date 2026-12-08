@@ -1,8 +1,19 @@
 import { createLazyRoute, useNavigate, useRouter } from "@tanstack/react-router";
 import { useRef } from "react";
+import type { Role } from "@nova/types";
+import { useAuth } from "../../lib/useAuth";
 import { Students } from "./Students";
 
+/** Roles with `students:search` on the API (`app/auth/permissions.py`): search and the card. */
+const SEARCH_ROLES: ReadonlySet<Role> = new Set([
+  "curator",
+  "dean_office",
+  "rectorate",
+  "university_admin",
+]);
+
 function StudentsRoute() {
+  const { me } = useAuth();
   const { group, student } = Route.useSearch();
   const navigate = useNavigate();
   const router = useRouter();
@@ -13,6 +24,7 @@ function StudentsRoute() {
   return (
     <Students
       initialGroup={group}
+      canSearch={me ? SEARCH_ROLES.has(me.role) : false}
       student={student}
       onGroupChange={(next) => {
         if (next === group) return;

@@ -29,6 +29,12 @@ export interface StudentsProps {
   student?: string | undefined;
   /** Called when a card opens or closes; `back` when the card's own back button closed it. */
   onStudentChange?: (studentId: string | undefined, how: "open" | "back") => void;
+  /**
+   * The person may search students and open their cards (`students:search`: the curator,
+   * the dean's office, the rectorate, the admin). Without it the screen is a roster only:
+   * no "all my groups" search and no card, as the API would refuse both.
+   */
+  canSearch?: boolean;
 }
 
 const matches = (row: Row, text: string) =>
@@ -128,6 +134,7 @@ export function Students({
   onGroupChange,
   student,
   onStudentChange,
+  canSearch = true,
 }: StudentsProps = {}) {
   const { t } = useLocale();
   const [groups, setGroups] = useState<GroupOut[] | null>(null);
@@ -138,11 +145,12 @@ export function Students({
   const [tab, setTab] = useState<CardTab>("grades");
 
   // The open card follows the URL (Back, Forward); without a router it lives here.
-  const [selected, setSelected] = useState<string | undefined>(student);
-  const [seenStudent, setSeenStudent] = useState(student);
-  if (student !== seenStudent) {
-    setSeenStudent(student);
-    setSelected(student);
+  const fromUrl = canSearch ? student : undefined;
+  const [selected, setSelected] = useState<string | undefined>(fromUrl);
+  const [seenStudent, setSeenStudent] = useState(fromUrl);
+  if (fromUrl !== seenStudent) {
+    setSeenStudent(fromUrl);
+    setSelected(fromUrl);
   }
 
   useEffect(() => {
@@ -161,7 +169,7 @@ export function Students({
   }, [groupsAttempt]);
 
   // A known group from the link, "all", or else the first group: never an empty screen.
-  const allMode = groupChoice === ALL_GROUPS && (groups?.length ?? 0) > 0;
+  const allMode = canSearch && groupChoice === ALL_GROUPS && (groups?.length ?? 0) > 0;
   const openGroup = allMode
     ? undefined
     : (groups?.find((group) => group.id === groupChoice) ?? groups?.[0]);
@@ -203,6 +211,7 @@ export function Students({
     onStudentChange?.(undefined, "back");
   }
 
+  const lede = canSearch ? t("students.lede") : t("students.ledeRoster");
   const scopeName = allMode ? t("students.allGroups") : (openGroup?.code ?? "");
   const emptyTitle = text
     ? allMode
@@ -234,6 +243,17 @@ export function Students({
         {rows.map((row) => {
           const current = row.id === selected;
           const meta = [row.login, row.groupCode].filter(Boolean).join(" · ");
+          // A card opens only where the API shows it: logins visible in this group.
+          if (!canSearch || row.login === null) {
+            return (
+              <li key={row.id} className="grid min-w-0 gap-2 px-14 py-8">
+                <span className="font-medium [overflow-wrap:anywhere]">{row.name}</span>
+                {meta ? (
+                  <span className="text-small text-sub [overflow-wrap:anywhere]">{meta}</span>
+                ) : null}
+              </li>
+            );
+          }
           return (
             <li key={row.id}>
               <button
@@ -261,7 +281,7 @@ export function Students({
   if (groupsFailed) {
     return (
       <>
-        <PageHeader title={t("students.title")} lede={t("students.lede")} />
+        <PageHeader title={t("students.title")} lede={lede} />
         <ErrorState
           title={t("students.loadError")}
           onRetry={() => {
@@ -276,7 +296,7 @@ export function Students({
   if (groups !== null && groups.length === 0) {
     return (
       <>
-        <PageHeader title={t("students.title")} lede={t("students.lede")} />
+        <PageHeader title={t("students.title")} lede={lede} />
         <div className="max-w-content rounded-lg border border-line bg-surface">
           <EmptyState title={t("students.noGroups")} text={t("students.noGroupsText")} />
         </div>
@@ -286,11 +306,14 @@ export function Students({
 
   return (
     <>
-      <PageHeader title={t("students.title")} lede={t("students.lede")} />
+      <PageHeader title={t("students.title")} lede={lede} />
       <div className="@container/students max-w-content">
         <div
           className={cx(
-            "grid gap-20 @min-[56rem]/students:grid-cols-[minmax(16rem,22rem)_minmax(0,1fr)] @min-[56rem]/students:items-start",
+            "grid gap-20",
+            canSearch
+              ? "@min-[56rem]/students:grid-cols-[minmax(16rem,22rem)_minmax(0,1fr)] @min-[56rem]/students:items-start"
+              : "max-w-[40rem]",
           )}
         >
           <div
@@ -311,10 +334,7 @@ export function Students({
                   ))
                 : [
                     ...groups.map((group) => ({ id: group.id, label: group.code })),
-                    {
-                      id: ALL_GROUPS,
-                      label: t("students.allGroups"),
-                    },
+                    ...(canSearch ? [{ id: ALL_GROUPS, label: t("students.allGroups") }] : []),
                   ].map((chip) => {
                     const pressed = chip.id === shownGroup;
                     return (
@@ -365,11 +385,11 @@ export function Students({
               onBack={back}
               headingRef={heading}
             />
-          ) : (
+          ) : canSearch ? (
             <div className="hidden rounded-lg border border-dashed border-line @min-[56rem]/students:block">
               <EmptyState title={t("students.pickTitle")} text={t("students.pickText")} />
             </div>
-          )}
+          ) : null}
         </div>
       </div>
     </>

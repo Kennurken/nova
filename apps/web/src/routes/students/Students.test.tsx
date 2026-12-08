@@ -252,3 +252,25 @@ describe("Students: card", () => {
     expect(await screen.findByText("Касымова Сауле Нурлановна")).toBeTruthy();
   });
 });
+
+describe("Students: roster only (no students:search)", () => {
+  it("lists the group without card buttons and without the all-groups chip", async () => {
+    renderWithProviders(<Students canSearch={false} student="s1" />);
+    expect(await screen.findByText("Ахметов Алихан")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /Ахметов Алихан/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Все мои группы" })).toBeNull();
+    expect(screen.getByText("Состав групп, в которых вы ведёте занятия.")).toBeTruthy();
+    // A card link is ignored: the API would answer 404.
+    expect(screen.queryByRole("region", { name: /Ахметов/ })).toBeNull();
+    expect(studentsApi.get).not.toHaveBeenCalled();
+  });
+
+  it("keeps rows without a visible login as plain text", async () => {
+    structureApi.listMembers.mockResolvedValue([
+      { id: "s9", full_name: "Сапарова Дана", login: null },
+    ]);
+    renderWithProviders(<Students />);
+    expect(await screen.findByText("Сапарова Дана")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /Сапарова/ })).toBeNull();
+  });
+});

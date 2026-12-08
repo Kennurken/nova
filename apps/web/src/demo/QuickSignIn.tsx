@@ -24,7 +24,8 @@ export function QuickSignIn({ login, onPick }: QuickSignInProps) {
         </span>
         {t("demo.signInAs")}
       </span>
-      <div className="flex flex-wrap gap-8">
+      {/* Four roles: a 2 x 2 grid, so no single button hangs on its own row. */}
+      <div className="grid grid-cols-2 gap-8">
         {QUICK_LOGINS.flatMap((quick) => {
           const account = findAccount(quick);
           if (!account) return [];

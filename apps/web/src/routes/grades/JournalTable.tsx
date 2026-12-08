@@ -79,8 +79,13 @@ export function JournalTable({ caption, columns, rows, loading, cell }: JournalT
     );
 
   return (
-    <div className="grid gap-10">
-      <div ref={frame} className="group/journal relative" data-left="false" data-right="false">
+    <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-10">
+      <div
+        ref={frame}
+        className="group/journal relative min-w-0"
+        data-left="false"
+        data-right="false"
+      >
         <div
           ref={scroller}
           // Focusable so a keyboard can scroll it; named for screen readers.
@@ -173,7 +178,10 @@ export function JournalTable({ caption, columns, rows, loading, cell }: JournalT
           {t("grades.legend.low")}
         </dd>
         <dd className="flex items-center gap-8">
-          <span aria-hidden className="relative inline-block h-[18px] w-[28px] rounded-sm bg-paper">
+          <span
+            aria-hidden
+            className="relative inline-block h-[18px] w-[28px] rounded-sm border border-line"
+          >
             <span className="absolute top-0 right-0 size-6 bg-sub/60 [clip-path:polygon(0_0,100%_0,100%_100%)]" />
           </span>
           {t("grades.legend.history")}

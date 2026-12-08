@@ -176,7 +176,10 @@ function Ready({ data, today }: { data: Loaded; today: ReturnType<typeof useToda
             <span ref={plate} className="inline-flex shrink-0">
               <RoomPlate number={room.name} size="lg" current={next.current} />
             </span>
-            <StatusChip status={here.status} {...(here.until ? { until: here.until } : {})} />
+            {/* "Busy until" only means something right now; on another day it is the lesson itself. */}
+            {next.offset === 0 ? (
+              <StatusChip status={here.status} {...(here.until ? { until: here.until } : {})} />
+            ) : null}
           </div>
           <FloorPlan
             title={t("homeStudent.planLabel", {

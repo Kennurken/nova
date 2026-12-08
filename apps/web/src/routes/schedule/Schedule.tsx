@@ -182,11 +182,14 @@ export function Schedule({ initial, onSelectionChange }: ScheduleProps = {}) {
   };
   const daysRef = useRef<HTMLDivElement>(null);
   const scrollerRef = useRef<HTMLOListElement>(null);
+  const weekMotion = useRef<Animation | null>(null);
   useLayoutEffect(() => {
     const shift = direction.current * WEEK_SHIFT;
     direction.current = 0;
     if (shift === 0 || !daysRef.current) return;
-    animate(
+    // Clicking through weeks fast: the new week replaces the half-played one.
+    weekMotion.current?.cancel();
+    weekMotion.current = animate(
       daysRef.current,
       [
         { transform: `translateX(${shift}px)`, opacity: 0 },

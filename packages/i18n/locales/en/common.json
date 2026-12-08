@@ -706,5 +706,16 @@
     "canvasHint": "Drag shapes, pull a handle to stretch one. Space, the hand or the middle button move the canvas; Ctrl and the wheel zoom. Arrow keys move the selection by 0.5 m, with Shift by 2.5 m, with Ctrl or Cmd they resize. Delete removes, Ctrl+D duplicates, Ctrl+Z undoes. Alt turns snapping off.",
     "size": "{w} × {h} m",
     "shortcut": "{name} ({key})"
+  },
+  "toast": {
+    "region": "Notifications",
+    "gradeSaved": "Saved {points} for {student}, {date}",
+    "planSaved": "Floor {floor} plan saved"
+  },
+  "notFound": {
+    "title": "This page does not exist",
+    "text": "The link may be out of date, or the address has a typo. Carry on from the home page or go back.",
+    "home": "To the home page",
+    "plate": "Error 404"
   }
 }

@@ -50,7 +50,9 @@ const snapshot = () => items;
 export function dismissToast(id: number) {
   const item = items.find((candidate) => candidate.id === id);
   if (!item || item.leaving) return;
-  emit(items.map((candidate) => (candidate.id === id ? { ...candidate, leaving: true } : candidate)));
+  emit(
+    items.map((candidate) => (candidate.id === id ? { ...candidate, leaving: true } : candidate)),
+  );
   setTimeout(() => emit(items.filter((candidate) => candidate.id !== id)), motion.exit);
 }
 

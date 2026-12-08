@@ -72,7 +72,9 @@ describe("CampusMap", () => {
   it("opens the floor of the room from the link, with its status from the timetable", async () => {
     search.current = { room: "r201" };
     renderWithProviders(<CampusMap />);
-    expect(await screen.findByText("Сейчас: Алгоритмы, SE-24-1")).toBeTruthy();
+    expect(await screen.findByText("Алгоритмы")).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Аудитория 201" })).toBeTruthy();
+    expect(screen.getByText("Сейчас")).toBeTruthy();
     expect(
       screen.getByRole("button", { name: /^Аудитория, 201, Занята до 11:20/, pressed: true }),
     ).toBeTruthy();
@@ -101,5 +103,31 @@ describe("CampusMap", () => {
     await user.click(screen.getByRole("button", { name: "Этаж 2" }));
     expect(screen.getByRole("button", { name: /Аудитория, 201/ })).toBeTruthy();
     expect(screen.queryByRole("button", { name: /Аудитория, 101/ })).toBeNull();
+  });
+
+  it("walks the floor's rooms with arrow keys and opens one with Enter", async () => {
+    search.current = { room: "r201" };
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    renderWithProviders(<CampusMap />);
+    const room201 = await screen.findByRole("button", { name: /Аудитория, 201/, pressed: true });
+    room201.focus();
+    // Floor 2 has two rooms: 201 above the corridor, 202 below it.
+    await user.keyboard("{ArrowDown}");
+    const room202 = screen.getByRole("button", { name: /Аудитория, 202/ });
+    expect(document.activeElement).toBe(room202);
+    await user.keyboard("{Enter}");
+    expect(navigate).toHaveBeenLastCalledWith({
+      to: "/map",
+      search: { room: "r202" },
+      replace: true,
+    });
+  });
+
+  it("closes the room card with its button", async () => {
+    search.current = { room: "r201" };
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    renderWithProviders(<CampusMap />);
+    await user.click(await screen.findByRole("button", { name: "Закрыть карточку" }));
+    expect(navigate).toHaveBeenLastCalledWith({ to: "/map", search: {}, replace: true });
   });
 });

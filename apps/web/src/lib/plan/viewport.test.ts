@@ -71,4 +71,14 @@ describe("PlanViewport", () => {
     viewport.fit(false);
     expect(viewport.zoom).toBeCloseTo(1);
   });
+
+  it("lifts a room out from under a sheet covering the panel's bottom", () => {
+    const viewport = new PlanViewport({ reduced: () => true });
+    viewport.setSize(328, 480);
+    viewport.setContent({ x: 0, y: 0, w: 460, h: 190 });
+    const room = { x: 40, y: 120, w: 95, h: 70 };
+    viewport.setBottomInset(300);
+    viewport.centerOn(room, false);
+    expect(viewport.shows(room)).toBe(true);
+  });
 });

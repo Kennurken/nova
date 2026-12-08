@@ -419,7 +419,14 @@
     "fit": "Whole floor",
     "zoomLevel": "Zoom {percent}%",
     "canvasHint": "Drag to move the plan. Zoom with a pinch, Ctrl and the wheel, or the plus and minus keys; 0 shows the whole floor.",
-    "autoPlan": "Laid out from room numbers: this floor has no drawn plan yet."
+    "autoPlan": "Laid out from room numbers: this floor has no drawn plan yet.",
+    "today": "Today in this room",
+    "noClassesToday": "No classes today",
+    "nowBadge": "Now",
+    "close": "Close the card",
+    "where": "{building}, floor {floor}",
+    "keysHint": "Arrow keys move between the rooms of the floor, Enter opens the card.",
+    "showOnPlan": "Show on the plan"
   },
   "landing": {
     "nav": {

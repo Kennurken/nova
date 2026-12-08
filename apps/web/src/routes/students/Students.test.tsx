@@ -1,4 +1,4 @@
-import { screen } from "@testing-library/react";
+import { screen, within } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { renderWithProviders } from "../../test/render";
@@ -16,149 +16,272 @@ const { studentsApi, structureApi, gradesApi } = vi.hoisted(() => ({
 }));
 vi.mock("../../lib/authStore", () => ({ studentsApi, structureApi, gradesApi }));
 
+const LONG_NAME = "Жұмабекқызы Әйгерім-Айнұр Нұрсұлтанқызы Қожахметова-Сәрсенбаева";
+
+const ALIKHAN = {
+  id: "s1",
+  full_name: "Ахметов Алихан",
+  login: "st.se241.01",
+  group_id: "g1",
+  group_code: "SE-24-1",
+};
+
+function mockCard() {
+  studentsApi.get.mockResolvedValue({
+    ...ALIKHAN,
+    curator_id: "c1",
+    curator_name: "Касымова Сауле Нурлановна",
+  });
+  gradesApi.list.mockResolvedValue([
+    {
+      id: "grade1",
+      student_id: "s1",
+      group_id: "g1",
+      term_id: "t1",
+      subject_id: "sub1",
+      kind: "class",
+      lesson_id: "l1",
+      held_on: "2026-09-01",
+      points: 92,
+      updated_at: "2026-09-01T10:00:00Z",
+    },
+    {
+      id: "grade2",
+      student_id: "s1",
+      group_id: "g1",
+      term_id: "t1",
+      subject_id: "sub1",
+      kind: "class",
+      lesson_id: "l2",
+      held_on: "2026-09-08",
+      points: 41,
+      updated_at: "2026-09-08T10:00:00Z",
+    },
+  ]);
+  structureApi.listSubjects.mockResolvedValue([
+    { id: "sub1", code: "ALG", name: "Алгоритмы и структуры данных", department_id: "d1" },
+  ]);
+  structureApi.listLessons.mockResolvedValue([
+    {
+      id: "l1",
+      term: { id: "t1", code: "2026-fall" },
+      lesson_type: "practice",
+      group: { id: "g1", code: "SE-24-1" },
+      subject: { id: "sub1", code: "ALG", name: "Алгоритмы и структуры данных" },
+      teacher: { id: "teacher1", full_name: "Абенов Ерлан Маратович" },
+      room: null,
+      weekday: 2,
+      starts_at: "10:00",
+      ends_at: "11:20",
+      week_parity: "all",
+    },
+  ]);
+}
+
 beforeEach(() => {
   vi.clearAllMocks();
   structureApi.listGroups.mockResolvedValue([
     { id: "g1", code: "SE-24-1", department_id: "d1", curator: null },
+    { id: "g2", code: "SE-24-2", department_id: "d1", curator: null },
   ]);
+  structureApi.listMembers.mockImplementation((groupId: string) =>
+    Promise.resolve(
+      groupId === "g1"
+        ? [
+            { id: "s1", full_name: "Ахметов Алихан", login: "st.se241.01" },
+            { id: "s2", full_name: LONG_NAME, login: "st.se241.02" },
+          ]
+        : [],
+    ),
+  );
+  studentsApi.search.mockResolvedValue([]);
 });
 
-describe("Students", () => {
-  it("shows the signed-in person's groups", async () => {
+describe("Students: groups", () => {
+  it("opens the first group's list straight away, no search needed", async () => {
     renderWithProviders(<Students />);
-    expect(await screen.findByText("SE-24-1")).toBeTruthy();
+    expect(await screen.findByText("Ахметов Алихан")).toBeTruthy();
+    expect(screen.getByText(LONG_NAME)).toBeTruthy();
+    expect(screen.getByRole("button", { name: "SE-24-1" }).getAttribute("aria-pressed")).toBe(
+      "true",
+    );
+    expect(structureApi.listMembers).toHaveBeenCalledWith("g1");
   });
 
-  it("doesn't search until the query reaches the minimum length", async () => {
+  it("switches groups with the chips and shows an empty group's own state", async () => {
+    const onGroupChange = vi.fn();
+    const user = userEvent.setup();
+    renderWithProviders(<Students onGroupChange={onGroupChange} />);
+    await screen.findByText("Ахметов Алихан");
+    await vi.waitFor(() => expect(onGroupChange).toHaveBeenLastCalledWith("g1"));
+
+    await user.click(screen.getByRole("button", { name: "SE-24-2" }));
+    expect(await screen.findByText("В этой группе пока никого нет")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "SE-24-2" }).getAttribute("aria-pressed")).toBe(
+      "true",
+    );
+    await vi.waitFor(() => expect(onGroupChange).toHaveBeenLastCalledWith("g2"));
+  });
+
+  it("opens the linked group, and falls back to the first group on an unknown id", async () => {
+    const { unmount } = renderWithProviders(<Students initialGroup="g2" />);
+    expect(await screen.findByText("В этой группе пока никого нет")).toBeTruthy();
+    unmount();
+
+    const onGroupChange = vi.fn();
+    renderWithProviders(<Students initialGroup="nope" onGroupChange={onGroupChange} />);
+    expect(await screen.findByText("Ахметов Алихан")).toBeTruthy();
+    await vi.waitFor(() => expect(onGroupChange).toHaveBeenLastCalledWith("g1"));
+  });
+
+  it("has its own state when the person has no groups", async () => {
+    structureApi.listGroups.mockResolvedValue([]);
+    renderWithProviders(<Students />);
+    expect(await screen.findByText("Групп пока нет")).toBeTruthy();
+    expect(structureApi.listMembers).not.toHaveBeenCalled();
+  });
+
+  it("offers a retry when the list fails to load", async () => {
+    structureApi.listMembers.mockRejectedValueOnce(new Error("offline"));
     const user = userEvent.setup();
     renderWithProviders(<Students />);
-    await user.type(screen.getByLabelText("Имя или логин"), "а");
-    await new Promise((resolve) => setTimeout(resolve, 350));
+    await user.click(await screen.findByRole("button", { name: "Повторить" }));
+    expect(await screen.findByText("Ахметов Алихан")).toBeTruthy();
+  });
+});
+
+describe("Students: search", () => {
+  it("filters inside the open group from the first letter, without the server", async () => {
+    const user = userEvent.setup();
+    renderWithProviders(<Students />);
+    await screen.findByText("Ахметов Алихан");
+    await user.type(screen.getByLabelText("Имя или логин"), "ә");
+    expect(screen.queryByText("Ахметов Алихан")).toBeNull();
+    expect(screen.getByText(LONG_NAME)).toBeTruthy();
+
+    await user.clear(screen.getByLabelText("Имя или логин"));
+    await user.type(screen.getByLabelText("Имя или логин"), "zzz");
+    expect(screen.getByText("В группе SE-24-1 никого не нашлось")).toBeTruthy();
     expect(studentsApi.search).not.toHaveBeenCalled();
   });
 
-  it("searches and lists results, then shows an empty state for no matches", async () => {
-    studentsApi.search.mockResolvedValue([
-      {
-        id: "s1",
-        full_name: "Ахметов Алихан",
-        login: "st.se241.01",
-        group_id: "g1",
-        group_code: "SE-24-1",
-      },
-    ]);
+  it("searches all groups on the server from two characters", async () => {
+    studentsApi.search.mockResolvedValue([ALIKHAN]);
+    const onGroupChange = vi.fn();
     const user = userEvent.setup();
-    renderWithProviders(<Students />);
-    await user.type(screen.getByLabelText("Имя или логин"), "алихан");
+    renderWithProviders(<Students onGroupChange={onGroupChange} />);
+    await user.click(await screen.findByRole("button", { name: "Все мои группы" }));
+    await vi.waitFor(() => expect(onGroupChange).toHaveBeenLastCalledWith("all"));
+    expect(screen.getByText("Введите имя или логин")).toBeTruthy();
 
+    await user.type(screen.getByLabelText("Имя или логин"), "а");
+    await new Promise((resolve) => setTimeout(resolve, 350));
+    expect(studentsApi.search).not.toHaveBeenCalled();
+
+    await user.type(screen.getByLabelText("Имя или логин"), "лихан");
     expect(await screen.findByText("Ахметов Алихан")).toBeTruthy();
-    expect(studentsApi.search).toHaveBeenCalledWith({ q: "алихан" });
+    expect(screen.getByText("st.se241.01 · SE-24-1")).toBeTruthy();
+    expect(studentsApi.search).toHaveBeenLastCalledWith({ q: "алихан" });
 
     studentsApi.search.mockResolvedValue([]);
     await user.clear(screen.getByLabelText("Имя или логин"));
     await user.type(screen.getByLabelText("Имя или логин"), "zzz");
     expect(await screen.findByText("Никого не нашлось")).toBeTruthy();
   });
+});
 
-  it("opens a student's card with grades and schedule, and goes back", async () => {
-    studentsApi.search.mockResolvedValue([
-      {
-        id: "s1",
-        full_name: "Ахметов Алихан",
-        login: "st.se241.01",
-        group_id: "g1",
-        group_code: "SE-24-1",
-      },
-    ]);
-    studentsApi.get.mockResolvedValue({
-      id: "s1",
-      full_name: "Ахметов Алихан",
-      login: "st.se241.01",
-      group_id: "g1",
-      group_code: "SE-24-1",
-      curator_id: "c1",
-      curator_name: "Касымова Сауле Нурлановна",
-    });
-    gradesApi.list.mockResolvedValue([
-      {
-        id: "grade1",
-        student_id: "s1",
-        group_id: "g1",
-        term_id: "t1",
-        subject_id: "sub1",
-        kind: "class",
-        lesson_id: "l1",
-        held_on: "2026-09-01",
-        points: 92,
-        updated_at: "2026-09-01T10:00:00Z",
-      },
-    ]);
-    structureApi.listSubjects.mockResolvedValue([
-      { id: "sub1", code: "ALG", name: "Алгоритмы и структуры данных", department_id: "d1" },
-    ]);
-    structureApi.listLessons.mockResolvedValue([
-      {
-        id: "l1",
-        term: { id: "t1", code: "2026-fall" },
-        lesson_type: "practice",
-        group: { id: "g1", code: "SE-24-1" },
-        subject: { id: "sub1", code: "ALG", name: "Алгоритмы и структуры данных" },
-        teacher: { id: "teacher1", full_name: "Абенов Ерлан Маратович" },
-        room: null,
-        weekday: 2,
-        starts_at: "10:00",
-        ends_at: "11:20",
-        week_parity: "all",
-      },
-    ]);
-
+describe("Students: card", () => {
+  it("opens a card with grades and a schedule tab, and goes back", async () => {
+    mockCard();
+    const onStudentChange = vi.fn();
     const user = userEvent.setup();
-    renderWithProviders(<Students />);
-    await user.type(screen.getByLabelText("Имя или логин"), "алихан");
-    await user.click(await screen.findByText("Ахметов Алихан"));
+    renderWithProviders(<Students onStudentChange={onStudentChange} />);
+    await user.click(await screen.findByRole("button", { name: /Ахметов Алихан/ }));
+    expect(onStudentChange).toHaveBeenLastCalledWith("s1", "open");
 
-    expect(await screen.findByText("Касымова Сауле Нурлановна", { exact: false })).toBeTruthy();
-    expect(screen.getAllByText("Алгоритмы и структуры данных")).toHaveLength(2); // grades + schedule
-    expect(screen.getByText("Занятие")).toBeTruthy();
-    expect(screen.getByText("92")).toBeTruthy();
-    expect(screen.getByText("Абенов Ерлан Маратович")).toBeTruthy();
-    expect(screen.getByText("Вт")).toBeTruthy();
+    const card = await screen.findByRole("region", { name: "Ахметов Алихан" });
+    expect(await within(card).findByText("Касымова Сауле Нурлановна")).toBeTruthy();
+    expect(within(card).getByText("SE-24-1")).toBeTruthy();
+    const grades = within(card).getByRole("tabpanel");
+    expect(within(grades).getByText("92")).toBeTruthy();
+    // Newest first, and a low score says so in words, not only in colour.
+    const rows = within(grades).getAllByRole("row");
+    expect(rows[1]?.textContent).toContain("41");
+    expect(within(grades).getByText(", низкий балл")).toBeTruthy();
 
-    await user.click(screen.getByRole("button", { name: "К поиску" }));
-    expect(screen.getByLabelText("Имя или логин")).toBeTruthy();
+    await user.click(within(card).getByRole("tab", { name: "Расписание" }));
+    const schedule = within(card).getByRole("tabpanel");
+    expect(within(schedule).getByText("Абенов Ерлан Маратович")).toBeTruthy();
+    expect(within(schedule).getByText("Вт")).toBeTruthy();
+
+    await user.click(within(card).getByRole("button", { name: "К списку" }));
+    expect(onStudentChange).toHaveBeenLastCalledWith(undefined, "back");
+    expect(screen.queryByRole("region", { name: "Ахметов Алихан" })).toBeNull();
+  });
+
+  it("moves between tabs with the arrow keys", async () => {
+    mockCard();
+    const user = userEvent.setup();
+    renderWithProviders(<Students student="s1" />);
+    const tab = await screen.findByRole("tab", { name: "Оценки" });
+    tab.focus();
+    await user.keyboard("{ArrowRight}");
+    const schedule = screen.getByRole("tab", { name: "Расписание" });
+    expect(schedule.getAttribute("aria-selected")).toBe("true");
+    expect(document.activeElement).toBe(schedule);
+  });
+
+  it("follows the student from the URL and marks the open row", async () => {
+    mockCard();
+    const { rerender } = renderWithProviders(<Students student="s1" />);
+    await screen.findByRole("region", { name: "Ахметов Алихан" });
+    const row = await screen.findByRole("button", { name: /Ахметов Алихан/ });
+    expect(row.getAttribute("aria-current")).toBe("true");
+
+    rerender(<Students student={undefined} />);
+    expect(screen.queryByRole("region", { name: "Ахметов Алихан" })).toBeNull();
+    expect(screen.getByText("Выберите студента")).toBeTruthy();
+  });
+
+  it("shows a retry when the card fails to load", async () => {
+    mockCard();
+    studentsApi.get.mockRejectedValueOnce(new Error("offline"));
+    const user = userEvent.setup();
+    renderWithProviders(<Students student="s1" />);
+    await user.click(await screen.findByRole("button", { name: "Повторить" }));
+    expect(await screen.findByText("Касымова Сауле Нурлановна")).toBeTruthy();
   });
 });
 
-describe("Students: deep links", () => {
-  beforeEach(() => {
-    structureApi.listMembers = vi
-      .fn()
-      .mockResolvedValue([{ id: "s1", full_name: "Ахметов Алихан", login: "st.se241.01" }]);
-  });
-
-  it("opens the linked group's list", async () => {
-    renderWithProviders(<Students initialGroup="g1" />);
-    expect(await screen.findByText("Состав группы SE-24-1")).toBeTruthy();
+describe("Students: roster only (no students:search)", () => {
+  it("lists the group without card buttons and without the all-groups chip", async () => {
+    renderWithProviders(<Students canSearch={false} student="s1" />);
     expect(await screen.findByText("Ахметов Алихан")).toBeTruthy();
-    expect(structureApi.listMembers).toHaveBeenCalledWith("g1");
+    expect(screen.queryByRole("button", { name: /Ахметов Алихан/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Все мои группы" })).toBeNull();
+    expect(screen.getByText("Состав групп, в которых вы ведёте занятия.")).toBeTruthy();
+    // A card link is ignored: the API would answer 404.
+    expect(screen.queryByRole("region", { name: /Ахметов/ })).toBeNull();
+    expect(studentsApi.get).not.toHaveBeenCalled();
   });
 
-  it("falls back to the plain screen on an unknown group", async () => {
-    const onGroupChange = vi.fn();
-    renderWithProviders(<Students initialGroup="nope" onGroupChange={onGroupChange} />);
-    await screen.findByText("SE-24-1");
-    expect(screen.queryByText(/Состав группы/)).toBeNull();
-    expect(structureApi.listMembers).not.toHaveBeenCalled();
-    await vi.waitFor(() => expect(onGroupChange).toHaveBeenLastCalledWith(undefined));
+  it("keeps rows without a visible login as plain text", async () => {
+    structureApi.listMembers.mockResolvedValue([
+      { id: "s9", full_name: "Сапарова Дана", login: null },
+    ]);
+    renderWithProviders(<Students />);
+    expect(await screen.findByText("Сапарова Дана")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /Сапарова/ })).toBeNull();
   });
+});
 
-  it("writes the opened group back, and clears it on a second press", async () => {
-    const onGroupChange = vi.fn();
+describe("Students: announcements", () => {
+  it("tells screen readers how many students the filter left", async () => {
     const user = userEvent.setup();
-    renderWithProviders(<Students onGroupChange={onGroupChange} />);
-    await user.click(await screen.findByRole("button", { name: "SE-24-1" }));
-    await vi.waitFor(() => expect(onGroupChange).toHaveBeenLastCalledWith("g1"));
-    await user.click(screen.getByRole("button", { name: "SE-24-1" }));
-    await vi.waitFor(() => expect(onGroupChange).toHaveBeenLastCalledWith(undefined));
+    renderWithProviders(<Students />);
+    await screen.findByText("Ахметов Алихан");
+    expect(screen.getByRole("status").textContent).toBe("");
+    await user.type(screen.getByLabelText("Имя или логин"), "алих");
+    expect(screen.getByRole("status").textContent).toBe("Найдено студентов: 1");
   });
 });

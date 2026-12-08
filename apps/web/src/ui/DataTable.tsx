@@ -102,7 +102,8 @@ export function DataTable<Row>({
       tabIndex={0}
       role="region"
       aria-label={caption}
-      className={cx("overflow-x-auto rounded-lg", className)}
+      // `relative` keeps absolutely placed screen-reader text inside the scroll box.
+      className={cx("relative overflow-x-auto rounded-lg", className)}
     >
       <table className="w-full border-collapse text-table" aria-busy={loading || undefined}>
         <caption className="sr-only">

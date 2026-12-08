@@ -86,6 +86,7 @@ export function GradesJournal({ initial, onSelectionChange }: GradesJournalProps
   const [members, setMembers] = useState<MemberOut[] | null>(null);
   const [grades, setGrades] = useState<Map<string, GradeOut>>(new Map());
   const [loadingTable, setLoadingTable] = useState(false);
+  const tableLocale = useRef<string>(locale);
   const [tableError, setTableError] = useState(false);
   const [reloadTick, setReloadTick] = useState(0);
   const [history, setHistory] = useState<{ gradeId: string; returnTo: HTMLElement | null } | null>(
@@ -94,6 +95,10 @@ export function GradesJournal({ initial, onSelectionChange }: GradesJournalProps
 
   const today = todayIso();
 
+  // Names (terms, subjects, students) come back in the interface language where the API
+  // translates them (the demo does): a language switch loads them again. The old ones stay
+  // on screen until the new ones land, and the chosen term, group and subject stay put.
+  const termPlaced = useRef(false);
   useEffect(() => {
     let cancelled = false;
     async function load() {
@@ -102,6 +107,8 @@ export function GradesJournal({ initial, onSelectionChange }: GradesJournalProps
         if (cancelled) return;
         setTermsError(false);
         setTerms(result);
+        if (termPlaced.current) return;
+        termPlaced.current = true;
         const current = result.find((term) => term.week !== null) ?? result[0];
         const wanted = seed.term ? result.find((term) => term.id === seed.term) : undefined;
         if (wanted ?? current) setTermId((wanted ?? current)?.id ?? "");
@@ -113,7 +120,7 @@ export function GradesJournal({ initial, onSelectionChange }: GradesJournalProps
     return () => {
       cancelled = true;
     };
-  }, [today, reloadTick, seed.term]);
+  }, [today, reloadTick, seed.term, locale]);
 
   useEffect(() => {
     if (!termId) return;
@@ -133,7 +140,7 @@ export function GradesJournal({ initial, onSelectionChange }: GradesJournalProps
     return () => {
       cancelled = true;
     };
-  }, [termId, reloadTick]);
+  }, [termId, reloadTick, locale]);
 
   const groups = useMemo(() => {
     const byId = new Map<string, string>();
@@ -186,8 +193,11 @@ export function GradesJournal({ initial, onSelectionChange }: GradesJournalProps
   useEffect(() => {
     if (!haveLessons || !groupId || !subjectId || !termId) return;
     let cancelled = false;
+    // Same table in another language: no skeleton, the names change in place.
+    const quiet = tableLocale.current !== locale;
+    tableLocale.current = locale;
     async function load() {
-      setLoadingTable(true);
+      if (!quiet) setLoadingTable(true);
       try {
         const [memberRows, gradeRows] = await Promise.all([
           structureApi.listMembers(groupId),
@@ -213,7 +223,7 @@ export function GradesJournal({ initial, onSelectionChange }: GradesJournalProps
     return () => {
       cancelled = true;
     };
-  }, [haveLessons, groupId, subjectId, termId, reloadTick]);
+  }, [haveLessons, groupId, subjectId, termId, reloadTick, locale]);
 
   const defaultTermId = (terms?.find((term) => term.week !== null) ?? terms?.[0])?.id;
   const ready = lessons !== null && terms !== null;

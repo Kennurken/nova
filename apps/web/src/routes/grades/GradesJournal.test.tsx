@@ -2,6 +2,7 @@ import { screen } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import type { LessonOut, TermOut } from "@nova/api-client";
 import { beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
+import { useLocale } from "../../lib/i18n";
 import { renderWithProviders } from "../../test/render";
 import { clearToasts, Toaster } from "../../ui/Toast";
 import { GradesJournal } from "./GradesJournal";
@@ -172,6 +173,38 @@ describe("GradesJournal: saved grade", () => {
     await vi.waitFor(() =>
       expect(region.textContent).toBe("Оценка 91 сохранена: Ахметов Алихан, 01.12"),
     );
+  });
+});
+
+function ToKazakh() {
+  const { setLocale } = useLocale();
+  return (
+    <button type="button" onClick={() => setLocale("kk")}>
+      kk
+    </button>
+  );
+}
+
+describe("GradesJournal: language switch", () => {
+  it("loads names again in place, keeping the group, subject and table", async () => {
+    structureApi.listLessons.mockResolvedValue([lesson()]);
+    useAuth.mockReturnValue({ status: "signed-in", me: null });
+    const user = userEvent.setup();
+    renderWithProviders(
+      <>
+        <ToKazakh />
+        <GradesJournal initial={{ group: "group1", subject: "subject1" }} />
+      </>,
+    );
+    await screen.findAllByText("Ахметов А.");
+    structureApi.listMembers.mockImplementation(() => new Promise(() => {}));
+    await user.click(screen.getByRole("button", { name: "kk" }));
+    expect(structureApi.listLessons).toHaveBeenCalledTimes(2);
+    expect(structureApi.listMembers).toHaveBeenCalledTimes(2);
+    // No skeleton: the table and its names stay until the Kazakh ones land.
+    expect(screen.getAllByText("Ахметов А.").length).toBeGreaterThan(0);
+    expect(document.querySelector('[aria-busy="true"]')).toBeNull();
+    expect((screen.getByLabelText("Топ") as HTMLSelectElement).value).toBe("group1");
   });
 });
 

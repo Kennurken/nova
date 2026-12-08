@@ -218,3 +218,13 @@
     -webkit-backdrop-filter: none;
   }
 }
+
+/* The card's plate lights up when a room is picked. */
+.nova-lit {
+  animation: nova-plate-on 320ms var(--ease-out) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .nova-lit {
+    animation: nova-plate-text-on 120ms linear both;
+  }
+}

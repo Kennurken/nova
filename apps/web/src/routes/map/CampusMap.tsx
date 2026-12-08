@@ -7,22 +7,31 @@ import type {
   TermOut,
 } from "@nova/api-client";
 import { useNavigate, useSearch } from "@tanstack/react-router";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  type KeyboardEvent,
+} from "react";
 import { structureApi } from "../../lib/authStore";
 import { cx } from "../../lib/cx";
 import { useLocale } from "../../lib/i18n";
-import { floorOf, lessonsOn, roomNow, type RoomNow } from "../../lib/roomStatus";
+import { nextInDirection } from "../../lib/plan/geometry";
+import { floorOf, lessonsOn, roomNow } from "../../lib/roomStatus";
 import { todayIso } from "../../lib/weeks";
 import { PageHeader } from "../../ui/PageHeader";
-import { Panel } from "../../ui/Panel";
 import { RoomPlate } from "../../ui/RoomPlate";
 import { EmptyState, ErrorState, LoadingState } from "../../ui/States";
 import { StatusChip } from "../../ui/StatusChip";
 import { TextField } from "../../ui/TextField";
 import { buildCampus } from "./campus";
 import { FloorSwitcher } from "./FloorSwitcher";
-import { MapCanvas } from "./MapCanvas";
+import { MapCanvas, type MapCanvasHandle } from "./MapCanvas";
 import type { PlaceInfo } from "./PlanShapes";
+import { CloseButton, RoomDetails, RoomSheet } from "./RoomPanel";
 
 function nowMinutes(): number {
   const now = new Date();
@@ -37,16 +46,28 @@ interface Loaded {
   plans: FloorPlanOut[];
 }
 
+const ARROWS = {
+  ArrowLeft: "left",
+  ArrowRight: "right",
+  ArrowUp: "up",
+  ArrowDown: "down",
+} as const;
+
 /**
- * Campus map (DEMO-U4): pick a building and a floor, find a room by its number, see on
- * the plan where it is and whether it's free by the timetable. `?room=<id>` (the link
- * from a class in the schedule) opens the right building and floor with the room lit.
+ * Campus map (DEMO-U4, FE8): pick a building and a floor, find a room by its number or on
+ * the plan, see whether it is free by the timetable and what runs there today.
+ * `?room=<id>` (the link from a class in the schedule) opens the right building and
+ * floor, glides the plan to the room and lights its plate.
  */
 export function CampusMap() {
   const { t } = useLocale();
   const search = useSearch({ strict: false });
   const navigate = useNavigate();
   const roomFromUrl = typeof search.room === "string" ? search.room : null;
+  const headingId = useId();
+  const resultsId = useId();
+  const canvas = useRef<MapCanvasHandle>(null);
+  const planArea = useRef<HTMLDivElement>(null);
 
   const [data, setData] = useState<Loaded | null>(null);
   const [failed, setFailed] = useState(false);
@@ -56,6 +77,8 @@ export function CampusMap() {
   );
   const [query, setQuery] = useState("");
   const [now, setNow] = useState(nowMinutes);
+  const [focusRoom, setFocusRoom] = useState<string | null>(null);
+  const [sheetHeight, setSheetHeight] = useState(0);
   const today = todayIso();
 
   useEffect(() => {
@@ -93,25 +116,24 @@ export function CampusMap() {
   }, [today, reloadTick]);
 
   const selected = data?.rooms.find((room) => room.id === roomFromUrl) ?? null;
-
-  // The room in the URL decides the building and floor until the person picks another;
-  // without one, start at the first building's first floor.
   const campus = useMemo(() => (data ? buildCampus(data.rooms, data.plans) : null), [data]);
   const spot = selected && campus ? campus.whereIs(selected.id) : null;
+
+  // The room in the URL decides the building and floor until the person picks another.
   const buildingId = view?.building ?? spot?.buildingId ?? data?.buildings[0]?.id ?? null;
   const floors = campus && buildingId ? campus.floorsOf(buildingId) : [];
   const floor = view?.floor ?? spot?.floor ?? floors[0] ?? 1;
-  const roomNames = useMemo(
-    () => new Map((data?.rooms ?? []).map((room) => [room.id, room.name])),
-    [data],
-  );
+  const floorKey = `${buildingId ?? ""}:${floor}`;
 
   const todays = useMemo(
     () => (data?.term ? lessonsOn(data.lessons, data.term, today) : []),
     [data, today],
   );
-  const statusOf = useMemo(() => (roomId: string) => roomNow(roomId, todays, now), [todays, now]);
-
+  const statusOf = useCallback((roomId: string) => roomNow(roomId, todays, now), [todays, now]);
+  const roomNames = useMemo(
+    () => new Map((data?.rooms ?? []).map((room) => [room.id, room.name])),
+    [data],
+  );
   const place = useCallback(
     (shape: PlanShape): PlaceInfo => ({
       number: shape.room_id ? (roomNames.get(shape.room_id) ?? null) : null,
@@ -120,6 +142,25 @@ export function CampusMap() {
     [roomNames, statusOf],
   );
 
+  const plan = campus?.planOf(buildingId ?? "", floor) ?? {
+    width: 1,
+    height: 1,
+    shapes: [],
+    auto: false,
+  };
+  const places = plan.shapes.filter((s) => s.room_id !== null);
+  const selectedHere = selected && places.some((s) => s.room_id === selected.id) ? selected : null;
+
+  // A newly picked room (from the schedule, the search or the plan) glides into view.
+  const centered = useRef<string | null>(null);
+  useEffect(() => {
+    const id = selectedHere?.id ?? null;
+    const key = id ? `${id}@${floorKey}` : null;
+    if (!id || centered.current === key) return;
+    centered.current = key;
+    canvas.current?.centerOnRoom(id, true, sheetHeight);
+  }, [selectedHere?.id, floorKey, sheetHeight]);
+
   const needle = query.trim().toLowerCase();
   const results = needle
     ? (data?.rooms ?? []).filter((room) => room.name.toLowerCase().includes(needle)).slice(0, 8)
@@ -127,7 +168,27 @@ export function CampusMap() {
 
   function select(roomId: string) {
     setView(null);
+    setFocusRoom(roomId);
     void navigate({ to: "/map", search: { room: roomId }, replace: true });
+  }
+  function deselect() {
+    centered.current = null;
+    void navigate({ to: "/map", search: {}, replace: true });
+  }
+
+  function onPlaceKeyDown(event: KeyboardEvent<SVGGElement>, roomId: string) {
+    const direction = ARROWS[event.key as keyof typeof ARROWS];
+    if (!direction) return;
+    event.preventDefault();
+    event.stopPropagation();
+    const from = places.find((s) => s.room_id === roomId);
+    const to = from ? nextInDirection(from, places, direction) : null;
+    if (!to?.room_id) return;
+    setFocusRoom(to.room_id);
+    planArea.current
+      ?.querySelector<SVGGElement>(`[data-room="${to.room_id}"]`)
+      ?.focus({ preventScroll: true });
+    canvas.current?.revealRoom(to.room_id, sheetHeight);
   }
 
   const buildingName = (id: string) => data?.buildings.find((b) => b.id === id)?.name ?? "";
@@ -157,22 +218,25 @@ export function CampusMap() {
     );
   }
 
-  const plan = campus?.planOf(buildingId ?? "", floor) ?? {
-    width: 1,
-    height: 1,
-    shapes: [],
-    auto: false,
-  };
-  const planTitle = t("map.planTitle", {
-    building: buildingName(buildingId ?? ""),
-    floor: floor ?? 1,
-  });
+  const planTitle = t("map.planTitle", { building: buildingName(buildingId ?? ""), floor });
+  const focusRoomId =
+    focusRoom && places.some((s) => s.room_id === focusRoom)
+      ? focusRoom
+      : (selectedHere?.id ?? places[0]?.room_id ?? null);
+  const whereOf = (room: RoomOut) =>
+    t("map.where", {
+      building: buildingName(room.building_id),
+      floor: campus?.whereIs(room.id)?.floor ?? floorOf(room.name),
+    });
 
   return (
     <>
-      <PageHeader title={buildingName(buildingId ?? "")} lede={t("map.lede")} />
-      <div className="grid items-start gap-16 stack:grid-cols-[18rem_minmax(0,1fr)]">
-        <div className="grid gap-12">
+      <PageHeader
+        title={buildingName(buildingId ?? "")}
+        lede={<span className="hidden stack:inline">{t("map.lede")}</span>}
+      />
+      <div className="mb-12 grid gap-12 stack:grid-cols-[minmax(0,22rem)_minmax(0,1fr)] stack:items-end">
+        <div className="relative">
           <TextField
             label={t("map.searchLabel")}
             hint={t("map.searchHint")}
@@ -180,66 +244,66 @@ export function CampusMap() {
             inputMode="text"
             autoComplete="off"
             value={query}
+            aria-controls={needle ? resultsId : undefined}
             onChange={(event) => setQuery(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === "Escape") setQuery("");
+            }}
           />
           {needle ? (
-            results.length > 0 ? (
-              <ul aria-label={t("map.results")} className="grid gap-4">
-                {results.map((room) => (
-                  <li key={room.id}>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        select(room.id);
-                        setQuery("");
-                      }}
-                      className="flex w-full items-center gap-12 rounded-md bg-surface p-8 text-left inset-ring inset-ring-line hover:bg-paper focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal"
-                    >
-                      <RoomPlate number={room.name} className="shrink-0" />
-                      <span className="grid gap-2">
-                        <span className="text-small text-sub">
-                          {buildingName(room.building_id)},{" "}
-                          {t("room.floor", {
-                            floor: campus?.whereIs(room.id)?.floor ?? floorOf(room.name),
-                          })}
-                        </span>
-                        <StatusChip
-                          status={statusOf(room.id).status}
-                          {...(statusOf(room.id).until
-                            ? { until: statusOf(room.id).until ?? "" }
-                            : {})}
-                        />
-                      </span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p role="status" className="text-small text-sub">
-                {t("map.noResults")}
-              </p>
-            )
+            <div
+              id={resultsId}
+              className="nova-glass absolute inset-x-0 top-[calc(100%-1.25rem)] z-20 mt-4 max-h-[22rem] overflow-y-auto rounded-lg p-6 inset-ring inset-ring-line"
+            >
+              {results.length > 0 ? (
+                <ul aria-label={t("map.results")} className="grid gap-4">
+                  {results.map((room) => {
+                    const status = statusOf(room.id);
+                    return (
+                      <li key={room.id}>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            select(room.id);
+                            setQuery("");
+                          }}
+                          className="flex w-full items-center gap-12 rounded-md p-8 text-left transition-colors duration-state hover:bg-paper focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal active:scale-[0.99]"
+                        >
+                          <RoomPlate number={room.name} className="shrink-0" />
+                          <span className="grid min-w-0 gap-2">
+                            <span className="text-small break-words text-sub">{whereOf(room)}</span>
+                            <StatusChip
+                              status={status.status}
+                              {...(status.until ? { until: status.until } : {})}
+                            />
+                          </span>
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              ) : (
+                <p role="status" className="p-8 text-small text-sub">
+                  {t("map.noResults")}
+                </p>
+              )}
+            </div>
           ) : null}
-          {selected ? (
-            <RoomCard
-              room={selected}
-              building={buildingName(selected.building_id)}
-              floor={spot?.floor ?? floorOf(selected.name)}
-              now={statusOf(selected.id)}
-            />
-          ) : (
-            <p className="text-small text-sub">{t("map.pickHint")}</p>
-          )}
         </div>
-
-        <div className="grid gap-12">
-          <div className="flex flex-wrap items-center gap-8">
-            {data.buildings.length > 1 ? (
-              <div role="group" aria-label={t("map.building")} className="flex flex-wrap gap-4">
-                {data.buildings.map((b) => (
-                  <ToggleButton
+        <div className="flex flex-wrap items-center gap-8 stack:justify-end">
+          {data.buildings.length > 1 ? (
+            <div
+              role="group"
+              aria-label={t("map.building")}
+              className="flex flex-wrap gap-4 rounded-lg bg-muted p-4"
+            >
+              {data.buildings.map((b) => {
+                const pressed = b.id === buildingId;
+                return (
+                  <button
                     key={b.id}
-                    pressed={b.id === buildingId}
+                    type="button"
+                    aria-pressed={pressed}
                     onClick={() =>
                       setView({
                         building: b.id,
@@ -247,118 +311,75 @@ export function CampusMap() {
                         direction: 0,
                       })
                     }
+                    className={cx(
+                      "min-h-control touch:min-h-tap rounded-md px-12 text-body font-semibold transition-[background-color,color,box-shadow,transform] duration-state",
+                      "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal active:scale-[0.97]",
+                      pressed
+                        ? "bg-surface text-ink shadow-[0_1px_3px_rgb(23_33_43/0.12)] inset-ring inset-ring-line"
+                        : "text-sub hover:text-ink",
+                    )}
                   >
                     {b.name}
-                  </ToggleButton>
-                ))}
-              </div>
-            ) : null}
-            {floors.length > 1 ? (
-              <FloorSwitcher
-                floors={floors}
-                value={floor}
-                onChange={(f) =>
-                  setView({ building: buildingId ?? "", floor: f, direction: Math.sign(f - floor) })
-                }
-              />
-            ) : null}
-          </div>
+                  </button>
+                );
+              })}
+            </div>
+          ) : null}
+          {floors.length > 1 ? (
+            <FloorSwitcher
+              floors={floors}
+              value={floor}
+              onChange={(f) =>
+                setView({ building: buildingId ?? "", floor: f, direction: Math.sign(f - floor) })
+              }
+            />
+          ) : null}
+        </div>
+      </div>
+
+      <div className="grid gap-16 stack:grid-cols-[minmax(0,1fr)_21rem]">
+        <div ref={planArea} className="grid min-w-0 content-start gap-8">
           <MapCanvas
+            ref={canvas}
             title={planTitle}
             plan={plan}
-            floorKey={`${buildingId ?? ""}:${floor}`}
+            floorKey={floorKey}
             direction={view?.direction ?? 0}
             place={place}
-            selectedRoomId={selected?.id ?? null}
-            focusRoomId={selected?.id ?? plan.shapes.find((s) => s.room_id)?.room_id ?? null}
+            selectedRoomId={selectedHere?.id ?? null}
+            focusRoomId={focusRoomId}
             onSelect={select}
-            className="h-[min(68vh,40rem)] min-h-[22rem]"
+            onPlaceKeyDown={onPlaceKeyDown}
+            className="h-[max(22rem,calc(100dvh-17rem))] stack:h-[min(72vh,46rem)]"
           />
-          {plan.auto ? <p className="text-small text-sub">{t("map.autoPlan")}</p> : null}
-          <p className="text-small text-sub">{t("map.legend")}</p>
+          <p className="text-small text-sub">
+            {plan.auto ? `${t("map.autoPlan")} ` : ""}
+            {t("map.legend")}
+          </p>
+          <p className="sr-only">{t("map.keysHint")}</p>
         </div>
+        <RoomSheet
+          open={selected !== null}
+          onClose={deselect}
+          labelledBy={headingId}
+          onHeight={setSheetHeight}
+          empty={<p className="text-small text-sub">{t("map.pickHint")}</p>}
+        >
+          {(close) =>
+            selected ? (
+              <RoomDetails
+                room={selected}
+                where={whereOf(selected)}
+                now={statusOf(selected.id)}
+                lessons={todays.filter((l) => l.room?.id === selected.id)}
+                minute={now}
+                headingId={headingId}
+                close={<CloseButton label={t("map.close")} onClick={close} />}
+              />
+            ) : null
+          }
+        </RoomSheet>
       </div>
     </>
-  );
-}
-
-function ToggleButton({
-  label,
-  pressed,
-  onClick,
-  children,
-}: {
-  label?: string;
-  pressed: boolean;
-  onClick: () => void;
-  children: React.ReactNode;
-}) {
-  return (
-    <button
-      type="button"
-      aria-pressed={pressed}
-      aria-label={label}
-      onClick={onClick}
-      className={cx(
-        "min-h-control touch:min-h-tap min-w-control rounded-md px-12 text-body font-semibold tabular-nums transition-colors",
-        "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal",
-        pressed
-          ? "bg-signal text-on-signal"
-          : "bg-surface text-ink inset-ring inset-ring-line-strong hover:bg-paper",
-      )}
-    >
-      {children}
-    </button>
-  );
-}
-
-function RoomCard({
-  room,
-  building,
-  floor,
-  now,
-}: {
-  room: RoomOut;
-  building: string;
-  floor: number;
-  now: RoomNow;
-}) {
-  const { t } = useLocale();
-  return (
-    <Panel padded>
-      <div className="grid gap-12">
-        <div className="flex items-start gap-12">
-          <RoomPlate
-            number={room.name}
-            size="lg"
-            current={now.status !== "free"}
-            className="shrink-0"
-          />
-          <div className="grid gap-4">
-            <p className="text-small text-sub">
-              {building}, {t("room.floor", { floor })}
-            </p>
-            <StatusChip status={now.status} {...(now.until ? { until: now.until } : {})} />
-          </div>
-        </div>
-        {now.current ? (
-          <p className="text-small text-ink">
-            {t("map.nowClass", {
-              subject: now.current.subject.name,
-              group: now.current.group.code,
-            })}
-          </p>
-        ) : null}
-        <p className="text-small text-sub">
-          {now.next
-            ? t("map.nextClass", {
-                time: now.next.starts_at,
-                subject: now.next.subject.name,
-                group: now.next.group.code,
-              })
-            : t("map.noMoreToday")}
-        </p>
-      </div>
-    </Panel>
   );
 }

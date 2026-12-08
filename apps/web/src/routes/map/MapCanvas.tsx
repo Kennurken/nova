@@ -20,7 +20,9 @@ const DETAIL_SCALE = 1.15;
 
 export interface MapCanvasHandle {
   /** Bring a room into the middle with a short glide (instant under reduced motion). */
-  centerOnRoom: (roomId: string, animated?: boolean) => void;
+  centerOnRoom: (roomId: string, animated?: boolean, bottomInset?: number) => void;
+  /** Glide to a room only if it is not already wholly on screen (keyboard focus). */
+  revealRoom: (roomId: string, bottomInset?: number) => void;
   fit: () => void;
 }
 
@@ -124,9 +126,14 @@ export function MapCanvas({
   useImperativeHandle(
     ref,
     () => ({
-      centerOnRoom(roomId, animated = true) {
+      centerOnRoom(roomId, animated = true, bottomInset = 0) {
         const shape = shapesRef.current.find((s) => s.room_id === roomId);
-        if (shape) viewport.centerOn(shape, animated);
+        if (shape) viewport.centerOn(shape, animated, bottomInset);
+      },
+      revealRoom(roomId, bottomInset = 0) {
+        const shape = shapesRef.current.find((s) => s.room_id === roomId);
+        if (shape && !viewport.shows(shape, bottomInset))
+          viewport.centerOn(shape, true, bottomInset);
       },
       fit: () => viewport.fit(),
     }),

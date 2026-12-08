@@ -297,7 +297,7 @@ export class PlanViewport {
   }
 
   /** Bring `rect` to the middle, zoomed so it is comfortably big but the floor around it shows. */
-  centerOn(rect: Rect, animate = true) {
+  centerOn(rect: Rect, animate = true, bottomInset = 0) {
     const roomy = Math.min(
       (this.width * 0.42) / Math.max(rect.w, 1),
       (this.height * 0.42) / Math.max(rect.h, 1),
@@ -307,9 +307,23 @@ export class PlanViewport {
       this.minScale,
       this.maxScale,
     );
-    const target = { k, cx: rect.x + rect.w / 2, cy: rect.y + rect.h / 2 };
+    // A sheet over the bottom of the panel: centre in the part that is still visible.
+    const target = { k, cx: rect.x + rect.w / 2, cy: rect.y + rect.h / 2 + bottomInset / 2 / k };
     if (animate) this.animateTo(target, 320);
     else this.set(target);
+  }
+
+  /** Whether `rect` is wholly on screen above `bottomInset` pixels. */
+  shows(rect: Rect, bottomInset = 0): boolean {
+    const m = this.toMatrix();
+    const left = m.x + rect.x * m.k;
+    const top = m.y + rect.y * m.k;
+    return (
+      left >= 0 &&
+      top >= 0 &&
+      left + rect.w * m.k <= this.width &&
+      top + rect.h * m.k <= this.height - bottomInset
+    );
   }
 
   /** Move by a screen-pixel delta (keyboard arrows, wheel). */

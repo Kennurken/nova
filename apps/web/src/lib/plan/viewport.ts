@@ -298,12 +298,14 @@ export class PlanViewport {
 
   /** Bring `rect` to the middle, zoomed so it is comfortably big but the floor around it shows. */
   centerOn(rect: Rect, animate = true, bottomInset = 0) {
+    // Close enough to read the room, never a jump into it: at most 1.6 times "whole
+    // floor", and never further out than now.
     const roomy = Math.min(
-      (this.width * 0.42) / Math.max(rect.w, 1),
-      (this.height * 0.42) / Math.max(rect.h, 1),
+      (this.width * 0.34) / Math.max(rect.w, 1),
+      (Math.max(this.height - bottomInset, 1) * 0.34) / Math.max(rect.h, 1),
     );
     const k = clamp(
-      Math.max(this.current.k, Math.min(roomy, this.fitScale * 2.2)),
+      Math.max(this.current.k, Math.min(roomy, this.fitScale * 1.6)),
       this.minScale,
       this.maxScale,
     );

@@ -46,6 +46,14 @@ interface Loaded {
   plans: FloorPlanOut[];
 }
 
+/** How much of the plan panel the phone's sheet hides, in panel pixels. */
+function coveredBySheet(area: HTMLElement | null, sheetHeight: number): number {
+  const panel = area?.firstElementChild?.getBoundingClientRect();
+  if (!panel || sheetHeight === 0) return 0;
+  const visibleBottom = Math.min(panel.bottom, window.innerHeight - sheetHeight);
+  return Math.max(0, Math.min(panel.height, panel.bottom - visibleBottom));
+}
+
 const ARROWS = {
   ArrowLeft: "left",
   ArrowRight: "right",
@@ -151,14 +159,26 @@ export function CampusMap() {
   const places = plan.shapes.filter((s) => s.room_id !== null);
   const selectedHere = selected && places.some((s) => s.room_id === selected.id) ? selected : null;
 
-  // A newly picked room (from the schedule, the search or the plan) glides into view.
+  const covered = () => coveredBySheet(planArea.current, sheetHeight);
+
+  // A room picked elsewhere (the schedule's link, the search) glides into view. One
+  // pressed on the plan stays under the finger; the plan moves only if the sheet hides it.
   const centered = useRef<string | null>(null);
+  const pickedOnPlan = useRef<string | null>(null);
   useEffect(() => {
     const id = selectedHere?.id ?? null;
-    const key = id ? `${id}@${floorKey}` : null;
-    if (!id || centered.current === key) return;
+    if (!id) return;
+    const key = `${id}@${floorKey}`;
+    if (centered.current === key || pickedOnPlan.current === id) {
+      canvas.current?.revealRoom(id, covered());
+    } else {
+      canvas.current?.centerOnRoom(id, true, covered());
+    }
     centered.current = key;
-    canvas.current?.centerOnRoom(id, true, sheetHeight);
+    pickedOnPlan.current = null;
+    // Only when the room, the floor or the sheet changes: a minute tick must not pull the
+    // plan back after the person moved it away.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedHere?.id, floorKey, sheetHeight]);
 
   const needle = query.trim().toLowerCase();
@@ -166,7 +186,8 @@ export function CampusMap() {
     ? (data?.rooms ?? []).filter((room) => room.name.toLowerCase().includes(needle)).slice(0, 8)
     : [];
 
-  function select(roomId: string) {
+  function select(roomId: string, onPlan = false) {
+    if (onPlan) pickedOnPlan.current = roomId;
     setView(null);
     setFocusRoom(roomId);
     void navigate({ to: "/map", search: { room: roomId }, replace: true });
@@ -188,7 +209,7 @@ export function CampusMap() {
     planArea.current
       ?.querySelector<SVGGElement>(`[data-room="${to.room_id}"]`)
       ?.focus({ preventScroll: true });
-    canvas.current?.revealRoom(to.room_id, sheetHeight);
+    canvas.current?.revealRoom(to.room_id, covered());
   }
 
   const buildingName = (id: string) => data?.buildings.find((b) => b.id === id)?.name ?? "";
@@ -295,7 +316,7 @@ export function CampusMap() {
             <div
               role="group"
               aria-label={t("map.building")}
-              className="flex flex-wrap gap-4 rounded-lg bg-muted p-4"
+              className="grid grid-cols-2 gap-4 rounded-lg bg-muted p-4 phone:flex phone:flex-wrap"
             >
               {data.buildings.map((b) => {
                 const pressed = b.id === buildingId;
@@ -312,7 +333,7 @@ export function CampusMap() {
                       })
                     }
                     className={cx(
-                      "min-h-control touch:min-h-tap rounded-md px-12 text-body font-semibold transition-[background-color,color,box-shadow,transform] duration-state",
+                      "min-h-control touch:min-h-tap rounded-md px-10 text-small font-semibold text-balance phone:px-12 phone:text-body transition-[background-color,color,box-shadow,transform] duration-state",
                       "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal active:scale-[0.97]",
                       pressed
                         ? "bg-surface text-ink shadow-[0_1px_3px_rgb(23_33_43/0.12)] inset-ring inset-ring-line"
@@ -348,7 +369,7 @@ export function CampusMap() {
             place={place}
             selectedRoomId={selectedHere?.id ?? null}
             focusRoomId={focusRoomId}
-            onSelect={select}
+            onSelect={(roomId) => select(roomId, true)}
             onPlaceKeyDown={onPlaceKeyDown}
             className="h-[max(22rem,calc(100dvh-17rem))] stack:h-[min(72vh,46rem)]"
           />

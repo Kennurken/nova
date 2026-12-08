@@ -228,3 +228,11 @@
     animation: nova-plate-text-on 120ms linear both;
   }
 }
+
+/* The phone's room sheet: heavier than the zoom buttons, the plan only hints through. */
+.nova-sheet {
+  background: color-mix(in srgb, var(--nova-color-surface) 94%, transparent);
+  backdrop-filter: blur(24px) saturate(160%);
+  -webkit-backdrop-filter: blur(24px) saturate(160%);
+  box-shadow: 0 -12px 32px -18px color-mix(in srgb, var(--nova-color-ink) 55%, transparent);
+}

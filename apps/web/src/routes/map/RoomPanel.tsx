@@ -273,7 +273,7 @@ export function RoomSheet({
       aria-labelledby={open ? labelledBy : undefined}
       className={cx(
         narrow
-          ? "nova-glass fixed inset-x-0 bottom-0 z-30 max-h-[62dvh] overflow-y-auto overscroll-contain rounded-t-[16px] px-16 pt-4 pb-[max(16px,env(safe-area-inset-bottom))] inset-ring inset-ring-line"
+          ? "nova-glass nova-sheet fixed inset-x-0 bottom-0 z-30 max-h-[62dvh] overflow-y-auto overscroll-contain rounded-t-[16px] px-16 pt-4 pb-[max(16px,env(safe-area-inset-bottom))] inset-ring inset-ring-line"
           : "sticky top-16 self-start rounded-lg bg-surface p-20 inset-ring inset-ring-line",
       )}
     >

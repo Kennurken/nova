@@ -520,7 +520,10 @@ export function MapEditor() {
         </p>
       ) : null}
       <div className="grid h-[max(34rem,calc(100dvh-15rem))] grid-cols-[15rem_minmax(0,1fr)_17rem] overflow-hidden rounded-lg bg-surface inset-ring inset-ring-line">
-        <aside className="grid min-h-0 grid-rows-[auto_minmax(0,1fr)] border-r border-line">
+        <aside
+          aria-label={t("editor.layers")}
+          className="grid min-h-0 grid-rows-[auto_minmax(0,1fr)] border-r border-line"
+        >
           <ToolPanel tool={tool} onTool={setTool} onAddAtCenter={addAtCenter} />
           <LayersPanel
             shapes={doc.shapes}
@@ -565,7 +568,10 @@ export function MapEditor() {
             ))}
           </div>
         </div>
-        <aside className="min-h-0 overflow-y-auto border-l border-line">
+        <aside
+          aria-label={t("editor.properties")}
+          className="min-h-0 overflow-y-auto border-l border-line"
+        >
           <h2 className="px-12 pt-12 pb-6 text-small font-semibold text-sub">
             {t("editor.properties")}
           </h2>

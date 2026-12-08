@@ -170,10 +170,10 @@ describe("CuratorHome", () => {
     expect(within(card).getAllByText("70,0").length).toBeGreaterThan(0);
     expect(
       within(card).getByRole("link", { name: "Журнал группы SE-24-1" }).getAttribute("href"),
-    ).toBe("/grades");
+    ).toBe("/grades?group=g1");
     expect(
       within(card).getByRole("link", { name: "Студенты группы SE-24-1" }).getAttribute("href"),
-    ).toBe("/students");
+    ).toBe("/students?group=g1");
     expect(screen.queryByRole("heading", { level: 3, name: "SE-24-9" })).toBeNull();
   });
 
@@ -192,7 +192,7 @@ describe("CuratorHome", () => {
       within(rows[0] as HTMLElement)
         .getByRole("link")
         .getAttribute("href"),
-    ).toBe("/grades");
+    ).toMatch(/^\/grades\?group=g1&subject=\w+/);
   });
 
   it("shows the next day with classes when none are left today", async () => {

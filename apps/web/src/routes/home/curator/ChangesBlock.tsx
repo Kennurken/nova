@@ -1,4 +1,5 @@
 import { Link } from "@tanstack/react-router";
+import { journalSearch } from "../../grades/links";
 import { useRef } from "react";
 import { useLocale } from "../../../lib/i18n";
 import { useAuth } from "../../../lib/useAuth";
@@ -42,6 +43,12 @@ function Row({ row, nowMs }: { row: ChangeRow; nowMs: number }) {
     <li>
       <Link
         to="/grades"
+        search={journalSearch({
+          group: grade.group_id,
+          subject: grade.subject_id,
+          term: grade.term_id,
+          date: grade.held_on ?? undefined,
+        })}
         className="grid gap-4 rounded-sm px-8 py-8 transition-colors duration-state hover:bg-paper stack:grid-cols-[minmax(0,1fr)_auto_minmax(0,14rem)] stack:items-center stack:gap-16"
       >
         <span className="min-w-0">

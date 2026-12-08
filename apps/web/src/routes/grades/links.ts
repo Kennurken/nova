@@ -41,7 +41,9 @@ function compact(search: {
   return result;
 }
 
-/** Search object for `/grades`; empty values are dropped. */
-export function journalSearch(parts: JournalSearch): JournalSearch {
+/** Search object for `/grades`; empty or `undefined` values are dropped. */
+export function journalSearch(parts: {
+  [K in keyof JournalSearch]?: JournalSearch[K] | undefined;
+}): JournalSearch {
   return validateJournalSearch({ ...parts });
 }

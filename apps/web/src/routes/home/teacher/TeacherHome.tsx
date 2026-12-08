@@ -1,5 +1,6 @@
 import type { GradeOut, LessonOut, TermOut } from "@nova/api-client";
 import { Link } from "@tanstack/react-router";
+import { journalSearch } from "../../grades/links";
 import { useEffect, useLayoutEffect, useRef } from "react";
 import { cx } from "../../../lib/cx";
 import { useLocale, type Translate } from "../../../lib/i18n";
@@ -151,6 +152,13 @@ function NextLessonBody({ next }: { next: NextLesson }) {
       <div className="flex flex-wrap gap-12">
         <Link
           to="/grades"
+          search={journalSearch({
+            group: lesson.group.id,
+            subject: lesson.subject.id,
+            term: lesson.term.id,
+            // A later day has no column yet: open the journal itself then.
+            date: next.daysAhead === 0 ? next.date : undefined,
+          })}
           className={buttonClass(
             "secondary",
             "font-bold hover:shadow-glow focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white",
@@ -392,6 +400,11 @@ function GapsBlock({ teacherId }: { teacherId: string }) {
           <li key={`${gap.groupId}|${gap.subjectId}`}>
             <Link
               to="/grades"
+              search={journalSearch({
+                group: gap.groupId,
+                subject: gap.subjectId,
+                date: gap.since,
+              })}
               className="-mx-8 grid grid-cols-[1fr_auto] items-center gap-x-12 rounded-md px-8 py-8 transition-[background-color,scale] duration-state hover:bg-paper active:scale-97 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal"
             >
               <span className="min-w-0">

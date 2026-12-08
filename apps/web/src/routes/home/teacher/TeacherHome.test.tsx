@@ -36,7 +36,10 @@ vi.mock("@tanstack/react-router", () => ({
     search?: Record<string, string>;
     "aria-label"?: string;
   }) => (
-    <a href={search ? `${to}?room=${search["room"]}` : to} aria-label={rest["aria-label"]}>
+    <a
+      href={search ? `${to}?${new URLSearchParams(search).toString()}` : to}
+      aria-label={rest["aria-label"]}
+    >
       {children}
     </a>
   ),
@@ -100,8 +103,9 @@ describe("TeacherHome", () => {
 
     const next = await block("Следующая пара");
     expect(await within(next).findByText("Идёт, ещё 50 мин")).toBeTruthy();
-    expect(within(next).getByRole("link", { name: "Открыть журнал" }).getAttribute("href")).toBe(
-      "/grades",
+    // The lesson is on today, so the journal opens on its date.
+    expect(within(next).getByRole("link", { name: "Открыть журнал" }).getAttribute("href")).toMatch(
+      /^\/grades\?group=g1&subject=s1&term=t1&date=\d{4}-\d{2}-\d{2}$/,
     );
     expect(within(next).getByRole("link", { name: "Показать на карте" }).getAttribute("href")).toBe(
       "/map?room=r201",
@@ -124,7 +128,9 @@ describe("TeacherHome", () => {
     const link = await within(gaps).findByRole("link", {
       name: /SE-24-1, Алгоритмы.*Дней без оценок: \d+/,
     });
-    expect(link.getAttribute("href")).toBe("/grades");
+    expect(link.getAttribute("href")).toMatch(
+      /^\/grades\?group=g1&subject=s1&date=\d{4}-\d{2}-\d{2}$/,
+    );
   });
 
   it("says every journal is filled when no cell is empty", async () => {

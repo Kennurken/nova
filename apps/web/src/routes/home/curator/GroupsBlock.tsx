@@ -1,4 +1,6 @@
 import { Link } from "@tanstack/react-router";
+import { journalSearch } from "../../grades/links";
+import { studentsSearch } from "../../students/links";
 import { useRef } from "react";
 import type { GroupOut } from "@nova/api-client";
 import { useLocale } from "../../../lib/i18n";
@@ -76,6 +78,7 @@ function GroupCard({ stat }: { stat: GroupStat }) {
       <div className="mt-12 flex flex-wrap gap-8">
         <Link
           to="/grades"
+          search={journalSearch({ group: group.id })}
           aria-label={t("homeCurator.groups.journalLabel", { group: group.code })}
           className={buttonClass("secondary")}
         >
@@ -83,6 +86,7 @@ function GroupCard({ stat }: { stat: GroupStat }) {
         </Link>
         <Link
           to="/students"
+          search={studentsSearch({ group: group.id })}
           aria-label={t("homeCurator.groups.rosterLabel", { group: group.code })}
           className={buttonClass("secondary")}
         >

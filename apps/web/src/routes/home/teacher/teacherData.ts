@@ -87,7 +87,7 @@ export interface Gap extends Pair {
 /**
  * Unfilled days of one journal: a class day of the pair up to yesterday is unfilled when the
  * group has no class grade for the subject on that date at all. A student who was absent or
- * not asked does not make a gap; a day nobody was graded does.
+ * not asked does not make a gap; a day nobody was graded does. Lectures are not graded.
  */
 export function gapOf(
   pair: Pair,
@@ -102,6 +102,8 @@ export function gapOf(
   const unfilledDays = new Set<string>();
   for (const lesson of lessons) {
     if (lesson.group.id !== pair.groupId || lesson.subject.id !== pair.subjectId) continue;
+    // Lectures carry no class grades (only practice and lab do), so they are never a gap.
+    if (lesson.lesson_type === "lecture") continue;
     for (const heldOn of occurrencesOf(
       term.starts_on,
       term.ends_on,

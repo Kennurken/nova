@@ -98,6 +98,12 @@ describe("gapOf", () => {
     expect(gapOf(pair, [lesson("a")], short, grades, "2026-12-14")).toBeNull();
   });
 
+  it("never counts a lecture day: lectures carry no class grades", () => {
+    const lecture = lesson("l", { lesson_type: "lecture", weekday: 3 });
+    const grades = [grade("s1", "2026-11-30"), grade("s1", "2026-12-07")];
+    expect(gapOf(pair, [lesson("a"), lecture], short, grades, "2026-12-14")).toBeNull();
+  });
+
   it("ignores today and later days", () => {
     expect(gapOf(pair, [lesson("a")], short, [], "2026-11-30")).toBeNull();
   });

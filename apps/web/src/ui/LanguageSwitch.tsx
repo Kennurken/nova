@@ -14,7 +14,8 @@ export function LanguageSwitch() {
           key={code}
           type="button"
           lang={code}
-          aria-label={t(`language.${code}` as const)}
+          // The visible short name is the accessible name (WCAG 2.5.3, voice control); the full one is a tooltip.
+          title={t(`language.${code}` as const)}
           aria-pressed={locale === code}
           onClick={() => setLocale(code)}
           className={cx(

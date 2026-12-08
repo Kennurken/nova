@@ -9,6 +9,11 @@ let current: Me;
 vi.mock("../../lib/useAuth", () => ({ useAuth: () => ({ status: "signed-in", me: current }) }));
 // The hero has its own data and is covered apart from the role switch.
 vi.mock("./HomeHero", () => ({ HomeHero: () => <h1>hero</h1> }));
+// Role pages own their data and links (covered by their own tests); here only the switch matters.
+vi.mock("./student/StudentHome", () => ({ default: () => <h2>Главная студента</h2> }));
+vi.mock("./teacher/TeacherHome", () => ({ default: () => <h2>Главная преподавателя</h2> }));
+vi.mock("./curator/CuratorHome", () => ({ default: () => <h2>Главная куратора</h2> }));
+vi.mock("./admin/AdminHome", () => ({ default: () => <h2>Главная администратора</h2> }));
 
 const meAs = (role: Me["role"]): Me => ({
   id: "1",

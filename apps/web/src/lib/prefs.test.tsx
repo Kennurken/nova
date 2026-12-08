@@ -4,7 +4,14 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { renderWithProviders } from "../test/render";
 import { useLocale } from "./i18n";
-import { LOCALE_KEY, readLocale, readTheme, THEME_KEY } from "./prefs";
+import {
+  LOCALE_KEY,
+  readLastJournal,
+  readLocale,
+  readTheme,
+  THEME_KEY,
+  writeLastJournal,
+} from "./prefs";
 import { useTheme } from "./theme";
 
 function Probe() {
@@ -101,5 +108,20 @@ describe("theme-color meta", () => {
     expect(meta()?.content).toBe(palettes.light.paper);
     await userEvent.click(screen.getByRole("button", { name: "dark" }));
     expect(meta()?.content).toBe(palettes.dark.paper);
+  });
+});
+
+describe("last journal", () => {
+  it("remembers the group, subject and term per account", () => {
+    writeLastJournal("u1", { group: "g1", subject: "s1", term: "t1" });
+    expect(readLastJournal("u1")).toEqual({ group: "g1", subject: "s1", term: "t1" });
+    expect(readLastJournal("u2")).toBeNull();
+  });
+
+  it("ignores garbage in storage", () => {
+    localStorage.setItem("nova.journal.u1", "{not json");
+    expect(readLastJournal("u1")).toBeNull();
+    localStorage.setItem("nova.journal.u1", JSON.stringify({ group: 3, subject: "s" }));
+    expect(readLastJournal("u1")).toBeNull();
   });
 });

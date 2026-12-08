@@ -59,3 +59,32 @@ export function applyLocale(locale: Locale): void {
   document.documentElement.lang = locale;
   write(LOCALE_KEY, locale);
 }
+
+/** The journal a person last opened (FE5, A20), per account on this device. */
+export interface LastJournal {
+  group: string;
+  subject: string;
+  term?: string;
+}
+
+const journalKey = (accountId: string) => `nova.journal.${accountId}`;
+
+export function readLastJournal(accountId: string): LastJournal | null {
+  const raw = read(journalKey(accountId));
+  if (!raw) return null;
+  try {
+    const value: unknown = JSON.parse(raw);
+    if (typeof value !== "object" || value === null) return null;
+    const { group, subject, term } = value as Record<string, unknown>;
+    if (typeof group !== "string" || typeof subject !== "string" || !group || !subject) {
+      return null;
+    }
+    return typeof term === "string" && term ? { group, subject, term } : { group, subject };
+  } catch {
+    return null;
+  }
+}
+
+export function writeLastJournal(accountId: string, journal: LastJournal): void {
+  write(journalKey(accountId), JSON.stringify(journal));
+}

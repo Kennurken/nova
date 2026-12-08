@@ -1,0 +1,220 @@
+/*
+ * Floor plan drawing (FE8, U5). Plain CSS because it styles SVG by data attributes;
+ * colours only from tokens. Strokes keep their width at any zoom
+ * (`vector-effect: non-scaling-stroke` in the markup).
+ */
+
+/*
+ * Second stop of the map's accent gradient. Darker than --grad-accent's teal in the light
+ * theme so white text on it keeps 5:1 (#0b7a8f); the dark theme uses dark text on it.
+ */
+:root {
+  --plan-accent-2: #0b7a8f;
+}
+:root[data-theme="dark"] {
+  --plan-accent-2: #4fc3d9;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --plan-accent-2: #4fc3d9;
+  }
+}
+
+.bg-grad-strong {
+  background-image: linear-gradient(135deg, var(--nova-color-signal), var(--plan-accent-2));
+}
+
+.nova-plan {
+  --plan-sheet: var(--nova-color-surface);
+  --plan-dot: color-mix(in srgb, var(--nova-color-plan-wall) 28%, transparent);
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.nova-plan-stop-a {
+  stop-color: var(--nova-color-signal);
+}
+.nova-plan-stop-b {
+  stop-color: var(--plan-accent-2);
+}
+
+/* The floor itself and its walls. */
+.plan-sheet {
+  fill: var(--plan-sheet);
+}
+.plan-slab {
+  fill: none;
+  stroke: var(--nova-color-plan-wall);
+  stroke-width: 3px;
+}
+
+.plan-shape {
+  stroke: var(--nova-color-plan-wall);
+  stroke-width: 1.25px;
+}
+.plan-shape[data-kind="corridor"],
+.plan-shape[data-kind="entrance"] {
+  fill: var(--nova-color-plan-corridor);
+  stroke: none;
+}
+.plan-shape[data-kind="stairs"],
+.plan-shape[data-kind="elevator"],
+.plan-shape[data-kind="wc"] {
+  fill: var(--nova-color-muted);
+}
+.plan-shape[data-kind="label"] {
+  fill: none;
+  stroke: none;
+}
+.plan-symbol {
+  stroke: var(--nova-color-plan-wall);
+  stroke-width: 1px;
+  fill: none;
+}
+
+/* Places: a faint wash of their status, never the only signal (the word is drawn too). */
+.plan-place {
+  fill: var(--nova-color-surface);
+  transition:
+    fill var(--nova-dur-state) var(--ease-out),
+    stroke var(--nova-dur-state) var(--ease-out);
+}
+.plan-place[data-status="free"] {
+  fill: color-mix(in srgb, var(--nova-color-free) 9%, var(--nova-color-surface));
+}
+.plan-place[data-status="soon"] {
+  fill: color-mix(in srgb, var(--nova-color-soon) 12%, var(--nova-color-surface));
+}
+.plan-place[data-status="busy"] {
+  fill: color-mix(in srgb, var(--nova-color-busy) 9%, var(--nova-color-surface));
+}
+.plan-stripe[data-status="free"] {
+  fill: var(--nova-color-free);
+}
+.plan-stripe[data-status="soon"] {
+  fill: var(--nova-color-soon);
+}
+.plan-stripe[data-status="busy"] {
+  fill: var(--nova-color-busy);
+}
+.plan-status[data-status="free"] {
+  fill: var(--nova-color-free-text);
+}
+.plan-status[data-status="soon"] {
+  fill: var(--nova-color-soon-text);
+}
+.plan-status[data-status="busy"] {
+  fill: var(--nova-color-busy);
+}
+
+.plan-number {
+  fill: var(--nova-color-ink);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+.plan-caption {
+  fill: var(--nova-color-sub);
+  font-weight: 500;
+}
+
+/* A room you can press. */
+.plan-hit {
+  cursor: pointer;
+  outline: none;
+}
+@media (hover: hover) {
+  .plan-hit:hover .plan-place {
+    fill: color-mix(in srgb, var(--nova-color-signal) 7%, var(--nova-color-surface));
+  }
+}
+.plan-hit:focus-visible .plan-place {
+  stroke: var(--nova-color-signal);
+  stroke-width: 3px;
+}
+
+/* Selected: a signal outline and a plate that lights up. */
+.plan-hit[aria-pressed="true"] .plan-place,
+.plan-place[data-selected="true"] {
+  fill: var(--nova-color-signal-tint);
+  stroke: var(--nova-color-signal);
+  stroke-width: 3px;
+}
+.plan-plate {
+  fill: url(#nova-plan-plate);
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: nova-plate-on 260ms var(--ease-out) both;
+}
+.plan-plate-number {
+  fill: var(--nova-color-on-signal);
+  animation: nova-plate-text-on 260ms var(--ease-out) both;
+}
+.plan-ring {
+  fill: none;
+  stroke: var(--nova-color-signal);
+  stroke-width: 2px;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: nova-plate-ring 520ms var(--ease-out) both;
+  pointer-events: none;
+}
+
+@keyframes nova-plate-on {
+  from {
+    opacity: 0;
+    transform: scale(0.88);
+  }
+  55% {
+    opacity: 1;
+  }
+}
+@keyframes nova-plate-text-on {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes nova-plate-ring {
+  from {
+    opacity: 0.7;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.12);
+  }
+}
+
+/* Small words only when they are big enough to read; the card and names carry them anyway. */
+.nova-plan[data-detail="far"] .plan-detail {
+  opacity: 0;
+}
+.plan-detail {
+  transition: opacity var(--nova-dur-state) var(--ease-out);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .plan-plate,
+  .plan-plate-number {
+    animation: nova-plate-text-on 120ms linear both;
+  }
+  .plan-ring {
+    display: none;
+  }
+}
+
+/* Floating controls over the plan: a translucent layer, solid when transparency is reduced. */
+.nova-glass {
+  background: color-mix(in srgb, var(--nova-color-surface) 82%, transparent);
+  backdrop-filter: blur(14px) saturate(160%);
+  -webkit-backdrop-filter: blur(14px) saturate(160%);
+  box-shadow: 0 10px 28px -14px color-mix(in srgb, var(--nova-color-ink) 45%, transparent);
+}
+@media (prefers-reduced-transparency: reduce) {
+  .nova-glass {
+    background: var(--nova-color-surface);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+}

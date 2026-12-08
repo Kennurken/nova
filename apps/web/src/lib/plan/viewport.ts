@@ -28,8 +28,8 @@ export interface Matrix {
 }
 
 export interface ViewportOptions {
-  /** Puts the view on screen: `translate(x y) scale(k)` on the plan's group. */
-  apply: (matrix: Matrix) => void;
+  /** Puts the view on screen: `translate(x y) scale(k)` on the plan's group. Can be set later with `setRenderer`. */
+  apply?: (matrix: Matrix) => void;
   /** True when the person asked for less motion; read on every animation. */
   reduced: () => boolean;
   /** Plain wheel pans (the editor); otherwise only Ctrl/⌘ + wheel or a pinch zooms. */
@@ -90,7 +90,17 @@ export class PlanViewport {
   private suppressClick = false;
   private wheelSettle: ReturnType<typeof setTimeout> | null = null;
 
-  constructor(private readonly options: ViewportOptions) {}
+  private apply: (matrix: Matrix) => void;
+
+  constructor(private readonly options: ViewportOptions) {
+    this.apply = options.apply ?? (() => {});
+  }
+
+  /** Where the view goes on screen; called from an effect once the elements exist. Draws at once. */
+  setRenderer(apply: (matrix: Matrix) => void) {
+    this.apply = apply;
+    apply(this.toMatrix());
+  }
 
   get view(): View {
     return this.current;
@@ -205,7 +215,7 @@ export class PlanViewport {
 
   private render(view: View) {
     this.current = view;
-    this.options.apply(this.toMatrix(view));
+    this.apply(this.toMatrix(view));
     for (const listener of this.listeners) listener(view);
   }
 

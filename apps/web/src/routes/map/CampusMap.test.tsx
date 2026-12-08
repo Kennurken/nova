@@ -10,6 +10,7 @@ const { structureApi, navigate, search } = vi.hoisted(() => ({
     listRooms: vi.fn(),
     listTerms: vi.fn(),
     listLessons: vi.fn(),
+    listFloorPlans: vi.fn(),
   },
   navigate: vi.fn(),
   search: { current: {} as { room?: string } },
@@ -34,6 +35,7 @@ beforeEach(() => {
   search.current = {};
   structureApi.listBuildings.mockResolvedValue([{ id: MAIN, name: "Главный корпус" }]);
   structureApi.listRooms.mockResolvedValue(rooms);
+  structureApi.listFloorPlans.mockResolvedValue([]);
   structureApi.listTerms.mockResolvedValue([
     {
       id: "t1",

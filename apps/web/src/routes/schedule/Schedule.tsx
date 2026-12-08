@@ -1,18 +1,22 @@
 import type { LessonOut, TermOut } from "@nova/api-client";
 import { Link } from "@tanstack/react-router";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { structureApi } from "../../lib/authStore";
 import { cx } from "../../lib/cx";
 import { useLocale } from "../../lib/i18n";
+import { animate } from "../../lib/motion";
 import { useAuth } from "../../lib/useAuth";
-import { minutesOf as minutes } from "../../lib/roomStatus";
 import { addDaysIso, educationWeek, formatDayMonth, todayIso, weekStart } from "../../lib/weeks";
 import { Button } from "../../ui/Button";
 import { PageHeader } from "../../ui/PageHeader";
 import { RoomPlate } from "../../ui/RoomPlate";
 import { Select } from "../../ui/Select";
 import { EmptyState, ErrorState, LoadingState } from "../../ui/States";
+import { msToNextMinute, todayStatuses, type LessonStatus } from "./lessonStatus";
 import type { ScheduleSearch } from "./links";
+
+/** How far the week's columns travel when the week changes, px. */
+const WEEK_SHIFT = 16;
 
 const ALL = "";
 
@@ -71,11 +75,20 @@ export function Schedule({ initial, onSelectionChange }: ScheduleProps = {}) {
   const [monday, setMonday] = useState(() => weekStart(today));
   const [now, setNow] = useState(nowMinutes);
 
+  // "On now" and "in 20 min" move on the minute, not a minute after the page opened.
   useEffect(() => {
-    const id = setInterval(() => setNow(nowMinutes()), 60_000);
-    return () => clearInterval(id);
+    let timer: ReturnType<typeof setTimeout>;
+    const tick = () => {
+      setNow(nowMinutes());
+      timer = setTimeout(tick, msToNextMinute(new Date()));
+    };
+    timer = setTimeout(tick, msToNextMinute(new Date()));
+    return () => clearTimeout(timer);
   }, []);
 
+  // Names come back in the interface language where the API translates them (the demo
+  // does), so a language switch loads them again; the chosen week stays.
+  const placed = useRef(false);
   useEffect(() => {
     let cancelled = false;
     async function load() {
@@ -87,6 +100,8 @@ export function Schedule({ initial, onSelectionChange }: ScheduleProps = {}) {
         setFailed(false);
         setTerms(allTerms);
         setLessons(result);
+        if (placed.current) return;
+        placed.current = true;
         if (term && term.week === null) setMonday(weekStart(term.starts_on));
         // A linked week number counts from the term's first Monday; one past the end is ignored.
         if (term && seed.week) {
@@ -101,7 +116,7 @@ export function Schedule({ initial, onSelectionChange }: ScheduleProps = {}) {
     return () => {
       cancelled = true;
     };
-  }, [today, reloadTick, seed.week]);
+  }, [today, reloadTick, seed.week, locale]);
 
   const term = terms?.find((candidate) => candidate.week !== null) ?? terms?.[0];
 
@@ -159,6 +174,38 @@ export function Schedule({ initial, onSelectionChange }: ScheduleProps = {}) {
   const canGoForward = !!term && addDaysIso(monday, 7) <= term.ends_on;
   const sunday = addDaysIso(monday, 6);
 
+  // Week switch: the columns arrive from the side the person moved toward (FE7).
+  const direction = useRef(0);
+  const goToWeek = (next: string) => {
+    direction.current = Math.sign(next.localeCompare(monday));
+    setMonday(next);
+  };
+  const daysRef = useRef<HTMLDivElement>(null);
+  const scrollerRef = useRef<HTMLOListElement>(null);
+  useLayoutEffect(() => {
+    const shift = direction.current * WEEK_SHIFT;
+    direction.current = 0;
+    if (shift === 0 || !daysRef.current) return;
+    animate(
+      daysRef.current,
+      [
+        { transform: `translateX(${shift}px)`, opacity: 0 },
+        { transform: "none", opacity: 1 },
+      ],
+      { duration: "route" },
+    );
+  }, [monday]);
+
+  // On a phone the days are a swipeable strip: today comes first, other weeks start on Monday.
+  useLayoutEffect(() => {
+    const strip = scrollerRef.current;
+    if (!strip || strip.scrollWidth <= strip.clientWidth) return;
+    const todayItem = strip.querySelector<HTMLElement>('[aria-current="date"]');
+    const inset = parseFloat(getComputedStyle(strip).paddingLeft) || 0;
+    const left = todayItem ? todayItem.offsetLeft - inset : 0;
+    strip.scrollTo?.({ left, behavior: "instant" });
+  }, [monday, groupId, loaded]);
+
   if (failed) {
     return (
       <>
@@ -204,7 +251,7 @@ export function Schedule({ initial, onSelectionChange }: ScheduleProps = {}) {
             <Button
               variant="secondary"
               disabled={!canGoBack}
-              onClick={() => setMonday(addDaysIso(monday, -7))}
+              onClick={() => goToWeek(addDaysIso(monday, -7))}
             >
               <span aria-hidden="true">←</span>
               <span className="sr-only">{t("schedule.prevWeek")}</span>
@@ -225,107 +272,147 @@ export function Schedule({ initial, onSelectionChange }: ScheduleProps = {}) {
             <Button
               variant="secondary"
               disabled={!canGoForward}
-              onClick={() => setMonday(addDaysIso(monday, 7))}
+              onClick={() => goToWeek(addDaysIso(monday, 7))}
             >
               <span aria-hidden="true">→</span>
               <span className="sr-only">{t("schedule.nextWeek")}</span>
             </Button>
             {!isCurrentWeek ? (
-              <Button variant="quiet" onClick={() => setMonday(weekStart(today))}>
+              <Button variant="quiet" onClick={() => goToWeek(weekStart(today))}>
                 {t("schedule.thisWeek")}
               </Button>
             ) : null}
           </div>
         </div>
 
-        {days.every((day) => day.lessons.length === 0) ? (
-          <EmptyState title={t("schedule.emptyTitle")} text={t("schedule.emptyText")} />
-        ) : (
-          <ol className="grid gap-12 stack:grid-cols-[repeat(auto-fit,minmax(11rem,1fr))]">
-            {days.map((day) => {
-              const isToday = day.date === today;
-              return (
-                <li
-                  key={day.weekday}
-                  aria-current={isToday ? "date" : undefined}
-                  className={cx(
-                    "grid content-start gap-8 rounded-lg bg-surface p-12 inset-ring inset-ring-line",
-                    isToday && "inset-ring-2 inset-ring-signal",
-                  )}
-                >
-                  <h2 className="grid text-body font-semibold text-ink">
-                    <span>{t(WEEKDAY_KEYS[day.weekday - 1] ?? "weekdayLong.1")}</span>
-                    <span
-                      className={cx(
-                        "text-small tabular-nums",
-                        isToday ? "font-semibold text-signal" : "font-normal text-sub",
-                      )}
-                    >
-                      {formatDayMonth(day.date, locale)}
-                      {isToday ? ` · ${t("schedule.today")}` : ""}
-                    </span>
-                  </h2>
-                  {day.lessons.length === 0 ? (
-                    <p className="text-small text-sub">{t("schedule.noClasses")}</p>
-                  ) : (
-                    <ul className="grid gap-8">
-                      {day.lessons.map((lesson) => {
-                        const current =
-                          isToday &&
-                          now >= minutes(lesson.starts_at) &&
-                          now < minutes(lesson.ends_at);
-                        return (
+        <div ref={daysRef}>
+          {days.every((day) => day.lessons.length === 0) ? (
+            <EmptyState title={t("schedule.emptyTitle")} text={t("schedule.emptyText")} />
+          ) : (
+            <ol
+              ref={scrollerRef}
+              aria-label={t("schedule.days")}
+              className={cx(
+                // Phone: a strip of days, one and a bit on screen, snapping to each day.
+                "relative -mx-content-x-compact flex snap-x snap-mandatory gap-12 overflow-x-auto overscroll-x-contain px-content-x-compact pb-4 scroll-px-content-x-compact",
+                // From `stack`: every day of the week side by side, five columns at 1280.
+                "stack:mx-0 stack:grid stack:grid-cols-[repeat(auto-fit,minmax(10rem,1fr))] stack:overflow-visible stack:px-0 stack:pb-0",
+              )}
+            >
+              {days.map((day) => {
+                const isToday = day.date === today;
+                const statuses = isToday ? todayStatuses(day.lessons, now) : null;
+                return (
+                  <li
+                    key={day.weekday}
+                    aria-current={isToday ? "date" : undefined}
+                    className={cx(
+                      "grid w-[min(85%,22rem)] shrink-0 snap-start content-start gap-8 rounded-lg bg-surface p-12 inset-ring stack:w-auto",
+                      isToday ? "inset-ring-signal" : "inset-ring-line",
+                    )}
+                  >
+                    <h2 className="grid text-body font-semibold text-ink">
+                      <span>{t(WEEKDAY_KEYS[day.weekday - 1] ?? "weekdayLong.1")}</span>
+                      <span
+                        className={cx(
+                          "text-small tabular-nums",
+                          isToday ? "font-semibold text-signal" : "font-normal text-sub",
+                        )}
+                      >
+                        {formatDayMonth(day.date, locale)}
+                        {isToday ? `, ${t("schedule.today")}` : ""}
+                      </span>
+                    </h2>
+                    {day.lessons.length === 0 ? (
+                      <p className="text-small text-sub">{t("schedule.noClasses")}</p>
+                    ) : (
+                      <ul className="grid gap-8">
+                        {day.lessons.map((lesson) => (
                           <LessonItem
                             key={lesson.id}
                             lesson={lesson}
-                            current={current}
+                            status={statuses?.get(lesson.id) ?? null}
                             showGroup={groupId === ALL}
                           />
-                        );
-                      })}
-                    </ul>
-                  )}
-                </li>
-              );
-            })}
-          </ol>
-        )}
+                        ))}
+                      </ul>
+                    )}
+                  </li>
+                );
+              })}
+            </ol>
+          )}
+        </div>
       </div>
     </>
   );
 }
 
+type Translate = ReturnType<typeof useLocale>["t"];
+
+/** "Идёт, до 13:00" for the lesson on now, "Через 20 мин" for the next one today. */
+export function statusLine(status: LessonStatus | null, t: Translate): string | null {
+  if (status?.kind === "current") return t("schedule.nowUntil", { time: status.until });
+  if (status?.kind !== "next") return null;
+  const hours = Math.floor(status.inMinutes / 60);
+  const minutes = status.inMinutes % 60;
+  if (hours === 0) return t("schedule.startsIn", { minutes });
+  if (minutes === 0) return t("schedule.startsInHoursOnly", { hours });
+  return t("schedule.startsInHours", { hours, minutes });
+}
+
 function LessonItem({
   lesson,
-  current,
+  status,
   showGroup,
 }: {
   lesson: LessonOut;
-  current: boolean;
+  /** Only today's lessons have one. */
+  status: LessonStatus | null;
   showGroup: boolean;
 }) {
   const { t } = useLocale();
+  const current = status?.kind === "current";
+  const line = statusLine(status, t);
   return (
-    <li className={cx("grid gap-4 rounded-md p-8", current ? "bg-signal-tint" : "bg-paper")}>
+    <li
+      className={cx(
+        "grid gap-4 rounded-md p-8",
+        current ? "bg-signal-tint inset-ring-2 inset-ring-signal" : "bg-paper",
+      )}
+    >
       <div className="flex items-start justify-between gap-8">
         <p className="grid text-small font-semibold text-ink tabular-nums">
           <span>
             {lesson.starts_at}–{lesson.ends_at}
           </span>
-          {current ? <span className="text-signal">{t("schedule.now")}</span> : null}
+          {line ? <span className={current ? "text-signal" : "text-ink"}>{line}</span> : null}
         </p>
         {lesson.room ? (
           <Link
             to="/map"
             search={{ room: lesson.room.id }}
-            className="shrink-0 rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal"
+            className="group shrink-0 rounded-sm transition-transform duration-press ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal active:scale-[0.97] motion-reduce:transition-none motion-reduce:active:scale-100"
             aria-label={t("schedule.whereIs", { room: lesson.room.name })}
           >
-            <RoomPlate number={lesson.room.name} current={current} />
+            <RoomPlate
+              number={lesson.room.name}
+              current={current}
+              caption={t("schedule.onMap")}
+              className={cx(
+                "transition-colors duration-state ease-out",
+                !current && "group-hover:bg-signal group-hover:[&>span]:text-on-signal",
+              )}
+            />
           </Link>
         ) : null}
       </div>
-      <p className="text-body font-semibold text-pretty break-words text-ink">
+      <p
+        className={cx(
+          "text-body font-semibold text-pretty break-words",
+          status?.kind === "past" ? "text-sub" : "text-ink",
+        )}
+      >
         {lesson.subject.name}
       </p>
       <p className="text-small text-sub">

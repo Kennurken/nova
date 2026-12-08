@@ -1,7 +1,8 @@
-import { screen } from "@testing-library/react";
+import { act, screen } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { useLocale } from "../../lib/i18n";
 import { renderWithProviders } from "../../test/render";
 import { Schedule, shortName } from "./Schedule";
 
@@ -52,6 +53,11 @@ beforeEach(() => {
   ]);
   structureApi.listLessons.mockResolvedValue([
     lesson("now"),
+    lesson("next", {
+      starts_at: "11:40",
+      ends_at: "13:00",
+      subject: { id: "s4", code: "OS", name: "Операционные системы" },
+    }),
     lesson("odd", {
       weekday: 2,
       week_parity: "odd",
@@ -79,8 +85,52 @@ describe("Schedule", () => {
 
   it("marks the class on now and links its room to the map", async () => {
     renderWithProviders(<Schedule />);
-    expect(await screen.findByText("идёт сейчас")).toBeTruthy();
+    expect(await screen.findByText("Идёт, до 11:20")).toBeTruthy();
     expect(screen.getAllByLabelText("Аудитория 201 на карте").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("на карте").length).toBeGreaterThan(0);
+  });
+
+  it("counts down to the next class and ticks on the minute", async () => {
+    renderWithProviders(<Schedule />);
+    expect(await screen.findByText("Через 1 ч 10 мин")).toBeTruthy();
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(60 * 60_000);
+    });
+    // 11:30: the first class is over, the next one starts in ten minutes.
+    expect(screen.getByText("Через 10 мин")).toBeTruthy();
+    expect(screen.queryByText("Идёт, до 11:20")).toBeNull();
+  });
+
+  it("marks today in its column, not with a second blue frame", async () => {
+    renderWithProviders(<Schedule />);
+    await screen.findByText("Идёт, до 11:20");
+    const today = document.querySelector('[aria-current="date"]');
+    expect(today?.textContent).toContain("сегодня");
+    expect(screen.getByRole("list", { name: "Дни недели" })).toBeTruthy();
+  });
+
+  it("loads the names again in a new language and keeps the chosen week", async () => {
+    let switchTo: ((locale: "en") => void) | undefined;
+    function Switcher() {
+      switchTo = useLocale().setLocale;
+      return null;
+    }
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    renderWithProviders(
+      <>
+        <Switcher />
+        <Schedule />
+      </>,
+    );
+    await screen.findByText("Неделя 15, нечётная");
+    await user.click(screen.getByRole("button", { name: "Следующая неделя" }));
+    const calls = structureApi.listLessons.mock.calls.length;
+    act(() => switchTo?.("en"));
+    expect(await screen.findByText("Week 16, even")).toBeTruthy();
+    await vi.waitFor(() =>
+      expect(structureApi.listLessons.mock.calls.length).toBeGreaterThan(calls),
+    );
+    expect(screen.getByText("Week 16, even")).toBeTruthy();
   });
 
   it("moves to the next week, where the even-week class appears", async () => {

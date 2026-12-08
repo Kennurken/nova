@@ -202,9 +202,11 @@ export function PlanShapes({
         const plateW = Math.min(shape.w - pad * 2, number.length * size * 0.66 + size * 0.7);
         const plateH = size * 1.28;
         const interactive = Boolean(onSelect && shape.room_id);
-        // The name holds every word drawn on the room (WCAG 2.5.3), in reading order.
+        // The name says every word drawn on the room in the same order (WCAG 2.5.3, so
+        // "click 104" works by voice), after the kind for an unnamed room.
         const label = [
-          number ? t("room.plate", { number }) : t(`plan.kind.${shape.kind}`),
+          shape.kind === "room" || !caption ? t(`plan.kind.${shape.kind}`) : null,
+          number || null,
           statusText,
           caption,
         ]
@@ -285,7 +287,7 @@ export function PlanShapes({
               >
                 {number}
               </text>
-            ) : null}
+            ) : null}{" "}
             {statusText ? (
               <text
                 x={shape.x + pad}
@@ -298,7 +300,7 @@ export function PlanShapes({
               >
                 {statusText}
               </text>
-            ) : null}
+            ) : null}{" "}
             {caption ? (
               <text
                 x={shape.x + pad}

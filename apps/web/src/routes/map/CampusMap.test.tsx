@@ -74,9 +74,9 @@ describe("CampusMap", () => {
     renderWithProviders(<CampusMap />);
     expect(await screen.findByText("Сейчас: Алгоритмы, SE-24-1")).toBeTruthy();
     expect(
-      screen.getByRole("button", { name: /^Аудитория 201, Занята до 11:20/, pressed: true }),
+      screen.getByRole("button", { name: /^Аудитория, 201, Занята до 11:20/, pressed: true }),
     ).toBeTruthy();
-    expect(screen.queryByRole("button", { name: /Аудитория 101/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Аудитория, 101/ })).toBeNull();
   });
 
   it("finds a room by number and selects it", async () => {
@@ -97,9 +97,9 @@ describe("CampusMap", () => {
   it("switches floors", async () => {
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
     renderWithProviders(<CampusMap />);
-    await screen.findByRole("button", { name: /Аудитория 101/ });
+    await screen.findByRole("button", { name: /Аудитория, 101/ });
     await user.click(screen.getByRole("button", { name: "Этаж 2" }));
-    expect(screen.getByRole("button", { name: /Аудитория 201/ })).toBeTruthy();
-    expect(screen.queryByRole("button", { name: /Аудитория 101/ })).toBeNull();
+    expect(screen.getByRole("button", { name: /Аудитория, 201/ })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /Аудитория, 101/ })).toBeNull();
   });
 });

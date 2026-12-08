@@ -1,4 +1,4 @@
-import type { GradeEventOut, GradeOut, GroupOut, LessonOut, TermOut } from "@nova/api-client";
+import type { GradeOut, GroupOut, LessonOut, TermOut } from "@nova/api-client";
 import { lessonsOn, minutesOf } from "../../../lib/roomStatus";
 import { addDaysIso } from "../../../lib/weeks";
 import { currentTerm } from "../HomeHero";
@@ -6,8 +6,6 @@ import type { HomeApi } from "../useHomeLoad";
 
 /** How far ahead "the next day with classes" looks. */
 export const LOOKAHEAD_DAYS = 14;
-/** Rows in the recent changes list. */
-export const RECENT_LIMIT = 6;
 
 export interface Curated {
   groups: GroupOut[];
@@ -79,28 +77,6 @@ export function courseOf(
   const academicStart = month >= 8 ? year : year - 1;
   const course = academicStart - (2000 + Number(entered)) + 1;
   return course >= 1 && course <= 7 ? course : null;
-}
-
-export interface ChangeRow {
-  grade: GradeOut;
-  studentName: string;
-  subjectName: string;
-  /** The last logged event, if the history has one. */
-  last: GradeEventOut | null;
-  /** More than one event: the grade was changed after it was first put in. */
-  corrected: boolean;
-}
-
-/** The newest grades first. Ties keep the input order. */
-export function newestGrades(grades: readonly GradeOut[], limit: number): GradeOut[] {
-  return [...grades].sort((a, b) => b.updated_at.localeCompare(a.updated_at)).slice(0, limit);
-}
-
-export function lastEvent(events: readonly GradeEventOut[]): GradeEventOut | null {
-  return events.reduce<GradeEventOut | null>(
-    (best, e) => (!best || e.seq > best.seq ? e : best),
-    null,
-  );
 }
 
 /** "5 minutes ago", "yesterday", in the interface language. */

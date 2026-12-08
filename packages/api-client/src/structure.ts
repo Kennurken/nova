@@ -99,6 +99,56 @@ export interface RoomOut {
   name: string;
 }
 
+/**
+ * What a shape on a floor plan stands for (U5/B6). `room` and `hall` are places with a
+ * door plate and may point at a room of the directory; the rest is the floor around them.
+ */
+export type PlanShapeKind =
+  "room" | "hall" | "corridor" | "stairs" | "elevator" | "wc" | "entrance" | "label";
+
+/**
+ * One axis-aligned rectangle of a floor plan. Coordinates and sizes are whole decimetres
+ * from the plan's top-left corner, so 90 is 9 m; editors snap to 5 (half a metre).
+ * Later shapes in `FloorPlanOut.shapes` are drawn on top of earlier ones.
+ */
+export interface PlanShape {
+  /** Unique inside its plan; chosen by the client, kept by the server. */
+  id: string;
+  kind: PlanShapeKind;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  /** The directory room this place is (`room` and `hall` only), or `null` if not linked yet. */
+  room_id: string | null;
+  /** Free text drawn on the shape: a `label`'s words, or a name for a hall ("Актовый зал"). */
+  label: string | null;
+}
+
+/** The plan of one floor of one building. */
+export interface FloorPlanOut {
+  building_id: string;
+  floor: number;
+  /** Size of the drawing area, decimetres. */
+  width: number;
+  height: number;
+  shapes: PlanShape[];
+  /** Grows by one on every save; a save must name the revision it started from. */
+  revision: number;
+  updated_at: string;
+}
+
+/**
+ * A whole plan to store. `revision` is the one the editor loaded (0 for a new floor); a
+ * stale revision is refused with 409, so two admins never overwrite each other silently.
+ */
+export interface FloorPlanIn {
+  width: number;
+  height: number;
+  shapes: PlanShape[];
+  revision: number;
+}
+
 export interface ListGroupsParams {
   department_id?: string;
   limit?: number;
@@ -129,7 +179,7 @@ export interface ListLessonsParams {
   offset?: number;
 }
 
-/** Typed calls for `/structure/*` (everything but imports and writes other than the curator). */
+/** Typed calls for `/structure/*` (everything but imports; writes: the curator and floor plans). */
 export function createStructureApi(client: ApiClient) {
   return {
     listGroups: (params: ListGroupsParams = {}) =>
@@ -151,6 +201,14 @@ export function createStructureApi(client: ApiClient) {
       client.get<BuildingOut[]>("/structure/buildings", { query: query(params) }),
     listRooms: (params: { building_id?: string; limit?: number; offset?: number } = {}) =>
       client.get<RoomOut[]>("/structure/rooms", { query: query(params) }),
+    /** Every stored floor plan of a building (B6); floors without one are simply absent. */
+    listFloorPlans: (buildingId: string) =>
+      client.get<FloorPlanOut[]>("/structure/floor-plans", {
+        query: query({ building_id: buildingId }),
+      }),
+    /** Replace one floor's plan (`map:edit`, the university admin). 409 on a stale revision. */
+    putFloorPlan: (buildingId: string, floor: number, plan: FloorPlanIn) =>
+      client.put<FloorPlanOut>(`/structure/floor-plans/${buildingId}/${floor}`, plan),
   };
 }
 

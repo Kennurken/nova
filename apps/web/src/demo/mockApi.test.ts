@@ -457,4 +457,30 @@ describe("demoFetch over the whole demo university", () => {
     const token = await signIn("st.se241.01");
     expect((await get(`/structure/groups/${se2.id}/members`, token)).status).toBe(404);
   });
+
+  it("answers in the interface language: kk subjects, en subjects and Latin names", async () => {
+    const { demoFetch } = await import("./mockApi");
+    const token = await signIn("c.kassymova");
+    const ask = async (path: string, lang: string) =>
+      (await demoFetch(`https://nova.demo${path}`, {
+        headers: { authorization: `Bearer ${token}`, "Accept-Language": lang },
+      }).then((r) => r.json())) as unknown;
+
+    const subjects = (lang: string) =>
+      ask("/structure/subjects", lang).then((list) =>
+        (list as { name: string }[]).map((s) => s.name),
+      );
+    expect(await subjects("kk")).toContain("Деректер қорлары");
+    expect(await subjects("en")).toContain("Databases");
+    expect(await subjects("ru")).toContain("Базы данных");
+
+    const me = (await ask("/auth/me", "en")) as MockBody;
+    expect(me.full_name).toBe("Kasymova Saule Nurlanovna");
+
+    const found = (await ask("/students?q=akhm", "en")) as { full_name: string }[];
+    expect(found.length).toBeGreaterThan(0);
+    for (const s of found) expect(s.full_name.toLowerCase()).toContain("akhm");
+    const names = found.map((s) => s.full_name);
+    expect(names).toEqual([...names].sort((a, b) => a.localeCompare(b, "en")));
+  });
 });

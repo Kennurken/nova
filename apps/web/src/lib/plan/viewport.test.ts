@@ -62,4 +62,13 @@ describe("PlanViewport", () => {
     expect(rubberband(200, 500)).toBeGreaterThan(rubberband(100, 500));
     expect(rubberband(-100, 500)).toBeCloseTo(-rubberband(100, 500));
   });
+
+  it("opens a long floor on a phone bigger than 'whole floor', and fit still shows all of it", () => {
+    const viewport = new PlanViewport({ reduced: () => true });
+    viewport.setSize(328, 480);
+    viewport.setContent({ x: 0, y: 0, w: 460, h: 190 });
+    expect(viewport.zoom).toBeGreaterThan(1.5);
+    viewport.fit(false);
+    expect(viewport.zoom).toBeCloseTo(1);
+  });
 });

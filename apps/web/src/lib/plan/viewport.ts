@@ -137,13 +137,13 @@ export class PlanViewport {
     const zoom = firstTime ? 1 : this.zoom;
     this.width = width;
     this.height = height;
-    this.set(firstTime ? this.fitView() : { ...this.current, k: this.fitScale * zoom });
+    this.set(firstTime ? this.openingView() : { ...this.current, k: this.fitScale * zoom });
   }
 
   /** What there is to look at; `refit` jumps to the whole of it. */
   setContent(rect: Rect, refit = true) {
     this.content = { ...rect, w: Math.max(rect.w, 1), h: Math.max(rect.h, 1) };
-    if (refit) this.set(this.fitView());
+    if (refit) this.set(this.openingView());
   }
 
   fitView(): View {
@@ -152,6 +152,18 @@ export class PlanViewport {
       cy: this.content.y + this.content.h / 2,
       k: this.fitScale,
     };
+  }
+
+  /**
+   * Where a floor opens. A wide panel shows the whole floor; a tall narrow one (a phone)
+   * would shrink a long corridor to a thread, so it opens filling the panel's height,
+   * at most 2.5 times "whole floor", and the rest is a swipe away.
+   */
+  openingView(): View {
+    const fit = this.fitView();
+    if (this.width >= this.height) return fit;
+    const byHeight = Math.max(this.height - FIT_PADDING * 2, 1) / this.content.h;
+    return { ...fit, k: Math.max(fit.k, Math.min(byHeight * 0.85, fit.k * 2.5)) };
   }
 
   toMatrix(view: View = this.current): Matrix {

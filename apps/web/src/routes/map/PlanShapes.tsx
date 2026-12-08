@@ -45,11 +45,12 @@ function Symbol({ shape }: { shape: PlanShape }) {
   const { x, y, w, h, kind } = shape;
   if (kind === "stairs") {
     const vertical = h >= w;
-    const steps = Math.max(3, Math.floor((vertical ? h : w) / 6) - 2);
+    const steps = Math.max(3, Math.floor(((vertical ? h : w) * 0.62) / 5));
     return (
       <g className="plan-symbol" aria-hidden="true">
         {Array.from({ length: steps }, (_, i) => {
-          const t = (i + 1) / (steps + 1);
+          // Steps fill the top three quarters; the bottom keeps the caption clear.
+          const t = 0.08 + (0.62 * (i + 1)) / (steps + 1);
           return vertical ? (
             <line
               key={i}
@@ -75,27 +76,28 @@ function Symbol({ shape }: { shape: PlanShape }) {
   }
   if (kind === "elevator") {
     const inset = Math.min(w, h) * 0.18;
+    const bottom = h * 0.3;
     return (
       <g className="plan-symbol" aria-hidden="true">
         <rect
           x={x + inset}
           y={y + inset}
           width={w - inset * 2}
-          height={h - inset * 2}
+          height={h - inset - bottom}
           vectorEffect="non-scaling-stroke"
         />
         <line
           x1={x + inset}
           y1={y + inset}
           x2={x + w - inset}
-          y2={y + h - inset}
+          y2={y + h - bottom}
           vectorEffect="non-scaling-stroke"
         />
         <line
           x1={x + w - inset}
           y1={y + inset}
           x2={x + inset}
-          y2={y + h - inset}
+          y2={y + h - bottom}
           vectorEffect="non-scaling-stroke"
         />
       </g>
@@ -195,7 +197,7 @@ export function PlanShapes({
         const room = shape.w - pad * 2;
         const small = Math.max(
           2.5,
-          Math.min(6, size * 0.36, room / Math.max((statusText ?? "").length * 0.56, 1)),
+          Math.min(8, size * 0.4, room / Math.max((statusText ?? "").length * 0.56, 1)),
         );
         const plateW = Math.min(shape.w - pad * 2, number.length * size * 0.66 + size * 0.7);
         const plateH = size * 1.28;

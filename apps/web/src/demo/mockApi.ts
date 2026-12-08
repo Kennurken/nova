@@ -18,6 +18,7 @@ import {
   type DemoAccount,
 } from "./accounts";
 import { uuidFor } from "./ids";
+import { localeOf, localizeBody, personName } from "./localize";
 import {
   GROUPS,
   LESSONS,
@@ -416,13 +417,20 @@ const ROUTES: Record<string, Handler> = {
     const q = (url.searchParams.get("q") ?? "").trim().toLowerCase();
     const group = url.searchParams.get("group_id");
     const groups = new Set(rosterGroups(actor).map((g) => g.id));
+    // Search and order by the name the person sees: "akhm" finds Ахметов in English.
+    const locale = localeOf(headers);
+    const shown = (s: (typeof STUDENTS)[number]) => personName(s.full_name, locale);
     return STUDENTS.filter((s) => groups.has(s.group_id))
       .filter((s) => !group || s.group_id === group)
       .filter(
-        (s) => !q || s.full_name.toLowerCase().includes(q) || s.login.toLowerCase().includes(q),
+        (s) =>
+          !q ||
+          s.full_name.toLowerCase().includes(q) ||
+          shown(s).toLowerCase().includes(q) ||
+          s.login.toLowerCase().includes(q),
       )
-      .map(studentOut)
-      .sort((a, b) => (a.full_name ?? "").localeCompare(b.full_name ?? "", "ru"));
+      .sort((a, b) => shown(a).localeCompare(shown(b), locale))
+      .map(studentOut);
   },
 };
 
@@ -715,7 +723,7 @@ export async function demoFetch(input: RequestInfo | URL, init?: RequestInit): P
   try {
     const result = await call();
     if (result === undefined) return new Response(null, { status: 204 });
-    return new Response(JSON.stringify(result), {
+    return new Response(JSON.stringify(localizeBody(result, localeOf(headers))), {
       status: 200,
       headers: { "content-type": "application/json" },
     });

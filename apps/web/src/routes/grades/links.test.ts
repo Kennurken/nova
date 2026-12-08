@@ -16,6 +16,11 @@ describe("deep link search", () => {
     expect(validateStudentsSearch({ group: "g1" })).toEqual({ group: "g1" });
     expect(validateStudentsSearch({ group: [] })).toEqual({});
     expect(studentsSearch({})).toEqual({});
+    expect(validateStudentsSearch({ group: "all", student: 7 })).toEqual({
+      group: "all",
+      student: "7",
+    });
+    expect(studentsSearch({ group: "", student: "s1" })).toEqual({ student: "s1" });
     expect(validateScheduleSearch({ group: "g1", week: "3" })).toEqual({ group: "g1", week: 3 });
     expect(validateScheduleSearch({ week: 0 })).toEqual({});
     expect(validateScheduleSearch({ week: 1.5 })).toEqual({});

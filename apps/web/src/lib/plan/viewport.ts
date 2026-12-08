@@ -94,8 +94,13 @@ export class PlanViewport {
   /** Pixels at the bottom of the panel hidden under something (a phone's sheet). */
   private insetBottom = 0;
 
-  constructor(private readonly options: ViewportOptions) {
+  constructor(private options: ViewportOptions) {
     this.apply = options.apply ?? (() => {});
+  }
+
+  /** Replaces the "may this press pan?" rule (the editor's tool changes it). */
+  setCanPan(rule: (event: PointerEvent) => boolean) {
+    this.options.canPan = rule;
   }
 
   /** Where the view goes on screen; called from an effect once the elements exist. Draws at once. */

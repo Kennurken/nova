@@ -6,7 +6,9 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { renderWithProviders } from "../../test/render";
 import { GradeCell } from "./GradeCell";
 
-const { gradesApi } = vi.hoisted(() => ({ gradesApi: { setClassGrade: vi.fn() } }));
+const { gradesApi } = vi.hoisted(() => ({
+  gradesApi: { setClassGrade: vi.fn(), setMilestoneGrade: vi.fn() },
+}));
 vi.mock("../../lib/authStore", () => ({ gradesApi }));
 
 beforeEach(() => {
@@ -25,6 +27,11 @@ const GRADE: GradeOut = {
   points: 78,
   updated_at: "2026-11-12T10:00:00Z",
 };
+
+function description(element: HTMLElement): string {
+  const ids = element.getAttribute("aria-describedby")?.split(" ") ?? [];
+  return ids.map((id) => document.getElementById(id)?.textContent ?? "").join(" ");
+}
 
 function renderCell(overrides: Partial<ComponentProps<typeof GradeCell>> = {}) {
   const onSaved = vi.fn();
@@ -172,5 +179,64 @@ describe("GradeCell", () => {
     const { onOpenHistory } = renderCell({ grade: GRADE });
     await user.click(screen.getByRole("button", { name: "История" }));
     expect(onOpenHistory).toHaveBeenCalledWith("grade1");
+  });
+
+  it("reads a low score as text, not only colour", () => {
+    renderCell({ grade: { ...GRADE, points: 42 } });
+    const cell = screen.getByRole("button", { name: "Баллы за 12.11" });
+    expect(description(cell)).toBe("42, низкий балл, есть история");
+  });
+
+  it("describes an empty cell and leaves a lecture cell blank", () => {
+    renderCell({ quiet: true });
+    const cell = screen.getByRole("button", { name: "Баллы за 12.11" });
+    expect(cell.textContent).toBe("");
+    expect(description(cell)).toBe("нет оценки");
+  });
+
+  it("opens the history from a read-only cell", async () => {
+    const user = userEvent.setup();
+    const { onOpenHistory } = renderCell({ canEdit: false, grade: GRADE });
+    await user.click(screen.getByRole("button", { name: "История" }));
+    expect(onOpenHistory).toHaveBeenCalledWith("grade1");
+  });
+
+  it("starts entry with a typed digit and saves on Enter, focus back on the cell", async () => {
+    gradesApi.setClassGrade.mockResolvedValue({ ...GRADE, points: 85 });
+    const user = userEvent.setup();
+    renderCell();
+    screen.getByRole("button", { name: "Баллы за 12.11" }).focus();
+    await user.keyboard("85{Enter}");
+    expect(gradesApi.setClassGrade).toHaveBeenCalledWith("student1", "lesson1", {
+      held_on: "2026-11-12",
+      points: 85,
+    });
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Баллы за 12.11" }));
+  });
+
+  it("stays in entry with the message when the save fails", async () => {
+    gradesApi.setClassGrade.mockRejectedValue(new Error("network"));
+    const user = userEvent.setup();
+    renderCell();
+    await user.click(screen.getByRole("button", { name: "Баллы за 12.11" }));
+    await user.type(screen.getByRole("spinbutton"), "70{Enter}");
+    expect(await screen.findByRole("alert")).toBeTruthy();
+    const input = screen.getByRole("spinbutton") as HTMLInputElement;
+    expect(input.value).toBe("70");
+  });
+
+  it("saves a milestone per subject and term", async () => {
+    gradesApi.setMilestoneGrade.mockResolvedValue({ ...GRADE, kind: "midterm1", points: 64 });
+    const user = userEvent.setup();
+    renderCell({
+      dateLabel: "РК1",
+      milestone: { subjectId: "subject1", termId: "term1", kind: "midterm1" },
+    });
+    await user.click(screen.getByRole("button", { name: "Баллы за РК1" }));
+    await user.type(screen.getByRole("spinbutton"), "64{Enter}");
+    expect(gradesApi.setMilestoneGrade).toHaveBeenCalledWith("student1", "subject1", "midterm1", {
+      term_id: "term1",
+      points: 64,
+    });
   });
 });

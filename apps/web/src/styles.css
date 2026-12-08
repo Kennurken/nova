@@ -280,6 +280,43 @@
     }
   }
 
+  /*
+   * Toast (ui/Toast.tsx): rises 8 px into place in 240 ms and leaves the way it
+   * came, 4 px down with a fade, in 160 ms. Transitions, not keyframes, so a
+   * toast sent away while still arriving turns back from where it is.
+   */
+  .nova-toast {
+    transition:
+      opacity var(--nova-dur-enter) var(--nova-ease-out),
+      translate var(--nova-dur-enter) var(--nova-ease-out);
+
+    @starting-style {
+      opacity: 0;
+      translate: 0 8px;
+    }
+  }
+
+  .nova-toast[data-leaving] {
+    opacity: 0;
+    translate: 0 4px;
+    transition-duration: var(--nova-dur-exit);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .nova-toast,
+    .nova-toast[data-leaving] {
+      translate: none;
+      transition-property: opacity;
+      transition-duration: 120ms; /* motion.reducedFade */
+    }
+
+    .nova-toast {
+      @starting-style {
+        translate: none;
+      }
+    }
+  }
+
   @media (prefers-reduced-motion: reduce) {
     .nova-drawer,
     .nova-drawer[open] {

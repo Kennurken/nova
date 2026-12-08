@@ -1,23 +1,42 @@
-import type { GradeOut, LessonOut, MemberOut, TermOut } from "@nova/api-client";
-import { useEffect, useMemo, useRef, useState } from "react";
+import type { GradeOut, LessonOut, MemberOut, MilestoneKind, TermOut } from "@nova/api-client";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { gradesApi, structureApi } from "../../lib/authStore";
 import { useLocale } from "../../lib/i18n";
 import { prefersReducedMotion } from "../../lib/motion";
+import { readLastJournal, writeLastJournal } from "../../lib/prefs";
 import { useAuth } from "../../lib/useAuth";
 import { formatDayMonth, occurrencesOf, todayIso } from "../../lib/weeks";
-import { DataTable, type Column } from "../../ui/DataTable";
 import { PageHeader } from "../../ui/PageHeader";
 import { Panel } from "../../ui/Panel";
 import { Select } from "../../ui/Select";
 import { EmptyState, ErrorState } from "../../ui/States";
 import { GradeCell } from "./GradeCell";
 import { GradeHistoryPanel } from "./GradeHistoryPanel";
+import { JournalTable, type JournalColumn, type JournalRow } from "./JournalTable";
 import type { JournalSearch } from "./links";
+import { displayName, shortNames } from "./names";
 
 interface LessonColumn {
   lesson: LessonOut;
   heldOn: string;
 }
+
+const MILESTONE_KINDS: readonly MilestoneKind[] = ["midterm1", "midterm2", "exam"];
+
+/** `01.12` in Russian and Kazakh; `1 Dec` in English, where `12/01` reads as January. */
+function journalDate(iso: string, locale: string): string {
+  if (locale !== "en") return formatDayMonth(iso, locale);
+  return new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-GB", {
+    day: "numeric",
+    month: "short",
+    timeZone: "UTC",
+  });
+}
+
+const gradeKey = (grade: GradeOut) =>
+  grade.kind === "class"
+    ? `${grade.student_id}|${grade.lesson_id}|${grade.held_on}`
+    : `${grade.student_id}|${grade.kind}`;
 
 const HIGHLIGHT_MS = 1200;
 
@@ -30,8 +49,14 @@ export interface GradesJournalProps {
 
 export function GradesJournal({ initial, onSelectionChange }: GradesJournalProps = {}) {
   const { t, locale } = useLocale();
-  const [seed] = useState<JournalSearch>(initial ?? {});
   const { me } = useAuth();
+  const accountId = me?.kind === "user" ? me.id : undefined;
+  // A link wins; without one the journal opens where this person left it (A20).
+  const [seed] = useState<JournalSearch>(() => {
+    if (initial?.group || initial?.subject) return initial;
+    const last = accountId ? readLastJournal(accountId) : null;
+    return last ? { ...last, ...initial } : (initial ?? {});
+  });
 
   /**
    * Mirrors `services/api/app/api/grades.py`'s own check (`writes_everywhere` or
@@ -61,11 +86,9 @@ export function GradesJournal({ initial, onSelectionChange }: GradesJournalProps
   const [loadingTable, setLoadingTable] = useState(false);
   const [tableError, setTableError] = useState(false);
   const [reloadTick, setReloadTick] = useState(0);
-  const [history, setHistory] = useState<{
-    gradeId: string;
-    studentName: string;
-    dateLabel: string;
-  } | null>(null);
+  const [history, setHistory] = useState<{ gradeId: string; returnTo: HTMLElement | null } | null>(
+    null,
+  );
 
   const today = todayIso();
 
@@ -174,8 +197,8 @@ export function GradesJournal({ initial, onSelectionChange }: GradesJournalProps
         setGrades(
           new Map(
             gradeRows
-              .filter((g) => g.kind === "class" && g.lesson_id && g.held_on)
-              .map((g) => [`${g.student_id}|${g.lesson_id}|${g.held_on}`, g]),
+              .filter((g) => g.kind !== "class" || (g.lesson_id && g.held_on))
+              .map((g) => [gradeKey(g), g]),
           ),
         );
       } catch {
@@ -193,14 +216,23 @@ export function GradesJournal({ initial, onSelectionChange }: GradesJournalProps
   const defaultTermId = (terms?.find((term) => term.week !== null) ?? terms?.[0])?.id;
   const ready = lessons !== null && terms !== null;
   useEffect(() => {
-    if (!ready || !onSelectionChange) return;
+    if (!ready) return;
     const next: JournalSearch = {};
     if (groupId) next.group = groupId;
     if (subjectId) next.subject = subjectId;
     if (termId && termId !== defaultTermId) next.term = termId;
     if (focusDate && groupId && subjectId) next.date = focusDate;
-    onSelectionChange(next);
+    onSelectionChange?.(next);
   }, [ready, groupId, subjectId, termId, defaultTermId, focusDate, onSelectionChange]);
+
+  useEffect(() => {
+    if (!ready || !accountId || !groupId || !subjectId) return;
+    writeLastJournal(accountId, {
+      group: groupId,
+      subject: subjectId,
+      ...(termId && termId !== defaultTermId ? { term: termId } : {}),
+    });
+  }, [ready, accountId, groupId, subjectId, termId, defaultTermId]);
 
   const hasFocusDate = !!focusDate && columns.some((column) => column.heldOn === focusDate);
   useEffect(() => {
@@ -223,67 +255,159 @@ export function GradesJournal({ initial, onSelectionChange }: GradesJournalProps
     }
   }, [focusDate, hasFocusDate, loadingTable, members]);
 
-  function handleSaved(grade: GradeOut) {
+  const handleSaved = useCallback((grade: GradeOut) => {
     setGrades((prev) => {
       const next = new Map(prev);
-      next.set(`${grade.student_id}|${grade.lesson_id}|${grade.held_on}`, grade);
+      next.set(gradeKey(grade), grade);
       return next;
     });
-  }
+  }, []);
+
+  // The cell has focus when this runs (GradeCell makes sure): it gets it back on close.
+  const openHistory = useCallback((gradeId: string) => {
+    const active = document.activeElement;
+    setHistory({ gradeId, returnTo: active instanceof HTMLElement ? active : null });
+  }, []);
 
   function retry() {
     setReloadTick((tick) => tick + 1);
   }
 
-  const tableColumns: Column<MemberOut>[] = [
-    {
-      id: "student",
-      header: t("grades.studentColumn"),
-      cell: (row) => row.full_name ?? row.login ?? "—",
-    },
-    ...columns.map((column): Column<MemberOut> => {
+  const isAdmin = me?.kind === "user" && me.role === "university_admin";
+  // Same rule as the server's milestone check: a teacher of any class of this subject here.
+  const canEditMilestones =
+    isAdmin || (me?.kind === "user" && matchingLessons.some((l) => l.teacher.id === me.id));
+
+  const milestoneTargets = useMemo(
+    () => new Map(MILESTONE_KINDS.map((kind) => [kind, { subjectId, termId, kind }] as const)),
+    [subjectId, termId],
+  );
+
+  const rows: JournalRow[] = useMemo(() => {
+    const short = shortNames(members ?? []);
+    return (members ?? []).map((member) => ({
+      id: member.id,
+      name: short.get(member.id) ?? displayName(member),
+      fullName: displayName(member),
+    }));
+  }, [members]);
+
+  interface Cols {
+    view: JournalColumn[];
+    lessons: Map<string, LessonColumn & { dateLabel: string; canEdit: boolean }>;
+  }
+
+  const firstFocusColumn = columns.find((candidate) => candidate.heldOn === focusDate);
+  const { view: viewColumns, lessons: lessonById }: Cols = (() => {
+    const view: JournalColumn[] = [];
+    const lessonMap: Cols["lessons"] = new Map();
+    for (const column of columns) {
       const { lesson, heldOn } = column;
-      const isTarget = column === columns.find((candidate) => candidate.heldOn === focusDate);
+      const isTarget = column === firstFocusColumn;
       // Two classes on one date (a lecture and a lab) would give two cells the same
       // name for a screen reader; the class type tells them apart.
       const sameDay = columns.filter((c) => c.heldOn === heldOn).length > 1;
+      const date = journalDate(heldOn, locale);
       const dateLabel = sameDay
-        ? `${formatDayMonth(heldOn, locale)}, ${t(`lessonType.${lesson.lesson_type}`).toLowerCase()}`
-        : formatDayMonth(heldOn, locale);
-      const canEdit = canEditLesson(lesson);
-      return {
-        id: `${lesson.id}:${heldOn}`,
+        ? `${date}, ${t(`lessonType.${lesson.lesson_type}`).toLowerCase()}`
+        : date;
+      const id = `${lesson.id}:${heldOn}`;
+      lessonMap.set(id, { ...column, dateLabel, canEdit: canEditLesson(lesson) });
+      view.push({
+        id,
+        narrow: lesson.lesson_type === "lecture",
         header: (
           <span
             // The column a link points at: focus lands here and the ring fades out.
             ref={isTarget ? (element) => void (focusTarget.current = element) : undefined}
             tabIndex={isTarget ? -1 : undefined}
-            className="inline-block rounded-sm outline-2 outline-offset-4 outline-transparent focus-visible:outline-signal"
+            title={t(`lessonType.${lesson.lesson_type}`)}
+            className="inline-grid justify-items-end gap-2 rounded-sm outline-2 outline-offset-4 outline-transparent focus-visible:outline-signal"
           >
-            {formatDayMonth(heldOn, locale)}
-            <br />
-            <span className="font-normal text-sub">{t(`lessonType.${lesson.lesson_type}`)}</span>
+            <span className="text-body font-semibold text-ink tabular-nums">{date}</span>
+            <span className="text-micro font-medium text-sub">
+              {t(`grades.typeShort.${lesson.lesson_type}`)}
+            </span>
           </span>
         ),
-        numeric: true,
-        cell: (row) => (
-          <GradeCell
-            studentId={row.id}
-            lessonId={lesson.id}
-            heldOn={heldOn}
-            dateLabel={dateLabel}
-            grade={grades.get(`${row.id}|${lesson.id}|${heldOn}`)}
-            canEdit={canEdit}
-            alwaysAskReason={me?.kind === "user" && me.role === "university_admin"}
-            onSaved={handleSaved}
-            onOpenHistory={(gradeId) =>
-              setHistory({ gradeId, studentName: row.full_name ?? row.login ?? "—", dateLabel })
-            }
-          />
+      });
+    }
+    MILESTONE_KINDS.forEach((kind, index) => {
+      view.push({
+        id: kind,
+        milestone: true,
+        groupStart: index === 0,
+        header: (
+          <span className="inline-grid justify-items-end gap-2">
+            <abbr
+              title={t(`grades.milestones.${kind}Full`)}
+              className="text-body font-semibold text-ink no-underline"
+            >
+              {t(`grades.milestones.${kind}`)}
+            </abbr>
+            <span className="text-micro font-medium text-sub">
+              {index === 0 ? t("grades.milestones.group") : "\u00a0"}
+            </span>
+          </span>
         ),
-      };
-    }),
-  ];
+      });
+    });
+    return { view, lessons: lessonMap };
+  })();
+
+  const renderCell = (
+    row: JournalRow,
+    rowIndex: number,
+    column: JournalColumn,
+    columnIndex: number,
+  ) => {
+    const position = `${rowIndex}:${columnIndex}`;
+    if (column.milestone) {
+      const kind = column.id as MilestoneKind;
+      return (
+        <GradeCell
+          studentId={row.id}
+          milestone={milestoneTargets.get(kind) ?? { subjectId, termId, kind }}
+          dateLabel={t(`grades.milestones.${kind}Full`)}
+          grade={grades.get(`${row.id}|${kind}`)}
+          canEdit={canEditMilestones}
+          alwaysAskReason={isAdmin}
+          position={position}
+          onSaved={handleSaved}
+          onOpenHistory={openHistory}
+        />
+      );
+    }
+    const info = lessonById.get(column.id);
+    if (!info) return null;
+    return (
+      <GradeCell
+        studentId={row.id}
+        lessonId={info.lesson.id}
+        heldOn={info.heldOn}
+        dateLabel={info.dateLabel}
+        grade={grades.get(`${row.id}|${info.lesson.id}|${info.heldOn}`)}
+        canEdit={info.canEdit}
+        alwaysAskReason={isAdmin}
+        quiet={column.narrow === true}
+        position={position}
+        onSaved={handleSaved}
+        onOpenHistory={openHistory}
+      />
+    );
+  };
+
+  const historyGrade = useMemo(() => {
+    if (!history) return undefined;
+    for (const grade of grades.values()) if (grade.id === history.gradeId) return grade;
+    return undefined;
+  }, [history, grades]);
+  const historyStudent = members?.find((member) => member.id === historyGrade?.student_id);
+  const historyLabel = !historyGrade
+    ? ""
+    : historyGrade.kind === "class"
+      ? journalDate(historyGrade.held_on ?? "", locale)
+      : t(`grades.milestones.${historyGrade.kind}Full`);
 
   return (
     <>
@@ -350,16 +474,15 @@ export function GradesJournal({ initial, onSelectionChange }: GradesJournalProps
               <EmptyState title={t("grades.noLessonsTitle")} text={t("grades.noLessonsText")} />
             </Panel>
           ) : (
-            <Panel className="mb-20">
-              <DataTable
+            <section className="mb-20 min-w-0 rounded-lg border border-line bg-surface">
+              <JournalTable
                 caption={t("grades.title")}
-                columns={tableColumns}
-                rows={members ?? []}
-                rowKey={(row) => row.id}
+                columns={viewColumns}
+                rows={rows}
                 loading={loadingTable}
-                empty={{ title: t("grades.noLessonsTitle") }}
+                cell={renderCell}
               />
-            </Panel>
+            </section>
           )}
         </>
       )}
@@ -367,9 +490,13 @@ export function GradesJournal({ initial, onSelectionChange }: GradesJournalProps
       {history ? (
         <GradeHistoryPanel
           gradeId={history.gradeId}
-          studentName={history.studentName}
-          dateLabel={history.dateLabel}
-          onClose={() => setHistory(null)}
+          studentName={historyStudent ? displayName(historyStudent) : ""}
+          dateLabel={historyLabel}
+          onClose={() => {
+            const target = history.returnTo;
+            setHistory(null);
+            if (target?.isConnected) target.focus();
+          }}
         />
       ) : null}
     </>

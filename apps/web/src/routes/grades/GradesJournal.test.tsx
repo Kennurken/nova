@@ -88,11 +88,15 @@ describe("GradesJournal: per-lesson edit rights", () => {
 
     // Both lessons recur weekly across the whole term (same span, "all" parity), so
     // each contributes an equal number of columns; only "mine"'s should be editable.
-    const buttons = await screen.findAllByRole("button", { name: /^Баллы за/ });
+    // Class cells are named by date; РК1, РК2 and the exam sit in their own group on the
+    // right, and the student's name is a row header, not a cell.
+    const buttons = await screen.findAllByRole("button", { name: /^Баллы за \d/ });
     const cells = screen.getAllByRole("cell");
-    const gradeCellCount = cells.length - 1; // minus the student-name cell
+    const gradeCellCount = cells.length - 3; // minus РК1, РК2, exam
     expect(buttons.length).toBeGreaterThan(0);
     expect(buttons.length).toBe(gradeCellCount / 2);
+    // A teacher of one class of the subject may set its milestones.
+    expect(screen.getAllByRole("button", { name: /^Баллы за (Рубежный|Экзамен)/ })).toHaveLength(3);
   });
 
   it("lets a university admin edit every lesson", async () => {
@@ -118,7 +122,7 @@ describe("GradesJournal: per-lesson edit rights", () => {
 
     const buttons = await screen.findAllByRole("button", { name: /^Баллы за/ });
     const cells = screen.getAllByRole("cell");
-    expect(buttons.length).toBe(cells.length - 1); // every grade cell is editable
+    expect(buttons.length).toBe(cells.length); // every grade cell is editable, milestones too
   });
 });
 
@@ -272,5 +276,48 @@ describe("GradesJournal: deep links", () => {
     await vi.waitFor(() =>
       expect(onSelectionChange).toHaveBeenLastCalledWith({ group: "group1", subject: "subject1" }),
     );
+  });
+});
+
+describe("GradesJournal: last journal and names", () => {
+  const teacher = {
+    status: "signed-in",
+    me: {
+      id: "teacherA",
+      kind: "user",
+      login: "t.abenov",
+      role: "teacher",
+      university_id: "u1",
+      session_id: "s1",
+    },
+  };
+
+  beforeEach(() => {
+    localStorage.clear();
+    structureApi.listLessons.mockResolvedValue([lesson()]);
+    useAuth.mockReturnValue(teacher);
+  });
+
+  it("reopens the journal this person had open last time", async () => {
+    const user = userEvent.setup();
+    const first = renderWithProviders(<GradesJournal />);
+    await pickGroupAndSubject(user);
+    await screen.findAllByRole("button", { name: /^Баллы за/ });
+    first.unmount();
+
+    renderWithProviders(<GradesJournal />);
+    await screen.findAllByRole("button", { name: /^Баллы за/ });
+    expect((screen.getByLabelText("Группа") as HTMLSelectElement).value).toBe("group1");
+    expect((screen.getByLabelText("Предмет") as HTMLSelectElement).value).toBe("subject1");
+  });
+
+  it("shows 'Фамилия И.' on one line, the full name in the title", async () => {
+    structureApi.listMembers.mockResolvedValue([
+      { id: "student1", full_name: "Ахметова Асель Ержановна", login: "st.se241.01" },
+    ]);
+    renderWithProviders(<GradesJournal initial={{ group: "group1", subject: "subject1" }} />);
+    const header = await screen.findByRole("rowheader");
+    expect(header.getAttribute("title")).toBe("Ахметова Асель Ержановна");
+    expect(header.textContent).toContain("Ахметова А.");
   });
 });

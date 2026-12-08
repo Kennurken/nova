@@ -107,12 +107,12 @@ export function RoomDetails({
                   key={lesson.id}
                   aria-current={current ? "time" : undefined}
                   className={cx(
-                    "grid grid-cols-[4.25rem_minmax(0,1fr)] gap-12 rounded-md px-10 py-8",
+                    "grid grid-cols-[auto_minmax(0,1fr)] gap-12 rounded-md px-10 py-8",
                     current ? "bg-signal-tint inset-ring-2 inset-ring-signal" : "bg-paper",
                     past && "opacity-60",
                   )}
                 >
-                  <span className="grid content-start gap-2 tabular-nums">
+                  <span className="grid min-w-[3.25rem] content-start gap-2 whitespace-nowrap tabular-nums">
                     <span className="text-body font-bold text-ink">{lesson.starts_at}</span>
                     <span className="text-small text-sub">
                       {t("status.until", { time: lesson.ends_at })}

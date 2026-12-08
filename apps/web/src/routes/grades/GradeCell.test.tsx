@@ -120,11 +120,13 @@ describe("GradeCell", () => {
     await user.type(reasonInput, "исправил ошибку");
     await user.click(screen.getByRole("button", { name: "Сохранить" }));
 
-    expect(gradesApi.setClassGrade).toHaveBeenLastCalledWith("student1", "lesson1", {
-      held_on: "2026-11-12",
-      points: 95,
-      reason: "исправил ошибку",
-    });
+    await vi.waitFor(() =>
+      expect(gradesApi.setClassGrade).toHaveBeenLastCalledWith("student1", "lesson1", {
+        held_on: "2026-11-12",
+        points: 95,
+        reason: "исправил ошибку",
+      }),
+    );
   });
 
   it("asks for a reason up front when alwaysAskReason is set, skipping the round trip", async () => {
@@ -211,7 +213,10 @@ describe("GradeCell", () => {
       held_on: "2026-11-12",
       points: 85,
     });
-    expect(document.activeElement).toBe(screen.getByRole("button", { name: /^Баллы за 12\.11/ }));
+    // The save resolves asynchronously; focus returns once the cell is back in view mode.
+    await vi.waitFor(() =>
+      expect(document.activeElement).toBe(screen.getByRole("button", { name: /^Баллы за 12\.11/ })),
+    );
   });
 
   it("stays in entry with the message when the save fails", async () => {

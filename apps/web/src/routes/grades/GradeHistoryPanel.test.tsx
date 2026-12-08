@@ -1,4 +1,5 @@
-import { screen } from "@testing-library/react";
+import { fireEvent, screen } from "@testing-library/react";
+import { userEvent } from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { renderWithProviders } from "../../test/render";
 import { GradeHistoryPanel, shortHash } from "./GradeHistoryPanel";
@@ -82,5 +83,41 @@ describe("GradeHistoryPanel", () => {
 describe("shortHash", () => {
   it("keeps the first and last six hex digits", () => {
     expect(shortHash(H1)).toBe("aaaaaa…111111");
+  });
+});
+
+describe("GradeHistoryPanel as a sheet", () => {
+  it("is a dialog named after the student and date, closed by its button or Escape", async () => {
+    gradesApi.history.mockResolvedValue({ grade, events: [event(1, {})], intact: true });
+    const onClose = vi.fn();
+    renderWithProviders(
+      <GradeHistoryPanel
+        gradeId="g1"
+        studentName="Ахметова Асель"
+        dateLabel="01.12"
+        onClose={onClose}
+      />,
+    );
+    const dialog = await screen.findByRole("dialog", { name: "История: Ахметова Асель, 01.12" });
+    await userEvent.setup().click(screen.getByRole("button", { name: "Скрыть историю" }));
+    expect(onClose).toHaveBeenCalledTimes(1);
+
+    onClose.mockClear();
+    fireEvent(dialog, new Event("cancel", { cancelable: true }));
+    // One close per panel: a second request while it leaves does nothing.
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it("closes on Escape", () => {
+    gradesApi.history.mockResolvedValue({ grade, events: [], intact: true });
+    const onClose = vi.fn();
+    renderWithProviders(
+      <GradeHistoryPanel gradeId="g1" studentName="A" dateLabel="01.12" onClose={onClose} />,
+    );
+    fireEvent(
+      screen.getByRole("dialog", { hidden: true }),
+      new Event("cancel", { cancelable: true }),
+    );
+    expect(onClose).toHaveBeenCalledTimes(1);
   });
 });

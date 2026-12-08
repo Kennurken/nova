@@ -1,8 +1,8 @@
 import type { GradeEventOut, GradeHistory } from "@nova/api-client";
-import { useEffect, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { gradesApi } from "../../lib/authStore";
 import { useLocale } from "../../lib/i18n";
-import { Panel } from "../../ui/Panel";
+import { animate } from "../../lib/motion";
 import { AlertIcon, CheckIcon } from "../../ui/icons";
 import { ErrorState, LoadingState } from "../../ui/States";
 
@@ -99,7 +99,12 @@ export function GradeHistoryEvents({
   );
 }
 
-/** Reveals one grade's audit trail: who changed it, when, why, and whether the chain holds. */
+/**
+ * One grade's audit trail in a sheet from the right (FE5): who changed it, when, why,
+ * and whether the chain holds. A modal `<dialog>`, so focus stays inside and Escape
+ * closes it; it slides in over 240 ms and leaves faster, in 160 ms. The journal puts
+ * focus back on the cell it came from.
+ */
 export function GradeHistoryPanel({
   gradeId,
   studentName,
@@ -107,6 +112,9 @@ export function GradeHistoryPanel({
   onClose,
 }: GradeHistoryPanelProps) {
   const { t } = useLocale();
+  const titleId = useId();
+  const dialog = useRef<HTMLDialogElement | null>(null);
+  const closing = useRef(false);
   const [history, setHistory] = useState<GradeHistory | null>(null);
   const [error, setError] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -131,27 +139,84 @@ export function GradeHistoryPanel({
     };
   }, [gradeId]);
 
+  useEffect(() => {
+    const element = dialog.current;
+    if (!element) return;
+    if (typeof element.showModal === "function" && !element.open) element.showModal();
+    else element.setAttribute("open", "");
+    animate(
+      element,
+      [
+        { transform: "translateX(100%)", opacity: 0 },
+        { transform: "none", opacity: 1 },
+      ],
+      { duration: "enter", easing: "out" },
+    );
+    return () => {
+      if (element.open && typeof element.close === "function") element.close();
+    };
+  }, []);
+
+  function close() {
+    const element = dialog.current;
+    if (closing.current) return;
+    closing.current = true;
+    const exit = element
+      ? animate(
+          element,
+          [
+            { transform: "none", opacity: 1 },
+            { transform: "translateX(100%)", opacity: 0 },
+          ],
+          { duration: "exit", easing: "out", fill: "forwards" },
+        )
+      : null;
+    // Close the modal first: while it is open the page behind it is inert, and the
+    // journal could not put focus back on the cell.
+    const finish = () => {
+      if (element?.open && typeof element.close === "function") element.close();
+      onClose();
+    };
+    if (exit) exit.onfinish = finish;
+    else finish();
+  }
+
   return (
-    <Panel
-      title={t("grades.history.title", { name: studentName, date: dateLabel })}
-      action={
-        <button
-          type="button"
-          onClick={onClose}
-          className="text-small font-medium text-signal hover:underline"
-        >
-          {t("grades.history.close")}
-        </button>
-      }
-      padded
+    <dialog
+      ref={dialog}
+      aria-labelledby={titleId}
+      onCancel={(event) => {
+        // Escape: run the exit instead of vanishing.
+        event.preventDefault();
+        close();
+      }}
+      onClick={(event) => {
+        // A click on the backdrop lands on the dialog itself.
+        if (event.target === event.currentTarget) close();
+      }}
+      className="fixed inset-y-0 right-0 left-auto m-0 h-dvh max-h-none w-[min(420px,100vw)] max-w-none overflow-y-auto border-l border-line bg-surface p-0 text-ink shadow-[-12px_0_32px_-16px_rgb(16_24_40/0.25)] backdrop:bg-ink/20"
     >
-      {loading ? (
-        <LoadingState />
-      ) : error || !history ? (
-        <ErrorState />
-      ) : (
-        <GradeHistoryEvents history={history} />
-      )}
-    </Panel>
+      <div className="grid gap-16 p-20">
+        <div className="flex items-start justify-between gap-16">
+          <h2 id={titleId} className="text-section-title font-bold text-pretty">
+            {t("grades.history.title", { name: studentName, date: dateLabel })}
+          </h2>
+          <button
+            type="button"
+            onClick={close}
+            className="-m-6 shrink-0 rounded-sm p-6 text-small font-medium text-signal hover:underline focus-visible:outline-2 focus-visible:outline-signal"
+          >
+            {t("grades.history.close")}
+          </button>
+        </div>
+        {loading ? (
+          <LoadingState />
+        ) : error || !history ? (
+          <ErrorState />
+        ) : (
+          <GradeHistoryEvents history={history} />
+        )}
+      </div>
+    </dialog>
   );
 }

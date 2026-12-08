@@ -271,7 +271,32 @@
       "link": "запись № {seq} ссылается на № {prevSeq}",
       "hashes": "{prev} → {hash}",
       "hashesLabel": "Хеш предыдущей записи и этой"
-    }
+    },
+    "lowScore": "низкий балл",
+    "hasHistory": "есть история",
+    "noGrade": "нет оценки",
+    "saved": "Сохранено: {points}",
+    "legend": {
+      "title": "Обозначения",
+      "low": "ниже 50 — низкий балл",
+      "history": "уголок — у оценки есть история, откройте кликом или Enter"
+    },
+    "milestones": {
+      "group": "Контроль",
+      "midterm1": "РК1",
+      "midterm2": "РК2",
+      "exam": "Экзамен",
+      "midterm1Full": "Рубежный контроль 1",
+      "midterm2Full": "Рубежный контроль 2",
+      "examFull": "Экзамен"
+    },
+    "classes": "Занятия",
+    "typeShort": {
+      "lecture": "лек.",
+      "practice": "пр.",
+      "lab": "лаб."
+    },
+    "noStudents": "В группе пока нет студентов"
   },
   "weekday": {
     "1": "Пн",

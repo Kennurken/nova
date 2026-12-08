@@ -334,6 +334,7 @@ export function Schedule({ initial, onSelectionChange }: ScheduleProps = {}) {
                             lesson={lesson}
                             status={statuses?.get(lesson.id) ?? null}
                             showGroup={groupId === ALL}
+                            showTeacher={lesson.teacher.id !== me?.id}
                           />
                         ))}
                       </ul>
@@ -366,11 +367,14 @@ function LessonItem({
   lesson,
   status,
   showGroup,
+  showTeacher,
 }: {
   lesson: LessonOut;
   /** Only today's lessons have one. */
   status: LessonStatus | null;
   showGroup: boolean;
+  /** A teacher's own classes don't repeat their name on every card. */
+  showTeacher: boolean;
 }) {
   const { t } = useLocale();
   const current = status?.kind === "current";
@@ -428,7 +432,7 @@ function LessonItem({
         {showGroup ? ` · ${lesson.group.code}` : ""}
         {lesson.week_parity !== "all" ? ` · ${t(`schedule.only.${lesson.week_parity}`)}` : ""}
       </p>
-      {lesson.teacher.full_name ? (
+      {showTeacher && lesson.teacher.full_name ? (
         <p className="text-small text-sub">{shortName(lesson.teacher.full_name)}</p>
       ) : null}
     </li>

@@ -10,7 +10,8 @@ const { structureApi } = vi.hoisted(() => ({
   structureApi: { listTerms: vi.fn(), listLessons: vi.fn() },
 }));
 vi.mock("../../lib/authStore", () => ({ structureApi }));
-vi.mock("../../lib/useAuth", () => ({ useAuth: () => ({ me: null }) }));
+const auth = vi.hoisted(() => ({ me: null as null | Record<string, unknown> }));
+vi.mock("../../lib/useAuth", () => ({ useAuth: () => auth }));
 vi.mock("@tanstack/react-router", () => ({
   Link: ({ children, ...props }: { children: ReactNode; "aria-label"?: string }) => (
     <a href="/map" aria-label={props["aria-label"]}>
@@ -73,6 +74,7 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.useRealTimers();
+  auth.me = null;
 });
 
 describe("Schedule", () => {
@@ -143,6 +145,22 @@ describe("Schedule", () => {
     expect(screen.getByText("Неделя 16, чётная")).toBeTruthy();
     expect(screen.getByText("Веб")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Текущая неделя" })).toBeTruthy();
+  });
+});
+
+describe("Schedule: a teacher", () => {
+  it("doesn't repeat the teacher's own name on their classes", async () => {
+    auth.me = { id: "p1", kind: "user", role: "teacher" };
+    renderWithProviders(<Schedule />);
+    await screen.findByText("Идёт, до 11:20");
+    expect(screen.queryByText("Абенов Е. М.")).toBeNull();
+    auth.me = null;
+  });
+
+  it("a student sees who teaches", async () => {
+    renderWithProviders(<Schedule />);
+    await screen.findByText("Идёт, до 11:20");
+    expect(screen.getAllByText("Абенов Е. М.").length).toBeGreaterThan(0);
   });
 });
 

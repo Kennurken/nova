@@ -109,11 +109,11 @@ describe("CampusMap", () => {
     search.current = { room: "r201" };
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
     renderWithProviders(<CampusMap />);
-    const room201 = await screen.findByRole("button", { name: /Аудитория 201/, pressed: true });
+    const room201 = await screen.findByRole("button", { name: /Аудитория, 201/, pressed: true });
     room201.focus();
     // Floor 2 has two rooms: 201 above the corridor, 202 below it.
     await user.keyboard("{ArrowDown}");
-    const room202 = screen.getByRole("button", { name: /Аудитория 202/ });
+    const room202 = screen.getByRole("button", { name: /Аудитория, 202/ });
     expect(document.activeElement).toBe(room202);
     await user.keyboard("{Enter}");
     expect(navigate).toHaveBeenLastCalledWith({

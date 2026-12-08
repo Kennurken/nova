@@ -1,5 +1,49 @@
 {
   "homeCurator": {
-    "title": "Curator home"
+    "title": "Curator home",
+    "today": {
+      "title": "Today in my groups",
+      "scheduleLink": "Schedule",
+      "now": "In progress",
+      "noRoom": "No room assigned",
+      "dayToday": "Classes today",
+      "dayNone": "No classes today. Next: {date}",
+      "dayDone": "Classes are over for today. Next: {date}",
+      "more": "More classes that day: {count}",
+      "emptyTitle": "No classes in the next two weeks",
+      "emptyText": "Check your groups' timetable.",
+      "emptyAction": "Open schedule"
+    },
+    "groups": {
+      "title": "My groups",
+      "course": "Year {course}",
+      "students": "Students",
+      "average": "Term average",
+      "noGrades": "No grades yet",
+      "journal": "Journal",
+      "roster": "Students",
+      "journalLabel": "Journal of group {group}",
+      "rosterLabel": "Students of group {group}",
+      "emptyTitle": "No groups are assigned to you",
+      "emptyText": "Groups are assigned to a curator in the university structure.",
+      "emptyAction": "Student list"
+    },
+    "changes": {
+      "title": "Recent grade changes",
+      "journalLink": "Grade journal",
+      "corrected": "corrected",
+      "unknownActor": "Unknown",
+      "classOn": "Class on {date}",
+      "was": "Was {old}, now {new}",
+      "points": "Points: {points}",
+      "emptyTitle": "No grades in your groups yet",
+      "emptyText": "The latest entered and corrected grades will appear here.",
+      "emptyAction": "Open journal"
+    },
+    "kind": {
+      "midterm1": "Midterm 1",
+      "midterm2": "Midterm 2",
+      "exam": "Exam"
+    }
   }
 }

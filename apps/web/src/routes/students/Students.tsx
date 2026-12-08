@@ -310,7 +310,7 @@ export function Students({
       <div className="@container/students max-w-content">
         <div
           className={cx(
-            "grid gap-20",
+            "grid grid-cols-[minmax(0,1fr)] gap-20",
             canSearch
               ? "@min-[56rem]/students:grid-cols-[minmax(16rem,22rem)_minmax(0,1fr)] @min-[56rem]/students:items-start"
               : "max-w-[40rem]",

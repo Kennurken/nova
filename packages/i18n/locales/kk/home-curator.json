@@ -38,7 +38,13 @@
       "points": "Балл: {points}",
       "emptyTitle": "Топтарыңызда әзірге бағалар жоқ",
       "emptyText": "Мұнда соңғы қойылған және түзетілген бағалар шығады.",
-      "emptyAction": "Журналды ашу"
+      "emptyAction": "Журналды ашу",
+      "gradesOne": "{count} баға",
+      "gradesFew": "{count} баға",
+      "gradesMany": "{count} баға",
+      "gradesOther": "{count} баға",
+      "average": "Орташа балл {value}",
+      "reason": "Себебі: {reason}"
     },
     "kind": {
       "midterm1": "1-аралық бақылау",

@@ -46,7 +46,12 @@
       "reason": "Reason: {reason}",
       "unknownActor": "unknown author",
       "unknownStudent": "Student",
-      "unknownSubject": "Subject"
+      "unknownSubject": "Subject",
+      "gradesOne": "{count} grade",
+      "gradesFew": "{count} grades",
+      "gradesMany": "{count} grades",
+      "gradesOther": "{count} grades",
+      "average": "Average {value}"
     },
     "rooms": {
       "title": "Rooms right now",

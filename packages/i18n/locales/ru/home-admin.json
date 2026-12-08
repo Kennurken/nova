@@ -46,7 +46,12 @@
       "reason": "Причина: {reason}",
       "unknownActor": "неизвестный автор",
       "unknownStudent": "Студент",
-      "unknownSubject": "Предмет"
+      "unknownSubject": "Предмет",
+      "gradesOne": "{count} оценка",
+      "gradesFew": "{count} оценки",
+      "gradesMany": "{count} оценок",
+      "gradesOther": "{count} оценки",
+      "average": "Средний балл {value}"
     },
     "rooms": {
       "title": "Аудитории сейчас",

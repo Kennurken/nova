@@ -38,7 +38,13 @@
       "points": "Points: {points}",
       "emptyTitle": "No grades in your groups yet",
       "emptyText": "The latest entered and corrected grades will appear here.",
-      "emptyAction": "Open journal"
+      "emptyAction": "Open journal",
+      "gradesOne": "{count} grade",
+      "gradesFew": "{count} grades",
+      "gradesMany": "{count} grades",
+      "gradesOther": "{count} grades",
+      "average": "Average {value}",
+      "reason": "Reason: {reason}"
     },
     "kind": {
       "midterm1": "Midterm 1",

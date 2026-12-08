@@ -38,7 +38,13 @@
       "points": "Баллов: {points}",
       "emptyTitle": "Оценок в ваших группах пока нет",
       "emptyText": "Здесь появятся последние выставленные и исправленные оценки.",
-      "emptyAction": "Открыть журнал"
+      "emptyAction": "Открыть журнал",
+      "gradesOne": "{count} оценка",
+      "gradesFew": "{count} оценки",
+      "gradesMany": "{count} оценок",
+      "gradesOther": "{count} оценки",
+      "average": "Средний балл {value}",
+      "reason": "Причина: {reason}"
     },
     "kind": {
       "midterm1": "Рубежный контроль 1",

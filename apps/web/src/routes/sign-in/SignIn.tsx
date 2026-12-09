@@ -8,6 +8,7 @@ import { EnrollStep } from "./EnrollStep";
 import { NewPasswordStep } from "./NewPasswordStep";
 import { RecoveryCodes } from "./RecoveryCodes";
 import { SignInLayout } from "./SignInLayout";
+import { DemoHintPlaceholder, QuickSignInPlaceholder } from "./DemoPlaceholders";
 import { StepStage, type StageDirection } from "./StepStage";
 import { TotpStep } from "./TotpStep";
 
@@ -96,7 +97,7 @@ export function SignIn() {
             renderQuickSignIn={
               QuickSignIn
                 ? (current, fill) => (
-                    <Suspense fallback={null}>
+                    <Suspense fallback={<QuickSignInPlaceholder />}>
                       <QuickSignIn login={current} onPick={fill} />
                     </Suspense>
                   )
@@ -151,7 +152,7 @@ export function SignIn() {
         render={renderStep}
       />
       {DemoHint && (
-        <Suspense fallback={null}>
+        <Suspense fallback={<DemoHintPlaceholder />}>
           <DemoHint />
         </Suspense>
       )}

@@ -87,7 +87,14 @@ export function HomeHero({ me }: { me: Me }) {
         <h1 className="text-headline">{greeting}</h1>
         <p className="text-lead text-on-grad-sub first-letter:uppercase">{date}</p>
         <p className="flex flex-wrap gap-x-16 gap-y-4 text-body font-medium text-on-grad-sub">
-          {termLine ? <span>{termLine}</span> : null}
+          {termLine ? (
+            <span>{termLine}</span>
+          ) : terms.state === "loading" ? (
+            // Holds the term's place, so the university name does not jump to a new line.
+            <span aria-hidden="true" className="flex h-[1lh] w-[14rem] max-w-full items-center">
+              <span className="block h-[0.7em] w-full rounded-sm bg-on-grad/25 motion-safe:animate-pulse" />
+            </span>
+          ) : null}
           {me.university ? <span translate="no">{me.university.name}</span> : null}
         </p>
       </div>

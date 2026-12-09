@@ -180,7 +180,7 @@ export function MapCanvas({
         aria-label={title}
         aria-describedby="nova-map-hint"
         onKeyDown={onKeyDown}
-        className="absolute inset-0 cursor-grab outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-signal active:cursor-grabbing"
+        className="absolute inset-0 cursor-grab outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-signal active:cursor-grabbing"
       >
         <svg ref={svgRef} className="nova-plan block size-full" data-detail="near">
           <PlanDefs />

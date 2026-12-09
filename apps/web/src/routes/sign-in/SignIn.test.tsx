@@ -122,6 +122,12 @@ describe("SignIn", () => {
     await vi.waitFor(() => expect(document.activeElement).toBe(screen.getByLabelText(/^Вуз/)));
   });
 
+  it("puts the form inside the main landmark", () => {
+    renderWithProviders(<SignIn />);
+    const main = screen.getByRole("main");
+    expect(main).toContainElement(screen.getByRole("button", { name: "Войти" }));
+  });
+
   it("does not show the demo quick sign-in in a real build", () => {
     renderWithProviders(<SignIn />);
     expect(screen.queryByText("Войти как")).toBeNull();

@@ -61,7 +61,7 @@ export function SignInLayout({ children }: SignInLayoutProps) {
   const { t } = useLocale();
   return (
     <div className="grid min-h-dvh stack:grid-cols-[minmax(0,480px)_1fr]">
-      <div className="grid content-center gap-20 bg-surface px-20 py-32 stack:px-48">
+      <main className="grid content-center gap-20 bg-surface px-20 py-32 stack:px-48">
         <div className="flex items-center justify-between gap-12">
           <div className="flex items-center gap-10">
             <span
@@ -77,7 +77,7 @@ export function SignInLayout({ children }: SignInLayoutProps) {
           <SignInLanguage />
         </div>
         {children}
-      </div>
+      </main>
       <Panel />
     </div>
   );

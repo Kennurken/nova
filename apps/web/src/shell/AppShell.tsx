@@ -10,6 +10,7 @@ import {
   SignOutButton,
   ThemeSelect,
 } from "./Account";
+import { Toaster } from "../ui/Toast";
 import { NavList, railFocus } from "./Nav";
 
 /** Below this width the sidebar folds into a top bar and a drawer (`stack` in the tokens). */
@@ -175,6 +176,8 @@ export function AppShell() {
           </div>
         </div>
       </main>
+
+      <Toaster />
 
       <dialog
         ref={drawer}

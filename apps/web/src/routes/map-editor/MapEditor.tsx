@@ -17,7 +17,9 @@ import { floorOf } from "../../lib/roomStatus";
 import { buttonClass } from "../../ui/Button";
 import { CheckIcon, SpinnerIcon } from "../../ui/icons";
 import { PageHeader } from "../../ui/PageHeader";
-import { ErrorState, LoadingState } from "../../ui/States";
+import { EditorSkeleton } from "../../ui/PageSkeletons";
+import { ErrorState } from "../../ui/States";
+import { toast } from "../../ui/Toast";
 import { FloorSwitcher } from "../map/FloorSwitcher";
 import type { PlaceInfo } from "../map/PlanShapes";
 import { EditorCanvas, type EditorCanvasHandle, type Tool } from "./EditorCanvas";
@@ -79,7 +81,7 @@ function typing(target: EventTarget | null) {
  * with the revision it started from so nobody's work is overwritten silently.
  */
 export function MapEditor() {
-  const { t } = useLocale();
+  const { t, locale } = useLocale();
   const wide = useSyncExternalStore(subscribeWide, isWide, () => true);
   const canvas = useRef<EditorCanvasHandle>(null);
   const [buildings, setBuildings] = useState<BuildingOut[] | null>(null);
@@ -119,7 +121,7 @@ export function MapEditor() {
     return () => {
       cancelled = true;
     };
-  }, [reloadTick]);
+  }, [reloadTick, locale]);
 
   const building = buildingId ?? buildings?.[0]?.id ?? null;
   const key = `${building ?? ""}:${floor}`;
@@ -316,6 +318,7 @@ export function MapEditor() {
         };
       });
       setSave("saved");
+      toast(t("toast.planSaved", { floor }), { key: "plan-saved" });
     } catch (error) {
       const status = error instanceof ApiError ? error.status : 0;
       setSave(status === 409 ? "conflict" : status === 422 ? "invalid" : "error");
@@ -386,7 +389,13 @@ export function MapEditor() {
     return (
       <>
         {header}
-        <ErrorState onRetry={() => setReloadTick((n) => n + 1)} />
+        <ErrorState
+          onRetry={() => {
+            // Back to the skeleton at once: the press is answered, not left hanging.
+            setFailed(false);
+            setReloadTick((n) => n + 1);
+          }}
+        />
       </>
     );
   }
@@ -394,7 +403,7 @@ export function MapEditor() {
     return (
       <>
         {header}
-        <LoadingState />
+        <EditorSkeleton />
       </>
     );
   }

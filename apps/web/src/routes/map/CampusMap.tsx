@@ -26,7 +26,8 @@ import { floorOf, lessonsOn, roomNow } from "../../lib/roomStatus";
 import { todayIso } from "../../lib/weeks";
 import { PageHeader } from "../../ui/PageHeader";
 import { RoomPlate } from "../../ui/RoomPlate";
-import { EmptyState, ErrorState, LoadingState } from "../../ui/States";
+import { PlanSkeleton } from "../../ui/PageSkeletons";
+import { EmptyState, ErrorState } from "../../ui/States";
 import { StatusChip } from "../../ui/StatusChip";
 import { TextField } from "../../ui/TextField";
 import { buildCampus } from "./campus";
@@ -70,7 +71,7 @@ const ARROWS = {
  * floor, glides the plan to the room and lights its plate.
  */
 export function CampusMap() {
-  const { t } = useLocale();
+  const { t, locale } = useLocale();
   const { me } = useAuth();
   const canEdit = me?.kind === "user" && me.role === "university_admin";
   const search = useSearch({ strict: false });
@@ -125,7 +126,7 @@ export function CampusMap() {
     return () => {
       cancelled = true;
     };
-  }, [today, reloadTick]);
+  }, [today, reloadTick, locale]);
 
   const selected = data?.rooms.find((room) => room.id === roomFromUrl) ?? null;
   const campus = useMemo(() => (data ? buildCampus(data.rooms, data.plans) : null), [data]);
@@ -226,7 +227,13 @@ export function CampusMap() {
     return (
       <>
         <PageHeader title={t("map.title")} />
-        <ErrorState onRetry={() => setReloadTick((n) => n + 1)} />
+        <ErrorState
+          onRetry={() => {
+            // Back to the skeleton at once: the press is answered, not left hanging.
+            setFailed(false);
+            setReloadTick((n) => n + 1);
+          }}
+        />
       </>
     );
   }
@@ -234,7 +241,7 @@ export function CampusMap() {
     return (
       <>
         <PageHeader title={t("map.title")} />
-        <LoadingState />
+        <PlanSkeleton />
       </>
     );
   }

@@ -11,7 +11,8 @@ import { Button } from "../../ui/Button";
 import { PageHeader } from "../../ui/PageHeader";
 import { RoomPlate } from "../../ui/RoomPlate";
 import { Select } from "../../ui/Select";
-import { EmptyState, ErrorState, LoadingState } from "../../ui/States";
+import { WeekSkeleton } from "../../ui/PageSkeletons";
+import { EmptyState, ErrorState } from "../../ui/States";
 import { msToNextMinute, todayStatuses, type LessonStatus } from "./lessonStatus";
 import type { ScheduleSearch } from "./links";
 
@@ -213,7 +214,13 @@ export function Schedule({ initial, onSelectionChange }: ScheduleProps = {}) {
     return (
       <>
         <PageHeader title={t("schedule.title")} />
-        <ErrorState onRetry={() => setReloadTick((n) => n + 1)} />
+        <ErrorState
+          onRetry={() => {
+            // Back to the skeleton at once: the press is answered, not left hanging.
+            setFailed(false);
+            setReloadTick((n) => n + 1);
+          }}
+        />
       </>
     );
   }
@@ -221,7 +228,7 @@ export function Schedule({ initial, onSelectionChange }: ScheduleProps = {}) {
     return (
       <>
         <PageHeader title={t("schedule.title")} />
-        <LoadingState />
+        <WeekSkeleton />
       </>
     );
   }

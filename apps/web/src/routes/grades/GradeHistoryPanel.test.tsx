@@ -81,6 +81,25 @@ describe("GradeHistoryPanel", () => {
 });
 
 describe("shortHash", () => {
+  it("says the history did not load, in place, and loads it again on retry", async () => {
+    gradesApi.history
+      .mockRejectedValueOnce(new Error("offline"))
+      .mockResolvedValueOnce({ grade, intact: true, events: [event(1, {})] });
+    const user = userEvent.setup();
+    renderWithProviders(
+      <GradeHistoryPanel
+        gradeId="g1"
+        studentName="Ахметов Алихан"
+        dateLabel="01.12"
+        onClose={() => {}}
+      />,
+    );
+    await user.click(await screen.findByRole("button", { name: "Повторить" }));
+    expect(gradesApi.history).toHaveBeenCalledTimes(2);
+    await screen.findByText(/поставил/);
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
   it("keeps the first and last six hex digits", () => {
     expect(shortHash(H1)).toBe("aaaaaa…111111");
   });

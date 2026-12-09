@@ -14,6 +14,14 @@ import { SignIn } from "./routes/sign-in/SignIn";
 import { validateStudentsSearch } from "./routes/students/links";
 import { AppShell } from "./shell/AppShell";
 import { routeTransitionTypes, supportsRouteTransitions } from "./shell/routeMotion";
+import {
+  EditorSkeleton,
+  PendingPage,
+  PlanSkeleton,
+  RosterSkeleton,
+  TableSkeleton,
+  WeekSkeleton,
+} from "./ui/PageSkeletons";
 import { LoadingState } from "./ui/States";
 
 const rootRoute = createRootRoute({ component: Outlet, notFoundComponent: NotFound });
@@ -63,21 +71,33 @@ const gradesRoute = createRoute({
   getParentRoute: () => appRoute,
   path: "/grades",
   validateSearch: validateJournalSearch,
-  pendingComponent: () => <LoadingState />,
+  pendingComponent: () => (
+    <PendingPage titleKey="grades.title">
+      <TableSkeleton />
+    </PendingPage>
+  ),
 }).lazy(() => import("./routes/grades/grades.lazy").then((module) => module.Route));
 
 const studentsRoute = createRoute({
   getParentRoute: () => appRoute,
   path: "/students",
   validateSearch: validateStudentsSearch,
-  pendingComponent: () => <LoadingState />,
+  pendingComponent: () => (
+    <PendingPage titleKey="students.title">
+      <RosterSkeleton />
+    </PendingPage>
+  ),
 }).lazy(() => import("./routes/students/students.lazy").then((module) => module.Route));
 
 const scheduleRoute = createRoute({
   getParentRoute: () => appRoute,
   path: "/schedule",
   validateSearch: validateScheduleSearch,
-  pendingComponent: () => <LoadingState />,
+  pendingComponent: () => (
+    <PendingPage titleKey="schedule.title">
+      <WeekSkeleton />
+    </PendingPage>
+  ),
 }).lazy(() => import("./routes/schedule/schedule.lazy").then((module) => module.Route));
 
 const mapRoute = createRoute({
@@ -85,14 +105,22 @@ const mapRoute = createRoute({
   path: "/map",
   validateSearch: (search: Record<string, unknown>): { room?: string } =>
     typeof search["room"] === "string" ? { room: search["room"] } : {},
-  pendingComponent: () => <LoadingState />,
+  pendingComponent: () => (
+    <PendingPage titleKey="map.title">
+      <PlanSkeleton />
+    </PendingPage>
+  ),
 }).lazy(() => import("./routes/map/map.lazy").then((module) => module.Route));
 
 /** The map editor (U5): the university admin only; anyone else lands on the map. */
 const mapEditRoute = createRoute({
   getParentRoute: () => appRoute,
   path: "/map/edit",
-  pendingComponent: () => <LoadingState />,
+  pendingComponent: () => (
+    <PendingPage titleKey="editor.title">
+      <EditorSkeleton />
+    </PendingPage>
+  ),
   beforeLoad: () => {
     const { me } = getSnapshot();
     if (!(me?.kind === "user" && me.role === "university_admin")) throw redirect({ to: "/map" });

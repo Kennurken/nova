@@ -294,20 +294,48 @@
   background-image: var(--grad-accent);
 }
 
-/* Slow ambient drift, background-position only. Reduced motion: still. */
+/*
+ * Slow ambient drift. The gradient is copied onto a ::before layer as wide as the
+ * `bg-grad-hero` image (170 %) that slides on `translate`, so the compositor moves it
+ * and nothing is repainted while the page idles. The layer is exactly as tall as the
+ * element and starts at its top (the image's extra height sits in `background-size`):
+ * a block that grows when its data arrives does not move the layer, so the browser
+ * counts no layout shift for it. An `animation-delay` set on the element passes down
+ * to the layer. Reduced motion: still.
+ */
 @utility animate-grad-drift {
-  animation: nova-grad-drift 16000ms ease-in-out infinite alternate;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+
+  &::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    top: 0;
+    left: 0;
+    width: 170%;
+    height: 100%;
+    background-image: inherit;
+    background-size: 100% 170%;
+    background-position: 0 50%;
+    pointer-events: none;
+    animation: nova-grad-drift 16000ms ease-in-out infinite alternate;
+    animation-delay: inherit;
+  }
 
   @media (prefers-reduced-motion: reduce) {
-    animation: none;
+    &::before {
+      animation: none;
+    }
   }
 }
 
 @keyframes nova-grad-drift {
   from {
-    background-position: 0% 50%;
+    translate: 0 0;
   }
   to {
-    background-position: 100% 50%;
+    translate: -41.1765% 0;
   }
 }

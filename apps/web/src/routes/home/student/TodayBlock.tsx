@@ -69,7 +69,7 @@ function Rows({ lessons, nowMinutes }: { lessons: LessonOut[]; nowMinutes: numbe
               <p className={past ? "break-words text-sub" : "font-semibold break-words text-ink"}>
                 {lesson.subject.name}
               </p>
-              <p className="flex items-center gap-8 text-small text-sub">
+              <p className="flex flex-wrap items-center gap-x-8 gap-y-2 text-small text-sub">
                 {current ? (
                   <span className="inline-flex items-center gap-6 font-semibold text-signal">
                     <span
@@ -79,7 +79,7 @@ function Rows({ lessons, nowMinutes }: { lessons: LessonOut[]; nowMinutes: numbe
                     {t("homeStudent.nowBadge")}
                   </span>
                 ) : null}
-                <span className="break-words">
+                <span className="min-w-0 break-words">
                   {t(`lessonType.${lesson.lesson_type}` as const)}
                 </span>
               </p>

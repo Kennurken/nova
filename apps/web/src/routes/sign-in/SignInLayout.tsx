@@ -1,3 +1,4 @@
+import { withReload } from "../../lib/chunkReload";
 import { lazy, Suspense, type ReactNode } from "react";
 import { useLocale } from "../../lib/i18n";
 import { SignInLanguage } from "./SignInLanguage";
@@ -6,7 +7,7 @@ import { SignInLanguage } from "./SignInLanguage";
 // file folds the ternary away, so a real build never ships the demo university.
 const DEMO_MODE = (import.meta.env.VITE_DEMO as string | undefined) === "1";
 const RoomPanel = DEMO_MODE
-  ? lazy(() => import("./RoomPanel").then((m) => ({ default: m.RoomPanel })))
+  ? lazy(withReload(() => import("./RoomPanel").then((m) => ({ default: m.RoomPanel }))))
   : null;
 
 /** Corridor and rooms as lines: a floor plan that says "building" without any data. */

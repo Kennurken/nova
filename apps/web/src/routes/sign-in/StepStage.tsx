@@ -1,4 +1,5 @@
 import { useCallback, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { cx } from "../../lib/cx";
 import { animate } from "../../lib/motion";
 
 export type StageDirection = "forward" | "back";
@@ -18,14 +19,17 @@ export interface StepStageProps<S> {
 /**
  * Holds one step of a multi-step form. A new step leaves toward the side it came from
  * (forward: left, 12 px + opacity), the next one arrives from the other side (240 ms), the
- * height follows through `grid-template-rows`, and focus lands on the first field.
+ * height follows through `grid-template-rows` (only once a step has changed), and focus
+ * lands on the first field.
  * Under reduced motion only the opacity fades; without WAAPI (tests) the swap is instant.
  */
 export function StepStage<S>({ step, stepKey, direction, render }: StepStageProps<S>) {
   const content = useRef<HTMLDivElement>(null);
   const exiting = useRef<Animation | null>(null);
   const first = useRef(true);
-  const [shown, setShown] = useState({ step, stepKey });
+  // `moved`: a step has changed at least once. Before that the height follows its content
+  // without a transition, so a block loading into the first step does not slide the page.
+  const [shown, setShown] = useState({ step, stepKey, moved: false });
   const [height, setHeight] = useState<number | null>(null);
   const sign = direction === "forward" ? 1 : -1;
 
@@ -43,7 +47,7 @@ export function StepStage<S>({ step, stepKey, direction, render }: StepStageProp
         )
       : null;
     if (!leave) {
-      setShown({ step, stepKey });
+      setShown({ step, stepKey, moved: true });
       return;
     }
     exiting.current = leave;
@@ -51,7 +55,7 @@ export function StepStage<S>({ step, stepKey, direction, render }: StepStageProp
     let cancelled = false;
     void leave.finished.then(
       () => {
-        if (!cancelled) setShown({ step, stepKey });
+        if (!cancelled) setShown({ step, stepKey, moved: true });
       },
       () => undefined,
     );
@@ -115,7 +119,11 @@ export function StepStage<S>({ step, stepKey, direction, render }: StepStageProp
 
   return (
     <div
-      className="grid transition-[grid-template-rows] duration-enter ease-out motion-reduce:transition-none"
+      className={cx(
+        "grid",
+        shown.moved &&
+          "transition-[grid-template-rows] duration-enter ease-out motion-reduce:transition-none",
+      )}
       style={height === null ? undefined : { gridTemplateRows: `${height}px` }}
     >
       {/* Padding and the opposite margin keep focus rings from being clipped by overflow. */}

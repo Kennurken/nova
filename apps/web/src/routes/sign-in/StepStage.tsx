@@ -1,5 +1,6 @@
 import { useCallback, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { cx } from "../../lib/cx";
+import { motion } from "@nova/ui-tokens";
 import { animate } from "../../lib/motion";
 
 export type StageDirection = "forward" | "back";
@@ -19,17 +20,23 @@ export interface StepStageProps<S> {
 /**
  * Holds one step of a multi-step form. A new step leaves toward the side it came from
  * (forward: left, 12 px + opacity), the next one arrives from the other side (240 ms), the
- * height follows through `grid-template-rows` (only once a step has changed), and focus
- * lands on the first field.
+ * height follows through `grid-template-rows` (only while one step replaces another), and
+ * focus lands on the first field.
  * Under reduced motion only the opacity fades; without WAAPI (tests) the swap is instant.
  */
 export function StepStage<S>({ step, stepKey, direction, render }: StepStageProps<S>) {
   const content = useRef<HTMLDivElement>(null);
   const exiting = useRef<Animation | null>(null);
   const first = useRef(true);
-  // `moved`: a step has changed at least once. Before that the height follows its content
-  // without a transition, so a block loading into the first step does not slide the page.
-  const [shown, setShown] = useState({ step, stepKey, moved: false });
+  const [shown, setShown] = useState({ step, stepKey });
+  // `sliding`: a step is being replaced. Only then does the height glide; content that
+  // loads or appears inside a step (an error, the TOTP code, a window resize) follows at
+  // once, so no layout is animated outside the swap.
+  // Set while rendering (not in an effect), the moment a new `stepKey` comes in.
+  const [slide, setSlide] = useState({ key: stepKey, on: false });
+  if (slide.key !== stepKey) setSlide({ key: stepKey, on: true });
+  const sliding = slide.on;
+  const stopSliding = useCallback(() => setSlide((s) => (s.on ? { ...s, on: false } : s)), []);
   const [height, setHeight] = useState<number | null>(null);
   const sign = direction === "forward" ? 1 : -1;
 
@@ -47,7 +54,7 @@ export function StepStage<S>({ step, stepKey, direction, render }: StepStageProp
         )
       : null;
     if (!leave) {
-      setShown({ step, stepKey, moved: true });
+      setShown({ step, stepKey });
       return;
     }
     exiting.current = leave;
@@ -55,7 +62,7 @@ export function StepStage<S>({ step, stepKey, direction, render }: StepStageProp
     let cancelled = false;
     void leave.finished.then(
       () => {
-        if (!cancelled) setShown({ step, stepKey, moved: true });
+        if (!cancelled) setShown({ step, stepKey });
       },
       () => undefined,
     );
@@ -75,6 +82,9 @@ export function StepStage<S>({ step, stepKey, direction, render }: StepStageProp
     exiting.current?.cancel();
     exiting.current = null;
     element.removeAttribute("inert");
+    // The height transition ends the slide (`onTransitionEnd`); when the height does not
+    // change no transition runs, so this timer ends it instead.
+    const settle = setTimeout(() => stopSliding(), motion.enter + 100);
     animate(
       element,
       [
@@ -92,7 +102,7 @@ export function StepStage<S>({ step, stepKey, direction, render }: StepStageProp
       target.focus({ preventScroll: true });
       return true;
     };
-    if (focusFirst()) return;
+    if (focusFirst()) return () => clearTimeout(settle);
     // A step that loads its field (TOTP enrolment): wait for it, at most two seconds.
     const watcher = new MutationObserver(() => {
       if (element.querySelector(FIELD) && focusFirst()) watcher.disconnect();
@@ -102,6 +112,7 @@ export function StepStage<S>({ step, stepKey, direction, render }: StepStageProp
     return () => {
       watcher.disconnect();
       clearTimeout(stop);
+      clearTimeout(settle);
     };
     // Only a change of the shown step re-runs this.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -121,10 +132,15 @@ export function StepStage<S>({ step, stepKey, direction, render }: StepStageProp
     <div
       className={cx(
         "grid",
-        shown.moved &&
+        sliding &&
           "transition-[grid-template-rows] duration-enter ease-out motion-reduce:transition-none",
       )}
       style={height === null ? undefined : { gridTemplateRows: `${height}px` }}
+      onTransitionEnd={(event) => {
+        if (event.target === event.currentTarget && event.propertyName === "grid-template-rows") {
+          stopSliding();
+        }
+      }}
     >
       {/* Padding and the opposite margin keep focus rings from being clipped by overflow. */}
       <div className="-m-4 min-h-0 overflow-hidden p-4">

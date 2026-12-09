@@ -177,7 +177,7 @@ export function ChangesBlock({ index, className }: { index: number; className: s
       action={
         <Link
           to="/grades"
-          className="rounded-sm text-small font-semibold text-signal underline underline-offset-4"
+          className="relative rounded-sm text-small font-semibold text-signal underline underline-offset-4 after:absolute after:-inset-x-8 after:-inset-y-12 after:content-['']"
         >
           {t("homeCurator.changes.journalLink")}
         </Link>

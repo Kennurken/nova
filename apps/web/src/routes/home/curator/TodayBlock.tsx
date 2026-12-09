@@ -158,7 +158,7 @@ export function TodayBlock({ index, className }: { index: number; className: str
       action={
         <Link
           to="/schedule"
-          className="rounded-sm text-small font-semibold text-on-grad underline underline-offset-4"
+          className="relative rounded-sm text-small font-semibold text-on-grad underline underline-offset-4 after:absolute after:-inset-x-8 after:-inset-y-12 after:content-['']"
         >
           {t("homeCurator.today.scheduleLink")}
         </Link>

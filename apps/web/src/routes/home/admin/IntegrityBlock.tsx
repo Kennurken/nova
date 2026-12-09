@@ -175,16 +175,43 @@ function ChainBody({ initial }: { initial: ChainOut }) {
   );
 }
 
+/**
+ * Mirrors `ChainBody` row by row, with each bar inside the same text style as the line it
+ * stands for, so the block keeps its height when the chain arrives.
+ */
 function IntegritySkeleton() {
+  // One line of the surrounding text style: as tall as its line, the bar centred in it.
+  const bar = (width: string) => (
+    <span className="flex h-[1lh] items-center">
+      <Skeleton className={`h-[0.7em] ${width} bg-on-grad/25!`} />
+    </span>
+  );
   return (
-    <div className="grid gap-12" aria-hidden="true">
+    <div aria-hidden="true">
       <Skeleton className="h-8 w-full bg-on-grad/25!" />
-      <Skeleton className="h-32 w-2/3 bg-on-grad/25!" />
-      <div className="grid grid-cols-2 gap-16">
-        <Skeleton className="h-48 bg-on-grad/25!" />
-        <Skeleton className="h-48 bg-on-grad/25!" />
+      <div className="mt-16 flex items-start gap-12">
+        <Skeleton className="mt-4 size-32 shrink-0 rounded-full bg-on-grad/25!" />
+        <div className="min-w-0 flex-1">
+          <div className="text-headline">{bar("w-1/2")}</div>
+          <div className="mt-4 max-w-measure text-body">
+            {bar("w-full")}
+            {bar("w-full")}
+            {bar("w-3/5")}
+          </div>
+        </div>
       </div>
-      <Skeleton className="h-40 w-40 bg-on-grad/25!" />
+      <div className="mt-20 grid grid-cols-2 gap-16">
+        {[0, 1].map((i) => (
+          <div key={i}>
+            <div className="text-small">{bar("w-3/4")}</div>
+            <div className="text-headline font-extrabold">{bar("w-1/3")}</div>
+          </div>
+        ))}
+      </div>
+      <div className="mt-20 flex items-center gap-16">
+        <Skeleton className="h-40 w-[9rem] bg-on-grad/25!" />
+        <div className="text-small">{bar("w-[7rem]")}</div>
+      </div>
     </div>
   );
 }

@@ -1,3 +1,4 @@
+import { withReload } from "../../lib/chunkReload";
 import { useNavigate } from "@tanstack/react-router";
 import type { SignInStep } from "@nova/api-client";
 import { lazy, Suspense, useState } from "react";
@@ -25,13 +26,17 @@ type Step =
 // never pull the fictional roster in.
 const DEMO_MODE = (import.meta.env.VITE_DEMO as string | undefined) === "1";
 const DemoHint = DEMO_MODE
-  ? lazy(() => import("../../demo/DemoHint").then((m) => ({ default: m.DemoHint })))
+  ? lazy(withReload(() => import("../../demo/DemoHint").then((m) => ({ default: m.DemoHint }))))
   : null;
 const QuickSignIn = DEMO_MODE
-  ? lazy(() => import("../../demo/QuickSignIn").then((m) => ({ default: m.QuickSignIn })))
+  ? lazy(
+      withReload(() => import("../../demo/QuickSignIn").then((m) => ({ default: m.QuickSignIn }))),
+    )
   : null;
 const DemoTotpCode = DEMO_MODE
-  ? lazy(() => import("../../demo/QuickSignIn").then((m) => ({ default: m.DemoTotpCode })))
+  ? lazy(
+      withReload(() => import("../../demo/QuickSignIn").then((m) => ({ default: m.DemoTotpCode }))),
+    )
   : null;
 
 /** Position in the flow: a higher one is "forward" for the step motion. */

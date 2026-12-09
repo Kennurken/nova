@@ -37,7 +37,10 @@ export function reloadForNewBuild(
 }
 
 /** Wrap a lazy import: a chunk of an older build reloads the page instead of failing. */
-export function withReload<T>(load: () => Promise<T>, reload = reloadForNewBuild): () => Promise<T> {
+export function withReload<T>(
+  load: () => Promise<T>,
+  reload = reloadForNewBuild,
+): () => Promise<T> {
   return () =>
     load().catch((error: unknown) => {
       // The page is going away: keep the screen in its loading state until it does.

@@ -1,15 +1,16 @@
 import { lazy, Suspense, type ComponentType } from "react";
 import type { Role } from "@nova/types";
+import { withReload } from "../../lib/chunkReload";
 import { useAuth } from "../../lib/useAuth";
 import { HomeEntranceContext, useHomeEntranceOwner } from "./entrance";
 import { HomeHero } from "./HomeHero";
 import { HomeSkeleton } from "./HomeSkeleton";
 
 // One chunk per role: a student never downloads the admin page.
-const StudentHome = lazy(() => import("./student/StudentHome"));
-const TeacherHome = lazy(() => import("./teacher/TeacherHome"));
-const CuratorHome = lazy(() => import("./curator/CuratorHome"));
-const AdminHome = lazy(() => import("./admin/AdminHome"));
+const StudentHome = lazy(withReload(() => import("./student/StudentHome")));
+const TeacherHome = lazy(withReload(() => import("./teacher/TeacherHome")));
+const CuratorHome = lazy(withReload(() => import("./curator/CuratorHome")));
+const AdminHome = lazy(withReload(() => import("./admin/AdminHome")));
 
 const pageByRole: Record<Role, ComponentType> = {
   student: StudentHome,

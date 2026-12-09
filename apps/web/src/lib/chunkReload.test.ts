@@ -49,12 +49,20 @@ describe("reloadForNewBuild", () => {
 
 describe("withReload", () => {
   it("passes a loaded module through", async () => {
-    await expect(withReload(async () => 42, () => true)()).resolves.toBe(42);
+    await expect(
+      withReload(
+        async () => 42,
+        () => true,
+      )(),
+    ).resolves.toBe(42);
   });
 
   it("reloads on a stale chunk and never settles", async () => {
     const reload = vi.fn(() => true);
-    const load = withReload(() => Promise.reject(new TypeError("Importing a module script failed.")), reload);
+    const load = withReload(
+      () => Promise.reject(new TypeError("Importing a module script failed.")),
+      reload,
+    );
     const settled = vi.fn();
     void load().then(settled, settled);
     await new Promise((resolve) => setTimeout(resolve, 0));
@@ -64,7 +72,12 @@ describe("withReload", () => {
 
   it("rethrows when it already reloaded or the error is not a chunk", async () => {
     const stale = new TypeError("Importing a module script failed.");
-    await expect(withReload(() => Promise.reject(stale), () => false)()).rejects.toBe(stale);
+    await expect(
+      withReload(
+        () => Promise.reject(stale),
+        () => false,
+      )(),
+    ).rejects.toBe(stale);
     const other = new Error("boom");
     const reload = vi.fn(() => true);
     await expect(withReload(() => Promise.reject(other), reload)()).rejects.toBe(other);

@@ -6,6 +6,7 @@ import {
   redirect,
 } from "@tanstack/react-router";
 import { ensureReady, getSnapshot } from "./lib/authStore";
+import { withReload } from "./lib/chunkReload";
 import { validateJournalSearch } from "./routes/grades/links";
 import { Home } from "./routes/home/Home";
 import { NotFound } from "./routes/NotFound";
@@ -42,7 +43,7 @@ const landingRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/welcome",
   pendingComponent: () => <LoadingState />,
-}).lazy(() => import("./routes/landing/landing.lazy").then((module) => module.Route));
+}).lazy(withReload(() => import("./routes/landing/landing.lazy").then((module) => module.Route)));
 
 /** Pathless layout: every cabinet route lives here, guarded behind a signed-in session. */
 const appRoute = createRoute({
@@ -65,7 +66,7 @@ const kitRoute = createRoute({
   getParentRoute: () => appRoute,
   path: "/_kit",
   pendingComponent: () => <LoadingState />,
-}).lazy(() => import("./routes/kit.lazy").then((module) => module.Route));
+}).lazy(withReload(() => import("./routes/kit.lazy").then((module) => module.Route)));
 
 const gradesRoute = createRoute({
   getParentRoute: () => appRoute,
@@ -76,7 +77,7 @@ const gradesRoute = createRoute({
       <TableSkeleton />
     </PendingPage>
   ),
-}).lazy(() => import("./routes/grades/grades.lazy").then((module) => module.Route));
+}).lazy(withReload(() => import("./routes/grades/grades.lazy").then((module) => module.Route)));
 
 const studentsRoute = createRoute({
   getParentRoute: () => appRoute,
@@ -87,7 +88,7 @@ const studentsRoute = createRoute({
       <RosterSkeleton />
     </PendingPage>
   ),
-}).lazy(() => import("./routes/students/students.lazy").then((module) => module.Route));
+}).lazy(withReload(() => import("./routes/students/students.lazy").then((module) => module.Route)));
 
 const scheduleRoute = createRoute({
   getParentRoute: () => appRoute,
@@ -98,7 +99,7 @@ const scheduleRoute = createRoute({
       <WeekSkeleton />
     </PendingPage>
   ),
-}).lazy(() => import("./routes/schedule/schedule.lazy").then((module) => module.Route));
+}).lazy(withReload(() => import("./routes/schedule/schedule.lazy").then((module) => module.Route)));
 
 const mapRoute = createRoute({
   getParentRoute: () => appRoute,
@@ -110,7 +111,7 @@ const mapRoute = createRoute({
       <PlanSkeleton />
     </PendingPage>
   ),
-}).lazy(() => import("./routes/map/map.lazy").then((module) => module.Route));
+}).lazy(withReload(() => import("./routes/map/map.lazy").then((module) => module.Route)));
 
 /** The map editor (U5): the university admin only; anyone else lands on the map. */
 const mapEditRoute = createRoute({
@@ -125,7 +126,7 @@ const mapEditRoute = createRoute({
     const { me } = getSnapshot();
     if (!(me?.kind === "user" && me.role === "university_admin")) throw redirect({ to: "/map" });
   },
-}).lazy(() => import("./routes/map-editor/editor.lazy").then((module) => module.Route));
+}).lazy(withReload(() => import("./routes/map-editor/editor.lazy").then((module) => module.Route)));
 
 const routeTree = rootRoute.addChildren([
   signInRoute,

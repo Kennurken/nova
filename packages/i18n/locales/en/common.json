@@ -717,5 +717,12 @@
     "text": "The link may be out of date, or the address has a typo. Carry on from the home page or go back.",
     "home": "To the home page",
     "plate": "Error 404"
+  },
+  "routeError": {
+    "title": "This screen could not open",
+    "text": "Something went wrong. Reload the page or go back to the home page.",
+    "staleTitle": "A new version of Nova is out",
+    "staleText": "This page was opened on the old version. Reload it to get the new one.",
+    "reload": "Reload the page"
   }
 }

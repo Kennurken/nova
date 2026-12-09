@@ -10,6 +10,7 @@ import { withReload } from "./lib/chunkReload";
 import { validateJournalSearch } from "./routes/grades/links";
 import { Home } from "./routes/home/Home";
 import { NotFound } from "./routes/NotFound";
+import { RootError, RouteError } from "./routes/RouteError";
 import { validateScheduleSearch } from "./routes/schedule/links";
 import { SignIn } from "./routes/sign-in/SignIn";
 import { validateStudentsSearch } from "./routes/students/links";
@@ -25,7 +26,11 @@ import {
 } from "./ui/PageSkeletons";
 import { LoadingState } from "./ui/States";
 
-const rootRoute = createRootRoute({ component: Outlet, notFoundComponent: NotFound });
+const rootRoute = createRootRoute({
+  component: Outlet,
+  notFoundComponent: NotFound,
+  errorComponent: RootError,
+});
 
 const signInRoute = createRoute({
   getParentRoute: () => rootRoute,
@@ -146,6 +151,8 @@ export const createAppRouter = () =>
   createRouter({
     routeTree,
     defaultPreload: "intent",
+    // A screen that throws keeps the shell and says so in the user's language.
+    defaultErrorComponent: RouteError,
     // Cabinet screens change through a typed View Transition (shell/routeMotion.ts).
     defaultViewTransition: supportsRouteTransitions() ? { types: routeTransitionTypes } : false,
   });

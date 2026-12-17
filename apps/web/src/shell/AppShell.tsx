@@ -79,7 +79,10 @@ function useFocusPageOnNavigate() {
  */
 function RouteProgress({ pending }: { pending: boolean }) {
   return (
-    <div aria-hidden="true" className="sticky top-[56px] z-10 h-0 stack:top-0">
+    <div
+      aria-hidden="true"
+      className="sticky top-[calc(56px+var(--safe-top))] z-10 h-0 stack:top-safe"
+    >
       <div className="nova-route-progress" data-pending={pending ? "" : undefined} />
     </div>
   );
@@ -129,7 +132,7 @@ export function AppShell() {
   useFocusPageOnNavigate();
 
   return (
-    <div className="min-h-dvh stack:grid stack:grid-cols-[var(--spacing-sidebar)_minmax(0,1fr)]">
+    <div className="min-h-page stack:grid stack:grid-cols-[var(--spacing-sidebar)_minmax(0,1fr)]">
       <a
         href="#main"
         className="sr-only z-30 rounded-md bg-signal px-16 py-8 font-semibold whitespace-nowrap text-on-signal focus:not-sr-only focus:fixed focus:top-8 focus:left-8"
@@ -137,7 +140,7 @@ export function AppShell() {
         {t("nav.skip")}
       </a>
 
-      <header className="sticky top-0 z-20 flex h-[56px] items-center justify-between gap-12 bg-rail px-12 text-on-rail stack:hidden">
+      <header className="sticky top-safe z-20 flex h-[56px] items-center justify-between gap-12 bg-rail px-12 text-on-rail stack:hidden">
         <Brand className="px-4" />
         <button
           ref={opener}
@@ -151,7 +154,7 @@ export function AppShell() {
         </button>
       </header>
 
-      <header className="hidden bg-rail text-on-rail stack:sticky stack:top-0 stack:flex stack:h-dvh stack:flex-col stack:gap-4 stack:overflow-y-auto stack:px-12 stack:py-20">
+      <header className="hidden bg-rail text-on-rail stack:sticky stack:top-safe stack:flex stack:h-page stack:flex-col stack:gap-4 stack:overflow-y-auto stack:px-12 stack:py-20">
         <Brand className="px-10 pb-20" />
         <NavList variant="sidebar" />
         <div className="mt-auto grid gap-10 border-t border-rail-line pt-12">
@@ -188,7 +191,7 @@ export function AppShell() {
         onClick={(event) => event.target === event.currentTarget && close()}
         className="nova-drawer fixed inset-y-0 overscroll-contain left-0 m-0 h-dvh max-h-none w-[min(300px,86vw)] max-w-none bg-rail p-0 text-on-rail stack:hidden"
       >
-        <div className="flex min-h-full flex-col gap-12 px-12 pt-8 pb-20">
+        <div className="flex min-h-full flex-col gap-12 px-12 pt-[calc(8px+var(--safe-top))] pb-[calc(20px+var(--safe-bottom))]">
           <div className="flex h-[48px] items-center justify-between gap-12">
             <Brand className="px-4" onNavigate={close} />
             <button type="button" onClick={close} className={railButton}>

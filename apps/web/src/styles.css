@@ -2,6 +2,26 @@
 /* Colours, type sizes, radii, spacing, breakpoints: all from the token package. */
 @import "@nova/ui-tokens/tokens.css";
 
+/* Safe areas of a phone screen (notch, status bar, home indicator); 0 in a browser tab. */
+:root {
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+}
+
+/* Sticky and fixed bars stop under the status bar, not behind it. */
+@utility top-safe {
+  top: var(--safe-top);
+}
+/* A full-screen page inside the body's safe-area padding. */
+@utility min-h-page {
+  min-height: calc(100dvh - var(--safe-top) - var(--safe-bottom));
+}
+@utility h-page {
+  height: calc(100dvh - var(--safe-top) - var(--safe-bottom));
+}
+
 /* Coarse pointer (phones, tablets): tap targets grow to 44 px. */
 @custom-variant touch (@media (pointer: coarse));
 
@@ -75,14 +95,32 @@
     -webkit-tap-highlight-color: transparent;
   }
 
+  /*
+   * Installed on an iPhone (DF18) the page runs edge to edge (viewport-fit=cover)
+   * under a see-through status bar with white text. The body keeps content out of
+   * the notch, the home indicator and the side cut-outs; the fixed strip below
+   * gives the status bar a dark rail background on every screen, light or dark.
+   * In a browser tab all insets are 0 and nothing changes.
+   */
   body {
     min-height: 100dvh;
+    padding: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);
+  }
+
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0 0 auto;
+    z-index: 40;
+    height: var(--safe-top);
+    background: var(--nova-color-rail);
+    pointer-events: none;
   }
 
   /* Below 900 px the cabinet's top bar is sticky: keep focused and anchored content clear of it. */
   @media (width < 900px) {
     html:has(.nova-drawer) {
-      scroll-padding-top: 56px;
+      scroll-padding-top: calc(56px + var(--safe-top));
     }
   }
 

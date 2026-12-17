@@ -22,7 +22,7 @@ export function LandingHeader() {
   const close = () => menu.current?.close();
 
   return (
-    <header className="sticky top-0 z-20 border-b border-line bg-surface">
+    <header className="sticky top-safe z-20 border-b border-line bg-surface">
       <div className={cx(SITE_WIDTH, "flex h-[63px] items-center gap-16")}>
         <a href="#main" className="flex shrink-0 items-center gap-10 rounded-sm">
           <span

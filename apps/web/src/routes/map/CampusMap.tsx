@@ -30,6 +30,7 @@ import { FloorSwitcher } from "./FloorSwitcher";
 import { MapCanvas, type MapCanvasHandle } from "./MapCanvas";
 import type { PlaceInfo } from "./PlanShapes";
 import { roomUses, type RoomUse } from "./roomUse";
+import { RoomBooking } from "./RoomBooking";
 import { CloseButton, RoomDetails, RoomSheet } from "./RoomPanel";
 
 function nowMinutes(): number {
@@ -71,6 +72,9 @@ export function CampusMap() {
   const { t, locale } = useLocale();
   const { me } = useAuth();
   const canEdit = me?.kind === "user" && me.role === "university_admin";
+  const canBook =
+    me?.kind === "user" &&
+    (me.role === "teacher" || me.role === "curator" || me.role === "university_admin");
   const search = useSearch({ strict: false });
   const navigate = useNavigate();
   const roomFromUrl = typeof search.room === "string" ? search.room : null;
@@ -473,6 +477,15 @@ export function CampusMap() {
                 minute={minute}
                 headingId={headingId}
                 close={<CloseButton label={t("map.close")} onClick={close} />}
+                booking={
+                  <RoomBooking
+                    key={selected.id}
+                    roomId={selected.id}
+                    roomName={selected.name}
+                    buildingId={selected.building_id}
+                    canBook={canBook}
+                  />
+                }
               />
             ) : null
           }

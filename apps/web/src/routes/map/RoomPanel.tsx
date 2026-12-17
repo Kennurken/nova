@@ -26,6 +26,8 @@ export interface RoomDetailsProps {
   headingId: string;
   /** Rendered next to the heading: the sheet's close button. */
   close?: ReactNode;
+  /** Under today's classes: the room's pairs to book (DF2). */
+  booking?: ReactNode;
 }
 
 /**
@@ -40,6 +42,7 @@ export function RoomDetails({
   minute,
   headingId,
   close,
+  booking,
 }: RoomDetailsProps) {
   const { t } = useLocale();
   return (
@@ -125,6 +128,7 @@ export function RoomDetails({
           </ol>
         )}
       </div>
+      {booking}
     </div>
   );
 }

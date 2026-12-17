@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 import { renderWithProviders } from "../test/render";
 import { useLocale } from "./i18n";
 import {
+  chromeColor,
   LOCALE_KEY,
   readLastJournal,
   readLocale,
@@ -97,6 +98,25 @@ describe("no-flash script in index.html", () => {
     const html = readFileSync("index.html", "utf8");
     expect(html).toContain(`localStorage.getItem("${THEME_KEY}")`);
     expect(html).toContain(`localStorage.getItem("${LOCALE_KEY}")`);
+  });
+});
+
+describe("chrome colour", () => {
+  it("blends with the page in a tab and with the rail when installed", async () => {
+    const { palettes } = await import("@nova/ui-tokens");
+    expect(chromeColor("light", false)).toBe(palettes.light.paper);
+    expect(chromeColor("dark", false)).toBe(palettes.dark.paper);
+    expect(chromeColor("light", true)).toBe(palettes.light.rail);
+    expect(chromeColor("dark", true)).toBe(palettes.dark.rail);
+  });
+
+  it("is repeated in index.html with the same token values", async () => {
+    const { palettes } = await import("@nova/ui-tokens");
+    const html = readFileSync("index.html", "utf8");
+    for (const theme of ["light", "dark"] as const) {
+      expect(html).toContain(`"${palettes[theme].paper}"`);
+      expect(html).toContain(`"${palettes[theme].rail}"`);
+    }
   });
 });
 

@@ -22,7 +22,7 @@ export function Landing() {
   const { t } = useLocale();
 
   return (
-    <div className="min-h-dvh bg-paper text-ink">
+    <div className="min-h-page bg-paper text-ink">
       <a
         href="#main"
         className="sr-only z-30 rounded-md bg-signal px-16 py-8 font-semibold whitespace-nowrap text-on-signal focus:not-sr-only focus:fixed focus:top-8 focus:left-8"

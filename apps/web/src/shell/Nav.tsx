@@ -11,6 +11,7 @@ const NAV_ITEMS = [
   { to: "/", key: "home" },
   { to: "/grades", key: "grades" },
   { to: "/students", key: "students" },
+  { to: "/rating", key: "rating" },
   { to: "/schedule", key: "schedule" },
   { to: "/map", key: "map" },
 ] as const;

@@ -13,6 +13,7 @@ import { RoomPlate } from "../../../ui/RoomPlate";
 import { Skeleton } from "../../../ui/States";
 import { CountUp } from "../CountUp";
 import { useHomeEntrance } from "../entrance";
+import { BestStudentsBlock } from "../BestStudentsBlock";
 import { HomeBlock, HomeGrid } from "../HomeBlock";
 import { currentTerm } from "../HomeHero";
 import { useHomeLoad, useToday, type HomeApi } from "../useHomeLoad";
@@ -517,6 +518,7 @@ export default function TeacherHome() {
       <NextLessonBlock teacherId={me.id} />
       <div className="grid content-start gap-16 lg:col-start-8 lg:col-span-5 lg:row-span-2 lg:row-start-1">
         <TimelineBlock teacherId={me.id} />
+        <BestStudentsBlock index={4} />
         <StatsBlock teacherId={me.id} />
       </div>
       <GapsBlock teacherId={me.id} />

@@ -21,6 +21,7 @@ import { PageHeader } from "../../ui/PageHeader";
 import { RoomPlate } from "../../ui/RoomPlate";
 import { PlanSkeleton } from "../../ui/PageSkeletons";
 import { EmptyState, ErrorState } from "../../ui/States";
+import { ChevronDownIcon } from "../../ui/icons";
 import { StatusChip } from "../../ui/StatusChip";
 import { TextField } from "../../ui/TextField";
 import { buildCampus } from "./campus";
@@ -367,12 +368,19 @@ export function CampusMap() {
         <div className="flex flex-wrap items-center gap-8 stack:justify-end">
           {canBook ? (
             <Button
-              variant={finding ? "primary" : "secondary"}
+              variant="secondary"
               aria-expanded={finding}
               aria-controls={finding ? finderId : undefined}
               onClick={() => setFinding((open) => !open)}
             >
               {t("booking.find.open")}
+              <ChevronDownIcon
+                aria-hidden="true"
+                className={cx(
+                  "size-16 transition-transform duration-state motion-reduce:transition-none",
+                  finding && "rotate-180",
+                )}
+              />
             </Button>
           ) : null}
           {data.buildings.length > 1 && !segmented ? (

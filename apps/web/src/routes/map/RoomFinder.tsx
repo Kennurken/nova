@@ -11,6 +11,8 @@ import { TextField } from "../../ui/TextField";
 
 /** Days a booking may be made ahead (`HORIZON_DAYS` of the API). */
 const HORIZON_DAYS = 30;
+/** The tightest fits shown first; the rest wait behind a button, not under the map. */
+const FIRST = 6;
 /** The most `GET /bookings/free` accepts (`seats`, `le=2000`). */
 const SEATS_MAX = 2000;
 
@@ -39,6 +41,7 @@ export function RoomFinder({ whereOf, onPick }: RoomFinderProps) {
   const [busy, setBusy] = useState(false);
   const [found, setFound] = useState<Found>(null);
   const [reload, setReload] = useState(0);
+  const [all, setAll] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -75,6 +78,7 @@ export function RoomFinder({ whereOf, onPick }: RoomFinderProps) {
     try {
       const rooms = await bookingsApi.free({ date, slot: chosen.number, seats: count });
       setFound({ date, slot: chosen.number, seats: count, rooms });
+      setAll(false);
     } catch {
       setFound("failed");
     } finally {
@@ -123,7 +127,9 @@ export function RoomFinder({ whereOf, onPick }: RoomFinderProps) {
             inputMode="numeric"
             min={1}
             max={SEATS_MAX}
-            required
+            // Checked on submit with its own message; a "required" note would wrap the
+            // short label and knock the row out of line.
+            aria-required
             value={seats}
             error={seatsError ? t("booking.find.seatsInvalid") : undefined}
             onChange={(event) => {
@@ -185,7 +191,7 @@ export function RoomFinder({ whereOf, onPick }: RoomFinderProps) {
             <>
               <h3 className="text-small font-semibold text-sub">{t("booking.find.results")}</h3>
               <ul className="grid gap-6 phone:grid-cols-2 stack:grid-cols-3">
-                {found.rooms.map((room) => {
+                {(all ? found.rooms : found.rooms.slice(0, FIRST)).map((room) => {
                   return (
                     <li key={room.room_id}>
                       <button
@@ -211,6 +217,15 @@ export function RoomFinder({ whereOf, onPick }: RoomFinderProps) {
                   );
                 })}
               </ul>
+              {!all && found.rooms.length > FIRST ? (
+                <Button
+                  variant="quiet"
+                  className="-ml-10 justify-self-start px-10"
+                  onClick={() => setAll(true)}
+                >
+                  {t("booking.find.more", { count: found.rooms.length - FIRST })}
+                </Button>
+              ) : null}
             </>
           )}
         </div>

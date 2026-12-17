@@ -91,7 +91,7 @@ docker compose -f infra/docker-compose.prod.yml --env-file infra/.env.prod up -d
 | Сервис | Лимит | Обычно |
 | :--- | :--- | :--- |
 | Postgres (`shared_buffers=96MB`, `max_connections=40`) | 256 МБ | ~150 МБ |
-| Redis (`maxmemory 64mb`, при нехватке первыми уходят ключи, которые скоро истекут) | 96 МБ | ~10 МБ |
+| Redis (`maxmemory 64mb`, `noeviction`: при переполнении записи отклоняются, вход отвечает 503, счётчики блокировки не вытесняются) | 96 МБ | ~10 МБ |
 | API, один процесс uvicorn | 384 МБ | ~200 МБ |
 | Caddy | 96 МБ | ~30 МБ |
 | `migrate`, только при запуске | 256 МБ | 0 |

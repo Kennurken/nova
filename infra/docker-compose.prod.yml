@@ -60,11 +60,13 @@ services:
     command:
       - sh
       - -c
-      # Only rate-limit counters live here and all of them expire, so under pressure the
-      # nearest-to-expiry keys go first instead of writes failing.
+      # Only rate-limit counters live here (a few hundred bytes each, all expiring), so
+      # 64 MB holds far more than a demo needs. noeviction on purpose: evicting would let a
+      # flood of fresh keys push out sign-in lockout counters. A full Redis fails writes
+      # instead, and app/security/ratelimit.py turns that into 503 (fail closed).
       - >-
         exec redis-server --requirepass "$$REDISCLI_AUTH" --save 60 1 --loglevel warning
-        --maxmemory 64mb --maxmemory-policy volatile-ttl
+        --maxmemory 64mb --maxmemory-policy noeviction
     mem_limit: 96m
     volumes:
       - redis-data:/data

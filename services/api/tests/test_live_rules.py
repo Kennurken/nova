@@ -86,3 +86,24 @@ async def test_the_stream_relays_messages_and_closes_its_subscription() -> None:
     assert ": ping\n\n" in chunks
     assert pubsub.subscribed == []
     assert pubsub.closed
+
+
+async def test_the_stream_stops_once_the_session_is_no_longer_valid() -> None:
+    pubsub = FakePubSub([])
+    checks: list[bool] = [True, False]
+
+    async def still_valid() -> bool:
+        return checks.pop(0)
+
+    chunks = [
+        c
+        async for c in live.events(
+            FakeRedis(pubsub),  # type: ignore[arg-type]
+            "nova:live:grades:u:s",
+            lifetime=60,
+            ping=0.01,
+            still_valid=still_valid,
+        )
+    ]
+    assert chunks == [": connected\n\n", ": ping\n\n"]  # the second check ended it
+    assert pubsub.closed

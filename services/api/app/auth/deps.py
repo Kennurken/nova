@@ -8,7 +8,7 @@ import uuid
 from collections.abc import AsyncIterator, Awaitable, Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime
-from typing import Annotated
+from typing import Annotated, Any
 
 from fastapi import Depends
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
@@ -36,6 +36,8 @@ class Principal:
     university_id: uuid.UUID | None
     role: str  # a university role, or platform_admin
     login: str
+    # The access token's expiry; None for actors that are not a request (CLI, seeding).
+    token_expires_at: datetime | None = None
 
     @property
     def is_platform(self) -> bool:
@@ -48,24 +50,12 @@ async def get_principal(
     if credentials is None:
         raise UNAUTHENTICATED
     claims = decode_access_token(credentials.credentials)
-    realm = realm_for(claims.kind)
-    async with transaction(claims.university_id) as db:
-        row = (
-            await db.execute(
-                select(realm.account, realm.session)
-                .join(realm.session, realm.owner_column() == realm.account.id)
-                .where(
-                    realm.session.id == claims.session_id,
-                    realm.account.id == claims.subject,
-                    realm.session.revoked_at.is_(None),
-                    realm.session.idle_expires_at > datetime.now(UTC),
-                    realm.account.is_active.is_(True),
-                )
-            )
-        ).first()
-    if row is None:
+    account = await _live_account(
+        claims.kind, claims.subject, claims.session_id, claims.university_id
+    )
+    if account is None:
         raise ApiError(401, "session_expired", "Session expired, sign in again")
-    account = row[0]
+    realm = realm_for(claims.kind)
     return Principal(
         kind=claims.kind,
         account_id=account.id,
@@ -73,6 +63,43 @@ async def get_principal(
         university_id=claims.university_id,
         role=realm.role_of(account),
         login=account.login,
+        token_expires_at=claims.expires_at,
+    )
+
+
+async def _live_account(
+    kind: PrincipalKind,
+    account_id: uuid.UUID,
+    session_id: uuid.UUID,
+    university_id: uuid.UUID | None,
+) -> Any | None:
+    """The account, if its session is not revoked or idle and the account is active."""
+    realm = realm_for(kind)
+    async with transaction(university_id) as db:
+        row = (
+            await db.execute(
+                select(realm.account)
+                .join(realm.session, realm.owner_column() == realm.account.id)
+                .where(
+                    realm.session.id == session_id,
+                    realm.account.id == account_id,
+                    realm.session.revoked_at.is_(None),
+                    realm.session.idle_expires_at > datetime.now(UTC),
+                    realm.account.is_active.is_(True),
+                )
+            )
+        ).first()
+    return row[0] if row is not None else None
+
+
+async def session_still_valid(principal: Principal) -> bool:
+    """Re-check a principal during a long-lived response (DF15 stream): the session may
+    have been revoked or the account switched off since the request began."""
+    return (
+        await _live_account(
+            principal.kind, principal.account_id, principal.session_id, principal.university_id
+        )
+        is not None
     )
 
 

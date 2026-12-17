@@ -25,7 +25,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.auth.deps import Principal, TenantSession
+from app.auth.deps import Principal, TenantSession, session_still_valid
 from app.auth.models import User
 from app.auth.permissions import Permission, allowed, permit
 from app.auth.realm import ClientInfo
@@ -554,6 +554,11 @@ async def live_grades(user: LiveReader) -> StreamingResponse:
     assert user.university_id is not None  # noqa: S101
     name = live.channel(user.university_id, user.account_id)
     ttl = get_settings().access_token_ttl_seconds
+    if user.token_expires_at is not None:
+        # Never outlive the token that opened the stream.
+        ttl = min(ttl, int((user.token_expires_at - datetime.now(UTC)).total_seconds()))
+    if ttl <= 0:
+        raise ApiError(401, "invalid_token", "Invalid or expired token")
     redis = live.client()
     try:
         await live.open_stream(redis, user.account_id, ttl)
@@ -563,7 +568,9 @@ async def live_grades(user: LiveReader) -> StreamingResponse:
 
     async def body() -> AsyncIterator[str]:
         try:
-            async for chunk in live.events(redis, name, lifetime=ttl):
+            async for chunk in live.events(
+                redis, name, lifetime=ttl, still_valid=lambda: session_still_valid(user)
+            ):
                 yield chunk
         finally:
             await live.close_stream(redis, user.account_id)

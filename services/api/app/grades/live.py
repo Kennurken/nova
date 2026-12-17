@@ -9,8 +9,9 @@ Redis pub/sub instead of an in-process queue: it works with several API processe
 Delivery is best effort: if Redis is down the grade is still saved, the student sees it
 on the next load, and the write does not fail.
 
-A stream ends after the access token's lifetime: the client reconnects with a fresh
-token, so a revoked session cannot keep listening.
+A stream ends when the access token that opened it expires, and at every ping it checks
+that the session is still valid: a revoked session or a switched-off account stops
+listening within `PING_SECONDS`. The client reconnects with a fresh token.
 """
 
 import asyncio
@@ -110,6 +111,7 @@ async def events(
     name: str,
     lifetime: float,
     ping: float = PING_SECONDS,
+    still_valid: Callable[[], Awaitable[bool]] | None = None,
 ) -> AsyncIterator[str]:
     """Server-sent event frames from Redis channel `name` until `lifetime` seconds pass.
 
@@ -129,6 +131,8 @@ async def events(
                 data = message["data"]
                 yield frame("grade", data.decode() if isinstance(data, bytes) else str(data))
             if time.monotonic() >= next_ping:
+                if still_valid is not None and not await still_valid():
+                    return  # signed out or switched off meanwhile: stop listening
                 yield ": ping\n\n"
                 next_ping = time.monotonic() + ping
             await asyncio.sleep(0)

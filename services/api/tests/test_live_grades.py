@@ -17,12 +17,13 @@ import pytest
 from fastapi import FastAPI
 from sqlalchemy.ext.asyncio import AsyncEngine
 
-from app.auth.deps import get_tenant_session
+from app.auth.deps import Principal, get_tenant_session, session_still_valid
 from app.errors import ApiError
 from app.grades import live
 from app.main import create_app
 from app.security import ratelimit
-from tests.auth_helpers import client_for
+from app.security.tokens import decode_access_token
+from tests.auth_helpers import bearer, client_for, sign_in
 from tests.test_ratings_api import grade
 from tests.test_structure_api import World, make_world
 
@@ -121,3 +122,25 @@ async def test_only_students_open_the_stream(client: httpx.AsyncClient, world: W
             "/grades/live", headers=await world.h(client, getattr(world.a, who))
         )
         assert response.status_code == 403, who
+
+
+async def test_a_revoked_session_is_no_longer_valid_for_a_stream(
+    client: httpx.AsyncClient, world: World
+) -> None:
+    student = world.a.student_a1
+    tokens = await sign_in(client, student)
+    claims = decode_access_token(tokens["access_token"])
+    assert claims.expires_at is not None  # the stream never outlives the token
+    me = Principal(
+        kind=claims.kind,
+        account_id=student.id,
+        session_id=claims.session_id,
+        university_id=world.a.university_id,
+        role="student",
+        login=student.login,
+        token_expires_at=claims.expires_at,
+    )
+    assert await session_still_valid(me)
+    response = await client.post("/auth/logout", headers=bearer(tokens))
+    assert response.status_code == 204
+    assert not await session_still_valid(me)

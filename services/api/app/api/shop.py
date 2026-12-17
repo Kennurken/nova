@@ -87,7 +87,7 @@ async def _earned(db: AsyncSession, user: Principal) -> int:
         .where(visible_grades(user), Grade.student_id == user.account_id, Grade.kind == CLASS)
         .group_by(Grade.points)
     )
-    return rules.earned((points, count) for points, count in rows.tuples())
+    return rules.earned((points, count) for points, count in rows)
 
 
 async def _balance(db: AsyncSession, user: Principal) -> rules.Balance:
@@ -104,7 +104,7 @@ async def cosmetics_of(db: AsyncSession, student_id: uuid.UUID) -> CosmeticsOut:
     rows = await db.execute(
         select(ShopEquipped.kind, ShopEquipped.item_id).where(ShopEquipped.student_id == student_id)
     )
-    worn = {kind: item_id for kind, item_id in rows.tuples() if rules.item(item_id)}
+    worn = {kind: item_id for kind, item_id in rows if rules.item(item_id)}
     return CosmeticsOut(**worn)
 
 

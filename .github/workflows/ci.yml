@@ -105,7 +105,6 @@ jobs:
         run: |
           {
             echo "API_DOMAIN=api.nova.invalid"
-            echo "ACME_EMAIL=ci@nova.invalid"
             echo "POSTGRES_SUPERUSER_PASSWORD=$(openssl rand -hex 32)"
             echo "DB_OWNER_PASSWORD=$(openssl rand -hex 32)"
             echo "DB_APP_PASSWORD=$(openssl rand -hex 32)"
@@ -119,7 +118,7 @@ jobs:
       - name: Caddyfile is valid
         run: |
           image=$(grep -oE 'caddy:[^ ]+@sha256:[0-9a-f]+' infra/docker-compose.prod.yml)
-          docker run --rm -e API_DOMAIN=api.nova.invalid -e ACME_EMAIL=ci@nova.invalid \
+          docker run --rm -e API_DOMAIN=api.nova.invalid \
             -v "$PWD/infra/Caddyfile:/etc/caddy/Caddyfile:ro" "$image" \
             caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
       - name: Database, migrations and API come up

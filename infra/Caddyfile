@@ -1,9 +1,8 @@
 # TLS and reverse proxy in front of the API (DF8). Values come from infra/.env.prod
 # through docker-compose.prod.yml. Caddy gets and renews the certificate itself, so port 80
 # must be open for the ACME challenge; it also redirects plain HTTP to HTTPS.
-{
-	email {$ACME_EMAIL}
-}
+# No ACME e-mail: Let's Encrypt stopped sending expiry notices in 2025 and Caddy renews
+# on its own, so nobody's address has to go to a third party.
 
 {$API_DOMAIN} {
 	encode zstd gzip

@@ -15,6 +15,7 @@ e.g. `Person 09 student_a1`. Who sees whom, by hand from the campus diagram:
 
 import uuid
 from collections.abc import AsyncIterator
+from datetime import UTC, datetime
 from typing import Any
 
 import httpx
@@ -25,7 +26,8 @@ from sqlalchemy.ext.asyncio import AsyncEngine
 
 from app.main import create_app
 from app.security import ratelimit
-from tests.auth_helpers import Account, client_for
+from app.structure.courses import course_on
+from tests.auth_helpers import Account, client_for, make_user
 from tests.structure_helpers import Campus, set_tenant
 from tests.test_structure_api import World, make_world
 
@@ -185,3 +187,69 @@ async def test_the_card_names_group_and_curator(client: httpx.AsyncClient, world
     )
     assert no_curator.status_code == 200
     assert no_curator.json()["curator_id"] is None
+
+
+async def _admitted(
+    engine: AsyncEngine, university_id: uuid.UUID, group: uuid.UUID, year: int | None
+) -> None:
+    async with engine.begin() as conn:
+        await set_tenant(conn, university_id)
+        await conn.execute(
+            text("UPDATE study_groups SET admission_year = :y WHERE id = :id"),
+            {"y": year, "id": group},
+        )
+
+
+async def test_a_student_sees_where_they_study(
+    client: httpx.AsyncClient, world: World, app_engine: AsyncEngine
+) -> None:
+    a = world.a
+    headers = await world.h(client, a.student_a1)
+    place = (await client.get("/students/me", headers=headers)).json()
+    assert place == {
+        "group_id": str(a.group_a1),
+        "group_code": "CS-21",
+        "course": None,  # the year of admission is not filled
+        "department": {"code": "CS", "name": "Computer Science"},
+        "faculty": {"code": "FIT", "name": "Information Technology"},
+        "curator_name": world.names[a.curator_a.id],
+    }
+    today = datetime.now(UTC).date()
+    await _admitted(app_engine, a.university_id, a.group_a1, today.year - 1)
+    try:
+        place = (await client.get("/students/me", headers=headers)).json()
+        assert place["course"] == course_on(today.year - 1, today)
+    finally:
+        await _admitted(app_engine, a.university_id, a.group_a1, None)
+
+
+async def test_each_student_gets_only_their_own_place(
+    client: httpx.AsyncClient, world: World
+) -> None:
+    a, b = world.a, world.b
+    assert b is not None
+    for student, group, curator in (
+        (a.student_a2, a.group_a2, None),
+        (a.student_b1, a.group_b1, world.names[a.curator_b.id]),
+        (b.student_a1, b.group_a1, world.names[b.curator_a.id]),
+    ):
+        place = (await client.get("/students/me", headers=await world.h(client, student))).json()
+        assert place["group_id"] == str(group)
+        assert place["curator_name"] == curator
+
+
+@pytest.mark.parametrize("caller", ["teacher_x", "curator_a", "dean_a", "rector", "admin"], ids=str)
+async def test_staff_have_no_place_of_study(
+    client: httpx.AsyncClient, world: World, caller: str
+) -> None:
+    headers = await world.h(client, person(world.a, caller))
+    assert (await client.get("/students/me", headers=headers)).status_code == 403
+
+
+async def test_a_student_without_a_group_is_told_so(
+    client: httpx.AsyncClient, world: World, app_engine: AsyncEngine, owner_engine: AsyncEngine
+) -> None:
+    loner = await make_user(app_engine, owner_engine, world.a.university_id, "student")
+    response = await client.get("/students/me", headers=await world.h(client, loner))
+    assert response.status_code == 404
+    assert response.json()["code"] == "no_group"

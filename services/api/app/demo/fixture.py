@@ -8,7 +8,9 @@ Ids are UUIDv5 of a natural key, so every export is byte-for-byte the same; they
 not the ids a database run gets (those are random). Objects follow the API answers
 (`GroupOut`, `SubjectOut`, `LessonOut`, `MemberOut`, ...).
 
-Format 2 (DEMO-P2) carries no grades: there are tens of thousands of them, too many for
+Format 3 (DF4) adds faculties, departments and the groups' year of admission.
+
+Since format 2 (DEMO-P2) there are no grades in it: they are tens of thousands, too many for
 the web bundle. The web demo computes them from the same rules
 (`apps/web/src/demo/gradeRules.ts`), and `grades_check` holds, per term, how many class
 and milestone grades the rules give up to `grades_until` and the sum of their points,
@@ -23,7 +25,7 @@ from typing import Any, Final
 
 from app.demo import data, grades
 
-FORMAT_VERSION: Final = 2
+FORMAT_VERSION: Final = 3
 # Fixed namespace: the same natural key always gives the same id.
 NAMESPACE: Final = uuid.UUID("6f0c2a1e-5d4b-4c3a-9e8f-7a6b5c4d3e2f")
 
@@ -76,6 +78,7 @@ def build() -> dict[str, Any]:
                 "id": _id("group", g["code"]),
                 "code": g["code"],
                 "department_id": departments[g["department_code"]],
+                "admission_year": int(g["admission_year"]),
                 "curator": {"id": curator["id"], "full_name": curator["full_name"]},
             }
         )
@@ -151,6 +154,19 @@ def build() -> dict[str, Any]:
         "terms": terms,
         "staff": staff,
         "rooms": sorted(rooms.values(), key=lambda r: (r["building_name"], r["name"])),
+        "faculties": [
+            {"id": _id("faculty", f["code"]), "code": f["code"], "name": f["name"]}
+            for f in rows["faculties"]
+        ],
+        "departments": [
+            {
+                "id": departments[d["code"]],
+                "code": d["code"],
+                "name": d["name"],
+                "faculty_id": _id("faculty", d["faculty_code"]),
+            }
+            for d in rows["departments"]
+        ],
         "groups": groups,
         "subjects": subjects,
         "students": students,

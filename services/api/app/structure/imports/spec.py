@@ -90,7 +90,14 @@ SHEETS: Final[tuple[Sheet, ...]] = (
     ),
     Sheet(
         "groups",
-        (_code("code"), _code("department_code"), _login("curator_login", required=False)),
+        (
+            _code("code"),
+            _code("department_code"),
+            _login("curator_login", required=False),
+            # The year of the September the group started in; the course is counted from it.
+            # Empty: not known for a new group, unchanged otherwise.
+            Column("admission_year", required=False, max_length=4),
+        ),
     ),
     Sheet("subjects", (_code("code"), Column("name"), _code("department_code"))),
     Sheet(
@@ -177,6 +184,7 @@ ROW_ERROR_CODES: Final = frozenset(
         "invalid_lesson_type",
         "invalid_date",
         "invalid_date_range",  # ends_on is not after starts_on
+        "invalid_year",
         "unknown_term",
         "duplicate_in_file",
         "unknown_faculty",

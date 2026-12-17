@@ -65,7 +65,8 @@ SAMPLE: dict[str, list[list[object]]] = {
     ),
     "groups": _table(
         "groups",
-        [["CS-21", "FIT-CS", "curator.one"], ["SE-22", "FIT-SE", ""]],
+        # The committed workbook predates `admission_year`: a file without it stays valid.
+        [["CS-21", "FIT-CS", "curator.one", ""], ["SE-22", "FIT-SE", "", ""]],
     ),
     "subjects": _table(
         "subjects",

@@ -14,7 +14,7 @@ export function NotFound() {
   return (
     <main
       id="main"
-      className="grid min-h-dvh place-items-center px-content-x-compact py-content-y-compact"
+      className="grid min-h-page place-items-center px-content-x-compact py-content-y-compact"
     >
       <div className="grid max-w-measure justify-items-start gap-16">
         <span

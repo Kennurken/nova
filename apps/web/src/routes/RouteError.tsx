@@ -22,7 +22,7 @@ export function RouteError({
       id={standalone ? "main" : undefined}
       className={cx(
         "grid place-items-center px-content-x-compact py-content-y-compact",
-        standalone && "min-h-dvh",
+        standalone && "min-h-page",
       )}
     >
       <div role="alert" className="grid max-w-measure justify-items-start gap-16">

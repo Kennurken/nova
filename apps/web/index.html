@@ -2,10 +2,59 @@
 <html lang="ru">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="color-scheme" content="light dark" />
     <title>Nova</title>
+    <meta name="theme-color" content="#F5F7F8" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <!-- Installed on a phone (DF18): manifest, icons, iOS window and launch screens. -->
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="/pwa/apple-touch-icon.png" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Nova" />
+    <!-- Content runs under the iOS status bar; the dark strip in styles.css keeps its white text readable. -->
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <script>
+      // iPhone launch screens (DF18), portrait, light and dark; files from scripts/pwa-assets.sh.
+      // Only Safari on iOS uses them, so other browsers never get the 22 links in their HTML.
+      // [CSS width, CSS height, pixel ratio]; keep in sync with the script.
+      (function () {
+        if (!/iPhone|iPod/.test(navigator.userAgent)) return;
+        var screens = [
+          [440, 956, 3],
+          [402, 874, 3],
+          [430, 932, 3],
+          [393, 852, 3],
+          [428, 926, 3],
+          [390, 844, 3],
+          [375, 812, 3],
+          [414, 896, 3],
+          [414, 896, 2],
+          [375, 667, 2],
+          [360, 780, 3],
+        ];
+        screens.forEach(function (s) {
+          ["light", "dark"].forEach(function (theme) {
+            var link = document.createElement("link");
+            link.rel = "apple-touch-startup-image";
+            link.href = "/pwa/splash-" + s[0] * s[2] + "x" + s[1] * s[2] + "-" + theme + ".png";
+            link.media =
+              "(device-width: " +
+              s[0] +
+              "px) and (device-height: " +
+              s[1] +
+              "px) and " +
+              "(-webkit-device-pixel-ratio: " +
+              s[2] +
+              ") and (prefers-color-scheme: " +
+              theme +
+              ")";
+            document.head.appendChild(link);
+          });
+        });
+      })();
+    </script>
     <link
       rel="preload"
       href="/fonts/golos-text-cyrillic-wght-normal.woff2"
@@ -28,14 +77,61 @@
         try {
           var theme = localStorage.getItem("nova.theme");
           if (theme === "light" || theme === "dark") root.dataset.theme = theme;
+          // Same rule as chromeColor() in src/lib/prefs.ts: rail when installed, paper in a tab.
+          var dark =
+            theme === "dark" ||
+            (theme !== "light" && matchMedia("(prefers-color-scheme: dark)").matches);
+          var standalone =
+            navigator.standalone === true || matchMedia("(display-mode: standalone)").matches;
+          var chrome = standalone ? (dark ? "#0A0F14" : "#17212B") : dark ? "#10171E" : "#F5F7F8";
+          document.querySelector('meta[name="theme-color"]').content = chrome;
+          if (standalone) root.dataset.standalone = "";
           var locale = localStorage.getItem("nova.locale");
           if (locale === "kk" || locale === "ru" || locale === "en") root.lang = locale;
         } catch (e) {}
       })();
     </script>
+    <style>
+      .nova-boot {
+        position: fixed;
+        inset: 0;
+        display: grid;
+        place-items: center;
+        background: #f5f7f8;
+        animation: nova-boot-in 160ms ease-out 400ms both;
+      }
+      :root[data-theme="dark"] .nova-boot {
+        background: #10171e;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root:not([data-theme="light"]) .nova-boot {
+          background: #10171e;
+        }
+      }
+      :root[data-standalone] .nova-boot {
+        animation: none;
+      }
+      @keyframes nova-boot-in {
+        from {
+          opacity: 0;
+        }
+      }
+    </style>
   </head>
   <body>
-    <div id="root"></div>
+    <!--
+      Launch screen (DF18): the Nova mark on the page background until React
+      renders over it. Installed, it shows at once and continues the system
+      launch screen; in a tab it fades in only if loading takes over 400 ms.
+    -->
+    <div id="root">
+      <div class="nova-boot" aria-hidden="true">
+        <svg viewBox="0 0 32 32" width="96" height="96">
+          <rect width="32" height="32" rx="6" fill="#1F5BD8" />
+          <path fill="#fff" d="M9 23V9h3.4l7.2 9.2V9H23v14h-3.4l-7.2-9.2V23z" />
+        </svg>
+      </div>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

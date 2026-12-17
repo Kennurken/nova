@@ -127,7 +127,7 @@ export function Toaster() {
       aria-label={t("toast.region")}
       onPointerEnter={() => setHovered(true)}
       onPointerLeave={() => setHovered(false)}
-      className="pointer-events-none fixed inset-x-16 bottom-16 z-10 grid justify-items-end gap-8 stack:left-auto stack:right-24 stack:bottom-24 stack:w-[360px]"
+      className="pointer-events-none fixed inset-x-16 bottom-[calc(16px+var(--safe-bottom))] z-10 grid justify-items-end gap-8 stack:left-auto stack:right-24 stack:bottom-24 stack:w-[360px]"
     >
       {list.map((item) => (
         <ToastCard key={item.id} item={item} paused={hovered || hidden} />

@@ -215,7 +215,7 @@ export function GradeHistoryPanel({
         // A click on the backdrop lands on the dialog itself.
         if (event.target === event.currentTarget) close();
       }}
-      className="fixed inset-y-0 right-0 left-auto m-0 h-dvh max-h-none w-[min(420px,100vw)] max-w-none overflow-y-auto border-l border-line bg-surface p-0 text-ink shadow-[-12px_0_32px_-16px_rgb(16_24_40/0.25)] backdrop:bg-ink/20"
+      className="fixed top-safe right-0 bottom-auto left-auto m-0 h-page max-h-none w-[min(420px,100vw)] max-w-none overflow-y-auto border-l border-line bg-surface p-0 text-ink shadow-[-12px_0_32px_-16px_rgb(16_24_40/0.25)] backdrop:bg-ink/20"
     >
       <div className="grid gap-16 p-20">
         <div className="flex items-start justify-between gap-16">

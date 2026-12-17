@@ -1,5 +1,5 @@
 {
-  "format": 4,
+  "format": 5,
   "university": { "slug": "demo", "name": "Nova University" },
   "grades_until": "2026-11-27",
   "grade_rules": {
@@ -145,146 +145,177 @@
       "id": "c81a0c5d-8665-5e0b-90ad-4c4f8ef3aaf8",
       "name": "101",
       "building_id": "a3e21f24-ec61-5a07-9ab3-499ffd08a18b",
-      "building_name": "Главный корпус"
+      "building_name": "Главный корпус",
+      "capacity": 120
     },
     {
       "id": "c079dc4f-6598-588e-819d-509e9430446a",
       "name": "102",
       "building_id": "a3e21f24-ec61-5a07-9ab3-499ffd08a18b",
-      "building_name": "Главный корпус"
+      "building_name": "Главный корпус",
+      "capacity": 120
     },
     {
       "id": "7a76e870-d0e2-5c70-8d75-25988a877e58",
       "name": "103",
       "building_id": "a3e21f24-ec61-5a07-9ab3-499ffd08a18b",
-      "building_name": "Главный корпус"
+      "building_name": "Главный корпус",
+      "capacity": 120
     },
     {
       "id": "b5ef3458-4d8a-515e-95fb-28d26ed2a3d1",
       "name": "104",
       "building_id": "a3e21f24-ec61-5a07-9ab3-499ffd08a18b",
-      "building_name": "Главный корпус"
+      "building_name": "Главный корпус",
+      "capacity": 30
     },
     {
       "id": "501d2047-a5b9-59e1-a8cb-cbe0b74b86eb",
       "name": "105",
       "building_id": "a3e21f24-ec61-5a07-9ab3-499ffd08a18b",
-      "building_name": "Главный корпус"
+      "building_name": "Главный корпус",
+      "capacity": 30
     },
     {
       "id": "e5e0e83f-5049-58e0-8fc9-f10178bc0899",
       "name": "106",
       "building_id": "a3e21f24-ec61-5a07-9ab3-499ffd08a18b",
-      "building_name": "Главный корпус"
+      "building_name": "Главный корпус",
+      "capacity": 30
     },
     {
       "id": "c70c0ee5-51aa-506e-9037-6b9e96816b67",
       "name": "201",
       "building_id": "a3e21f24-ec61-5a07-9ab3-499ffd08a18b",
-      "building_name": "Главный корпус"
+      "building_name": "Главный корпус",
+      "capacity": 30
     },
     {
       "id": "c27cc1d9-87fe-57de-b13d-1ffbeac8f23f",
       "name": "202",
       "building_id": "a3e21f24-ec61-5a07-9ab3-499ffd08a18b",
-      "building_name": "Главный корпус"
+      "building_name": "Главный корпус",
+      "capacity": 30
     },
     {
       "id": "7453b88c-53fa-51f9-8790-94beef7f36c6",
       "name": "203",
       "building_id": "a3e21f24-ec61-5a07-9ab3-499ffd08a18b",
-      "building_name": "Главный корпус"
+      "building_name": "Главный корпус",
+      "capacity": 30
     },
     {
       "id": "a157be8d-4e55-537f-9070-3278a5b2d5a3",
       "name": "204",
       "building_id": "a3e21f24-ec61-5a07-9ab3-499ffd08a18b",
-      "building_name": "Главный корпус"
+      "building_name": "Главный корпус",
+      "capacity": 30
     },
     {
       "id": "d1293926-af5a-5bc9-8436-14869e78580f",
       "name": "205",
       "building_id": "a3e21f24-ec61-5a07-9ab3-499ffd08a18b",
-      "building_name": "Главный корпус"
+      "building_name": "Главный корпус",
+      "capacity": 30
     },
     {
       "id": "de92535b-31cf-53cd-8757-051c055640a7",
       "name": "206",
       "building_id": "a3e21f24-ec61-5a07-9ab3-499ffd08a18b",
-      "building_name": "Главный корпус"
+      "building_name": "Главный корпус",
+      "capacity": 30
     },
     {
       "id": "d2ae4e95-1621-598c-a9b7-533b3b4dea9e",
       "name": "301",
       "building_id": "a3e21f24-ec61-5a07-9ab3-499ffd08a18b",
-      "building_name": "Главный корпус"
+      "building_name": "Главный корпус",
+      "capacity": 30
     },
     {
       "id": "15eb82b3-27d7-537f-bb8a-1c583c492702",
       "name": "302",
       "building_id": "a3e21f24-ec61-5a07-9ab3-499ffd08a18b",
-      "building_name": "Главный корпус"
+      "building_name": "Главный корпус",
+      "capacity": 30
     },
     {
       "id": "f4e64d1c-640e-53fa-9162-0312a215e988",
       "name": "303",
       "building_id": "a3e21f24-ec61-5a07-9ab3-499ffd08a18b",
-      "building_name": "Главный корпус"
+      "building_name": "Главный корпус",
+      "capacity": 30
     },
     {
       "id": "ae2cae00-0a06-5c8e-a45d-85eb40066ded",
       "name": "304",
       "building_id": "a3e21f24-ec61-5a07-9ab3-499ffd08a18b",
-      "building_name": "Главный корпус"
+      "building_name": "Главный корпус",
+      "capacity": 30
     },
     {
       "id": "1d8f5c4d-1d97-5593-aa6e-7aeecd0e7fe0",
       "name": "305",
       "building_id": "a3e21f24-ec61-5a07-9ab3-499ffd08a18b",
-      "building_name": "Главный корпус"
+      "building_name": "Главный корпус",
+      "capacity": 30
     },
     {
       "id": "908dd3cc-ff69-518b-9af7-4bc5431d9ac6",
       "name": "306",
       "building_id": "a3e21f24-ec61-5a07-9ab3-499ffd08a18b",
-      "building_name": "Главный корпус"
+      "building_name": "Главный корпус",
+      "capacity": 30
     },
     {
       "id": "07c4b5d2-57e5-5491-a288-2af275d05dbf",
       "name": "L1",
       "building_id": "6d3e9cbe-e6cb-56e0-a251-d98ee072ba0f",
-      "building_name": "Лабораторный корпус"
+      "building_name": "Лабораторный корпус",
+      "capacity": 20
     },
     {
       "id": "f90d3ff4-7966-5d89-a504-4b6e497dc3fa",
       "name": "L2",
       "building_id": "6d3e9cbe-e6cb-56e0-a251-d98ee072ba0f",
-      "building_name": "Лабораторный корпус"
+      "building_name": "Лабораторный корпус",
+      "capacity": 20
     },
     {
       "id": "82207ffb-84c4-542c-be7e-7074ab66914c",
       "name": "L3",
       "building_id": "6d3e9cbe-e6cb-56e0-a251-d98ee072ba0f",
-      "building_name": "Лабораторный корпус"
+      "building_name": "Лабораторный корпус",
+      "capacity": 20
     },
     {
       "id": "e79926f4-8720-59ae-b613-beb81a878a8e",
       "name": "L4",
       "building_id": "6d3e9cbe-e6cb-56e0-a251-d98ee072ba0f",
-      "building_name": "Лабораторный корпус"
+      "building_name": "Лабораторный корпус",
+      "capacity": 20
     },
     {
       "id": "989c979d-ec30-5351-85f6-cf4949776f5b",
       "name": "L5",
       "building_id": "6d3e9cbe-e6cb-56e0-a251-d98ee072ba0f",
-      "building_name": "Лабораторный корпус"
+      "building_name": "Лабораторный корпус",
+      "capacity": 20
     },
     {
       "id": "1565ad84-c206-5334-b3d4-97ffe452c0db",
       "name": "L6",
       "building_id": "6d3e9cbe-e6cb-56e0-a251-d98ee072ba0f",
-      "building_name": "Лабораторный корпус"
+      "building_name": "Лабораторный корпус",
+      "capacity": 20
     }
+  ],
+  "pair_slots": [
+    { "number": 1, "starts_at": "08:30", "ends_at": "09:50" },
+    { "number": 2, "starts_at": "10:00", "ends_at": "11:20" },
+    { "number": 3, "starts_at": "11:40", "ends_at": "13:00" },
+    { "number": 4, "starts_at": "14:00", "ends_at": "15:20" },
+    { "number": 5, "starts_at": "15:30", "ends_at": "16:50" }
   ],
   "faculties": [
     {
@@ -1738,7 +1769,8 @@
         "id": "c81a0c5d-8665-5e0b-90ad-4c4f8ef3aaf8",
         "name": "101",
         "building_id": "a3e21f24-ec61-5a07-9ab3-499ffd08a18b",
-        "building_name": "Главный корпус"
+        "building_name": "Главный корпус",
+        "capacity": 120
       },
       "weekday": 1,
       "starts_at": "08:30",
@@ -1763,7 +1795,8 @@
         "id": "c81a0c5d-8665-5e0b-90ad-4c4f8ef3aaf8",
         "name": "101",
         "building_id": "a3e21f24-ec61-5a07-9ab3-499ffd08a18b",
-        "building_name": "Главный корпус"
+        "building_name": "Главный корпус",
+        "capacity": 120
       },
       "weekday": 1,
       "starts_at": "08:30",
@@ -1788,7 +1821,8 @@
         "id": "c81a0c5d-8665-5e0b-90ad-4c4f8ef3aaf8",
         "name": "101",
         "building_id": "a3e21f24-ec61-5a07-9ab3-499ffd08a18b",
-        "building_name": "Главный корпус"
+        "building_name": "Главный корпус",
+        "capacity": 120
       },
       "weekday": 2,
       "starts_at": "08:30",
@@ -1813,7 +1847,8 @@
         "id": "c81a0c5d-8665-5e0b-90ad-4c4f8ef3aaf8",
         "name": "101",
         "building_id": "a3e21f24-ec61-5a07-9ab3-499ffd08a18b",
-        "building_name": "Главный корпус"
+        "building_name": "Главный корпус",
+        "capacity": 120
       },
       "weekday": 2,
       "starts_at": "08:30",
@@ -1838,7 +1873,8 @@
         "id": "c81a0c5d-8665-5e0b-90ad-4c4f8ef3aaf8",
         "name": "101",
         "building_id": "a3e21f24-ec61-5a07-9ab3-499ffd08a18b",
-        "building_name": "Главный корпус"
+        "building_name": "Главный корпус",
+        "capacity": 120
       },
       "weekday": 3,
       "starts_at": "08:30",
@@ -1863,7 +1899,8 @@
         "id": "c81a0c5d-8665-5e0b-90ad-4c4f8ef3aaf8",
         "name": "101",
         "building_id": "a3e21f24-ec61-5a07-9ab3-499ffd08a18b",
-        "building_name": "Главный корпус"
+        "building_name": "Главный корпус",
+        "capacity": 120
       },
       "weekday": 3,
       "starts_at": "08:30",
@@ -1888,7 +1925,8 @@
         "id": "c81a0c5d-8665-5e0b-90ad-4c4f8ef3aaf8",
         "name": "101",
         "building_id": "a3e21f24-ec61-5a07-9ab3-499ffd08a18b",
-        "building_name": "Главный корпус"
+        "building_name": "Главный корпус",
+        "capacity": 120
       },
       "weekday": 4,
       "starts_at": "08:30",
@@ -1913,7 +1951,8 @@
         "id": "c81a0c5d-8665-5e0b-90ad-4c4f8ef3aaf8",
         "name": "101",
         "building_id": "a3e21f24-ec61-5a07-9ab3-499ffd08a18b",
-        "building_name": "Главный корпус"
+        "building_name": "Главный корпус",
+        "capacity": 120
       },
       "weekday": 4,
       "starts_at": "08:30",
@@ -1938,7 +1977,8 @@
         "id": "c81a0c5d-8665-5e0b-90ad-4c4f8ef3aaf8",
         "name": "101",
         "building_id": "a3e21f24-ec61-5a07-9ab3-499ffd08a18b",
-        "building_name": "Главный корпус"
+        "building_name": "Главный корпус",
+        "capacity": 120
       },
       "weekday": 5,
       "starts_at": "08:30",
@@ -1963,7 +2003,8 @@
         "id": "c81a0c5d-8665-5e0b-90ad-4c4f8ef3aaf8",
         "name": "101",
         "building_id": "a3e21f24-ec61-5a07-9ab3-499ffd08a18b",
-        "building_name": "Главный корпус"
+        "building_name": "Главный корпус",
+        "capacity": 120
       },
       "weekday": 5,
       "starts_at": "08:30",
@@ -1988,7 +2029,8 @@
         "id": "c079dc4f-6598-588e-819d-509e9430446a",
         "name": "102",
         "building_id": "a3e21f24-ec61-5a07-9ab3-499ffd08a18b",
-        "building_name": "Главный корпус"
+        "building_name": "Главный корпус",
+        "capacity": 120
       },
       "weekday": 1,
       "starts_at": "08:30",
@@ -2013,7 +2055,8 @@
         "id": "c079dc4f-6598-588e-819d-509e9430446a",
         "name": "102",
         "building_id": "a3e21f24-ec61-5a07-9ab3-499ffd08a18b",
-        "building_name": "Главный корпус"
+        "building_name": "Главный корпус",
+        "capacity": 120
       },
       "weekday": 1,
       "starts_at": "08:30",
@@ -2038,7 +2081,8 @@
         "id": "c079dc4f-6598-588e-819d-509e9430446a",
         "name": "102",
         "building_id": "a3e21f24-ec61-5a07-9ab3-499ffd08a18b",
-        "building_name": "Главный корпус"
+        "building_name": "Главный корпус",
+        "capacity": 120
       },
       "weekday": 1,
       "starts_at": "08:30",
@@ -2063,7 +2107,8 @@
         "id": "c079dc4f-6598-588e-819d-509e9430446a",
         "name": "102",
         "building_id": "a3e21f24-ec61-5a07-9ab3-499ffd08a18b",
-        "building_name": "Главный корпус"
+        "building_name": "Главный корпус",
+        "capacity": 120
       },
       "weekday": 2,
       "starts_at": "08:30",
@@ -2088,7 +2133,8 @@
         "id": "c079dc4f-6598-588e-819d-509e9430446a",
         "name": "102",
         "building_id": "a3e21f24-ec61-5a07-9ab3-499ffd08a18b",
-        "building_name": "Главный корпус"
+        "building_name": "Главный корпус",
+        "capacity": 120
       },
       "weekday": 2,
       "starts_at": "08:30",
@@ -2113,7 +2159,8 @@
         "id": "c079dc4f-6598-588e-819d-509e9430446a",
         "name": "102",
         "building_id": "a3e21f24-ec61-5a07-9ab3-499ffd08a18b",
-        "building_name": "Главный корпус"
+        "building_name": "Главный корпус",
+        "capacity": 120
       },
       "weekday": 2,
       "starts_at": "08:30",
@@ -2138,7 +2185,8 @@
         "id": "c079dc4f-6598-588e-819d-509e9430446a",
         "name": "102",
         "building_id": "a3e21f24-ec61-5a07-9ab3-499ffd08a18b",
-        "building_name": "Главный корпус"
+        "building_name": "Главный корпус",
+        "capacity": 120
       },
       "weekday": 3,
       "starts_at": "08:30",
@@ -2163,7 +2211,8 @@
         "id": "c079dc4f-6598-588e-819d-509e9430446a",
         "name": "102",
         "building_id": "a3e21f24-ec61-5a07-9ab3-499ffd08a18b",
-        "building_name": "Главный корпус"
+        "building_name": "Главный корпус",
+        "capacity": 120
       },
       "weekday": 3,
       "starts_at": "08:30",
@@ -2188,7 +2237,8 @@
         "id": "c079dc4f-6598-588e-819d-509e9430446a",
         "name": "102",
         "building_id": "a3e21f24-ec61-5a07-9ab3-499ffd08a18b",
-        "building_name": "Главный корпус"
+        "building_name": "Главный корпус",
+        "capacity": 120
       },
       "weekday": 3,
       "starts_at": "08:30",
@@ -2213,7 +2263,8 @@
         "id": "c079dc4f-6598-588e-819d-509e9430446a",
         "name": "102",
         "building_id": "a3e21f24-ec61-5a07-9ab3-499ffd08a18b",
-        "building_name": "Главный корпус"
+        "building_name": "Главный корпус",
+        "capacity": 120
       },
       "weekday": 4,
       "starts_at": "08:30",
@@ -2238,7 +2289,8 @@
         "id": "c079dc4f-6598-588e-819d-509e9430446a",
         "name": "102",
         "building_id": "a3e21f24-ec61-5a07-9ab3-499ffd08a18b",
-        "building_name": "Главный корпус"
+        "building_name": "Главный корпус",
+        "capacity": 120
       },
       "weekday": 4,
       "starts_at": "08:30",
@@ -2263,7 +2315,8 @@
         "id": "c079dc4f-6598-588e-819d-509e9430446a",
         "name": "102",
         "building_id": "a3e21f24-ec61-5a07-9ab3-499ffd08a18b",
-        "building_name": "Главный корпус"
+        "building_name": "Главный корпус",
+        "capacity": 120
       },
       "weekday": 4,
       "starts_at": "08:30",
@@ -2288,7 +2341,8 @@
         "id": "c079dc4f-6598-588e-819d-509e9430446a",
         "name": "102",
         "building_id": "a3e21f24-ec61-5a07-9ab3-499ffd08a18b",
-        "building_name": "Главный корпус"
+        "building_name": "Главный корпус",
+        "capacity": 120
       },
       "weekday": 5,
       "starts_at": "08:30",
@@ -2313,7 +2367,8 @@
         "id": "c079dc4f-6598-588e-819d-509e9430446a",
         "name": "102",
         "building_id": "a3e21f24-ec61-5a07-9ab3-499ffd08a18b",
-        "building_name": "Главный корпус"
+        "building_name": "Главный корпус",
+        "capacity": 120
       },
       "weekday": 5,
       "starts_at": "08:30",
@@ -2338,7 +2393,8 @@
         "id": "c079dc4f-6598-588e-819d-509e9430446a",
         "name": "102",
         "building_id": "a3e21f24-ec61-5a07-9ab3-499ffd08a18b",
-        "building_name": "Главный корпус"
+        "building_name": "Главный корпус",
+        "capacity": 120
       },
       "weekday": 5,
       "starts_at": "08:30",
@@ -2363,7 +2419,8 @@
         "id": "b5ef3458-4d8a-515e-95fb-28d26ed2a3d1",
         "name": "104",
         "building_id": "a3e21f24-ec61-5a07-9ab3-499ffd08a18b",
-        "building_name": "Главный корпус"
+        "building_name": "Главный корпус",
+        "capacity": 30
       },
       "weekday": 2,
       "starts_at": "10:00",
@@ -2388,7 +2445,8 @@
         "id": "b5ef3458-4d8a-515e-95fb-28d26ed2a3d1",
         "name": "104",
         "building_id": "a3e21f24-ec61-5a07-9ab3-499ffd08a18b",
-        "building_name": "Главный корпус"
+        "building_name": "Главный корпус",
+        "capacity": 30
       },
       "weekday": 3,
       "starts_at": "10:00",
@@ -2413,7 +2471,8 @@
         "id": "b5ef3458-4d8a-515e-95fb-28d26ed2a3d1",
         "name": "104",
         "building_id": "a3e21f24-ec61-5a07-9ab3-499ffd08a18b",
-        "building_name": "Главный корпус"
+        "building_name": "Главный корпус",
+        "capacity": 30
       },
       "weekday": 1,
       "starts_at": "10:00",
@@ -2438,7 +2497,8 @@
         "id": "b5ef3458-4d8a-515e-95fb-28d26ed2a3d1",
         "name": "104",
         "building_id": "a3e21f24-ec61-5a07-9ab3-499ffd08a18b",
-        "building_name": "Главный корпус"
+        "building_name": "Главный корпус",
+        "capacity": 30
       },
       "weekday": 4,
       "starts_at": "10:00",
@@ -2463,7 +2523,8 @@
         "id": "501d2047-a5b9-59e1-a8cb-cbe0b74b86eb",
         "name": "105",
         "building_id": "a3e21f24-ec61-5a07-9ab3-499ffd08a18b",
-        "building_name": "Главный корпус"
+        "building_name": "Главный корпус",
+        "capacity": 30
       },
       "weekday": 4,
       "starts_at": "10:00",
@@ -2488,7 +2549,8 @@
         "id": "501d2047-a5b9-59e1-a8cb-cbe0b74b86eb",
         "name": "105",
         "building_id": "a3e21f24-ec61-5a07-9ab3-499ffd08a18b",
-        "building_name": "Главный корпус"
+        "building_name": "Главный корпус",
+        "capacity": 30
       },
       "weekday": 1,
       "starts_at": "10:00",
@@ -2513,7 +2575,8 @@
         "id": "501d2047-a5b9-59e1-a8cb-cbe0b74b86eb",
         "name": "105",
         "building_id": "a3e21f24-ec61-5a07-9ab3-499ffd08a18b",
-        "building_name": "Главный корпус"
+        "building_name": "Главный корпус",
+        "capacity": 30
       },
       "weekday": 3,
       "starts_at": "10:00",
@@ -2538,7 +2601,8 @@
         "id": "501d2047-a5b9-59e1-a8cb-cbe0b74b86eb",
         "name": "105",
         "building_id": "a3e21f24-ec61-5a07-9ab3-499ffd08a18b",
-        "building_name": "Главный корпус"
+        "building_name": "Главный корпус",
+        "capacity": 30
       },
       "weekday": 2,
       "starts_at": "10:00",
@@ -2563,7 +2627,8 @@
         "id": "b5ef3458-4d8a-515e-95fb-28d26ed2a3d1",
         "name": "104",
         "building_id": "a3e21f24-ec61-5a07-9ab3-499ffd08a18b",
-        "building_name": "Главный корпус"
+        "building_name": "Главный корпус",
+        "capacity": 30
       },
       "weekday": 1,
       "starts_at": "11:40",
@@ -2588,7 +2653,8 @@
         "id": "b5ef3458-4d8a-515e-95fb-28d26ed2a3d1",
         "name": "104",
         "building_id": "a3e21f24-ec61-5a07-9ab3-499ffd08a18b",
-        "building_name": "Главный корпус"
+        "building_name": "Главный корпус",
+        "capacity": 30
       },
       "weekday": 2,
       "starts_at": "11:40",
@@ -2613,7 +2679,8 @@
         "id": "e5e0e83f-5049-58e0-8fc9-f10178bc0899",
         "name": "106",
         "building_id": "a3e21f24-ec61-5a07-9ab3-499ffd08a18b",
-        "building_name": "Главный корпус"
+        "building_name": "Главный корпус",
+        "capacity": 30
       },
       "weekday": 2,
       "starts_at": "10:00",
@@ -2638,7 +2705,8 @@
         "id": "e5e0e83f-5049-58e0-8fc9-f10178bc0899",
         "name": "106",
         "building_id": "a3e21f24-ec61-5a07-9ab3-499ffd08a18b",
-        "building_name": "Главный корпус"
+        "building_name": "Главный корпус",
+        "capacity": 30
       },
       "weekday": 3,
       "starts_at": "10:00",
@@ -2663,7 +2731,8 @@
         "id": "e5e0e83f-5049-58e0-8fc9-f10178bc0899",
         "name": "106",
         "building_id": "a3e21f24-ec61-5a07-9ab3-499ffd08a18b",
-        "building_name": "Главный корпус"
+        "building_name": "Главный корпус",
+        "capacity": 30
       },
       "weekday": 4,
       "starts_at": "10:00",
@@ -2688,7 +2757,8 @@
         "id": "e5e0e83f-5049-58e0-8fc9-f10178bc0899",
         "name": "106",
         "building_id": "a3e21f24-ec61-5a07-9ab3-499ffd08a18b",
-        "building_name": "Главный корпус"
+        "building_name": "Главный корпус",
+        "capacity": 30
       },
       "weekday": 1,
       "starts_at": "10:00",
@@ -2713,7 +2783,8 @@
         "id": "c70c0ee5-51aa-506e-9037-6b9e96816b67",
         "name": "201",
         "building_id": "a3e21f24-ec61-5a07-9ab3-499ffd08a18b",
-        "building_name": "Главный корпус"
+        "building_name": "Главный корпус",
+        "capacity": 30
       },
       "weekday": 4,
       "starts_at": "10:00",
@@ -2738,7 +2809,8 @@
         "id": "c70c0ee5-51aa-506e-9037-6b9e96816b67",
         "name": "201",
         "building_id": "a3e21f24-ec61-5a07-9ab3-499ffd08a18b",
-        "building_name": "Главный корпус"
+        "building_name": "Главный корпус",
+        "capacity": 30
       },
       "weekday": 3,
       "starts_at": "10:00",
@@ -2763,7 +2835,8 @@
         "id": "c27cc1d9-87fe-57de-b13d-1ffbeac8f23f",
         "name": "202",
         "building_id": "a3e21f24-ec61-5a07-9ab3-499ffd08a18b",
-        "building_name": "Главный корпус"
+        "building_name": "Главный корпус",
+        "capacity": 30
       },
       "weekday": 4,
       "starts_at": "10:00",
@@ -2788,7 +2861,8 @@
         "id": "c70c0ee5-51aa-506e-9037-6b9e96816b67",
         "name": "201",
         "building_id": "a3e21f24-ec61-5a07-9ab3-499ffd08a18b",
-        "building_name": "Главный корпус"
+        "building_name": "Главный корпус",
+        "capacity": 30
       },
       "weekday": 1,
       "starts_at": "10:00",
@@ -2813,7 +2887,8 @@
         "id": "c70c0ee5-51aa-506e-9037-6b9e96816b67",
         "name": "201",
         "building_id": "a3e21f24-ec61-5a07-9ab3-499ffd08a18b",
-        "building_name": "Главный корпус"
+        "building_name": "Главный корпус",
+        "capacity": 30
       },
       "weekday": 2,
       "starts_at": "10:00",
@@ -2838,7 +2913,8 @@
         "id": "c27cc1d9-87fe-57de-b13d-1ffbeac8f23f",
         "name": "202",
         "building_id": "a3e21f24-ec61-5a07-9ab3-499ffd08a18b",
-        "building_name": "Главный корпус"
+        "building_name": "Главный корпус",
+        "capacity": 30
       },
       "weekday": 3,
       "starts_at": "10:00",
@@ -2863,7 +2939,8 @@
         "id": "c27cc1d9-87fe-57de-b13d-1ffbeac8f23f",
         "name": "202",
         "building_id": "a3e21f24-ec61-5a07-9ab3-499ffd08a18b",
-        "building_name": "Главный корпус"
+        "building_name": "Главный корпус",
+        "capacity": 30
       },
       "weekday": 2,
       "starts_at": "10:00",
@@ -2888,7 +2965,8 @@
         "id": "c27cc1d9-87fe-57de-b13d-1ffbeac8f23f",
         "name": "202",
         "building_id": "a3e21f24-ec61-5a07-9ab3-499ffd08a18b",
-        "building_name": "Главный корпус"
+        "building_name": "Главный корпус",
+        "capacity": 30
       },
       "weekday": 1,
       "starts_at": "10:00",
@@ -2913,7 +2991,8 @@
         "id": "501d2047-a5b9-59e1-a8cb-cbe0b74b86eb",
         "name": "105",
         "building_id": "a3e21f24-ec61-5a07-9ab3-499ffd08a18b",
-        "building_name": "Главный корпус"
+        "building_name": "Главный корпус",
+        "capacity": 30
       },
       "weekday": 1,
       "starts_at": "11:40",
@@ -2938,7 +3017,8 @@
         "id": "501d2047-a5b9-59e1-a8cb-cbe0b74b86eb",
         "name": "105",
         "building_id": "a3e21f24-ec61-5a07-9ab3-499ffd08a18b",
-        "building_name": "Главный корпус"
+        "building_name": "Главный корпус",
+        "capacity": 30
       },
       "weekday": 2,
       "starts_at": "11:40",
@@ -2963,7 +3043,8 @@
         "id": "b5ef3458-4d8a-515e-95fb-28d26ed2a3d1",
         "name": "104",
         "building_id": "a3e21f24-ec61-5a07-9ab3-499ffd08a18b",
-        "building_name": "Главный корпус"
+        "building_name": "Главный корпус",
+        "capacity": 30
       },
       "weekday": 3,
       "starts_at": "11:40",
@@ -2988,7 +3069,8 @@
         "id": "07c4b5d2-57e5-5491-a288-2af275d05dbf",
         "name": "L1",
         "building_id": "6d3e9cbe-e6cb-56e0-a251-d98ee072ba0f",
-        "building_name": "Лабораторный корпус"
+        "building_name": "Лабораторный корпус",
+        "capacity": 20
       },
       "weekday": 5,
       "starts_at": "10:00",
@@ -3013,7 +3095,8 @@
         "id": "07c4b5d2-57e5-5491-a288-2af275d05dbf",
         "name": "L1",
         "building_id": "6d3e9cbe-e6cb-56e0-a251-d98ee072ba0f",
-        "building_name": "Лабораторный корпус"
+        "building_name": "Лабораторный корпус",
+        "capacity": 20
       },
       "weekday": 5,
       "starts_at": "10:00",
@@ -3038,7 +3121,8 @@
         "id": "07c4b5d2-57e5-5491-a288-2af275d05dbf",
         "name": "L1",
         "building_id": "6d3e9cbe-e6cb-56e0-a251-d98ee072ba0f",
-        "building_name": "Лабораторный корпус"
+        "building_name": "Лабораторный корпус",
+        "capacity": 20
       },
       "weekday": 3,
       "starts_at": "11:40",
@@ -3063,7 +3147,8 @@
         "id": "07c4b5d2-57e5-5491-a288-2af275d05dbf",
         "name": "L1",
         "building_id": "6d3e9cbe-e6cb-56e0-a251-d98ee072ba0f",
-        "building_name": "Лабораторный корпус"
+        "building_name": "Лабораторный корпус",
+        "capacity": 20
       },
       "weekday": 1,
       "starts_at": "11:40",
@@ -3088,7 +3173,8 @@
         "id": "07c4b5d2-57e5-5491-a288-2af275d05dbf",
         "name": "L1",
         "building_id": "6d3e9cbe-e6cb-56e0-a251-d98ee072ba0f",
-        "building_name": "Лабораторный корпус"
+        "building_name": "Лабораторный корпус",
+        "capacity": 20
       },
       "weekday": 2,
       "starts_at": "11:40",
@@ -3113,7 +3199,8 @@
         "id": "07c4b5d2-57e5-5491-a288-2af275d05dbf",
         "name": "L1",
         "building_id": "6d3e9cbe-e6cb-56e0-a251-d98ee072ba0f",
-        "building_name": "Лабораторный корпус"
+        "building_name": "Лабораторный корпус",
+        "capacity": 20
       },
       "weekday": 4,
       "starts_at": "11:40",
@@ -3138,7 +3225,8 @@
         "id": "f90d3ff4-7966-5d89-a504-4b6e497dc3fa",
         "name": "L2",
         "building_id": "6d3e9cbe-e6cb-56e0-a251-d98ee072ba0f",
-        "building_name": "Лабораторный корпус"
+        "building_name": "Лабораторный корпус",
+        "capacity": 20
       },
       "weekday": 5,
       "starts_at": "10:00",
@@ -3163,7 +3251,8 @@
         "id": "f90d3ff4-7966-5d89-a504-4b6e497dc3fa",
         "name": "L2",
         "building_id": "6d3e9cbe-e6cb-56e0-a251-d98ee072ba0f",
-        "building_name": "Лабораторный корпус"
+        "building_name": "Лабораторный корпус",
+        "capacity": 20
       },
       "weekday": 5,
       "starts_at": "10:00",
@@ -3188,7 +3277,8 @@
         "id": "07c4b5d2-57e5-5491-a288-2af275d05dbf",
         "name": "L1",
         "building_id": "6d3e9cbe-e6cb-56e0-a251-d98ee072ba0f",
-        "building_name": "Лабораторный корпус"
+        "building_name": "Лабораторный корпус",
+        "capacity": 20
       },
       "weekday": 5,
       "starts_at": "11:40",
@@ -3213,7 +3303,8 @@
         "id": "c81a0c5d-8665-5e0b-90ad-4c4f8ef3aaf8",
         "name": "101",
         "building_id": "a3e21f24-ec61-5a07-9ab3-499ffd08a18b",
-        "building_name": "Главный корпус"
+        "building_name": "Главный корпус",
+        "capacity": 120
       },
       "weekday": 1,
       "starts_at": "08:30",
@@ -3238,7 +3329,8 @@
         "id": "c81a0c5d-8665-5e0b-90ad-4c4f8ef3aaf8",
         "name": "101",
         "building_id": "a3e21f24-ec61-5a07-9ab3-499ffd08a18b",
-        "building_name": "Главный корпус"
+        "building_name": "Главный корпус",
+        "capacity": 120
       },
       "weekday": 1,
       "starts_at": "08:30",
@@ -3263,7 +3355,8 @@
         "id": "c81a0c5d-8665-5e0b-90ad-4c4f8ef3aaf8",
         "name": "101",
         "building_id": "a3e21f24-ec61-5a07-9ab3-499ffd08a18b",
-        "building_name": "Главный корпус"
+        "building_name": "Главный корпус",
+        "capacity": 120
       },
       "weekday": 2,
       "starts_at": "08:30",
@@ -3288,7 +3381,8 @@
         "id": "c81a0c5d-8665-5e0b-90ad-4c4f8ef3aaf8",
         "name": "101",
         "building_id": "a3e21f24-ec61-5a07-9ab3-499ffd08a18b",
-        "building_name": "Главный корпус"
+        "building_name": "Главный корпус",
+        "capacity": 120
       },
       "weekday": 2,
       "starts_at": "08:30",
@@ -3313,7 +3407,8 @@
         "id": "c81a0c5d-8665-5e0b-90ad-4c4f8ef3aaf8",
         "name": "101",
         "building_id": "a3e21f24-ec61-5a07-9ab3-499ffd08a18b",
-        "building_name": "Главный корпус"
+        "building_name": "Главный корпус",
+        "capacity": 120
       },
       "weekday": 3,
       "starts_at": "08:30",
@@ -3338,7 +3433,8 @@
         "id": "c81a0c5d-8665-5e0b-90ad-4c4f8ef3aaf8",
         "name": "101",
         "building_id": "a3e21f24-ec61-5a07-9ab3-499ffd08a18b",
-        "building_name": "Главный корпус"
+        "building_name": "Главный корпус",
+        "capacity": 120
       },
       "weekday": 3,
       "starts_at": "08:30",
@@ -3363,7 +3459,8 @@
         "id": "c81a0c5d-8665-5e0b-90ad-4c4f8ef3aaf8",
         "name": "101",
         "building_id": "a3e21f24-ec61-5a07-9ab3-499ffd08a18b",
-        "building_name": "Главный корпус"
+        "building_name": "Главный корпус",
+        "capacity": 120
       },
       "weekday": 4,
       "starts_at": "08:30",
@@ -3388,7 +3485,8 @@
         "id": "c81a0c5d-8665-5e0b-90ad-4c4f8ef3aaf8",
         "name": "101",
         "building_id": "a3e21f24-ec61-5a07-9ab3-499ffd08a18b",
-        "building_name": "Главный корпус"
+        "building_name": "Главный корпус",
+        "capacity": 120
       },
       "weekday": 4,
       "starts_at": "08:30",
@@ -3413,7 +3511,8 @@
         "id": "c81a0c5d-8665-5e0b-90ad-4c4f8ef3aaf8",
         "name": "101",
         "building_id": "a3e21f24-ec61-5a07-9ab3-499ffd08a18b",
-        "building_name": "Главный корпус"
+        "building_name": "Главный корпус",
+        "capacity": 120
       },
       "weekday": 5,
       "starts_at": "08:30",
@@ -3438,7 +3537,8 @@
         "id": "c81a0c5d-8665-5e0b-90ad-4c4f8ef3aaf8",
         "name": "101",
         "building_id": "a3e21f24-ec61-5a07-9ab3-499ffd08a18b",
-        "building_name": "Главный корпус"
+        "building_name": "Главный корпус",
+        "capacity": 120
       },
       "weekday": 5,
       "starts_at": "08:30",
@@ -3463,7 +3563,8 @@
         "id": "c81a0c5d-8665-5e0b-90ad-4c4f8ef3aaf8",
         "name": "101",
         "building_id": "a3e21f24-ec61-5a07-9ab3-499ffd08a18b",
-        "building_name": "Главный корпус"
+        "building_name": "Главный корпус",
+        "capacity": 120
       },
       "weekday": 1,
       "starts_at": "10:00",
@@ -3488,7 +3589,8 @@
         "id": "c81a0c5d-8665-5e0b-90ad-4c4f8ef3aaf8",
         "name": "101",
         "building_id": "a3e21f24-ec61-5a07-9ab3-499ffd08a18b",
-        "building_name": "Главный корпус"
+        "building_name": "Главный корпус",
+        "capacity": 120
       },
       "weekday": 1,
       "starts_at": "10:00",
@@ -3513,7 +3615,8 @@
         "id": "c079dc4f-6598-588e-819d-509e9430446a",
         "name": "102",
         "building_id": "a3e21f24-ec61-5a07-9ab3-499ffd08a18b",
-        "building_name": "Главный корпус"
+        "building_name": "Главный корпус",
+        "capacity": 120
       },
       "weekday": 1,
       "starts_at": "08:30",
@@ -3538,7 +3641,8 @@
         "id": "c079dc4f-6598-588e-819d-509e9430446a",
         "name": "102",
         "building_id": "a3e21f24-ec61-5a07-9ab3-499ffd08a18b",
-        "building_name": "Главный корпус"
+        "building_name": "Главный корпус",
+        "capacity": 120
       },
       "weekday": 1,
       "starts_at": "08:30",
@@ -3563,7 +3667,8 @@
         "id": "c079dc4f-6598-588e-819d-509e9430446a",
         "name": "102",
         "building_id": "a3e21f24-ec61-5a07-9ab3-499ffd08a18b",
-        "building_name": "Главный корпус"
+        "building_name": "Главный корпус",
+        "capacity": 120
       },
       "weekday": 1,
       "starts_at": "08:30",
@@ -3588,7 +3693,8 @@
         "id": "c079dc4f-6598-588e-819d-509e9430446a",
         "name": "102",
         "building_id": "a3e21f24-ec61-5a07-9ab3-499ffd08a18b",
-        "building_name": "Главный корпус"
+        "building_name": "Главный корпус",
+        "capacity": 120
       },
       "weekday": 2,
       "starts_at": "08:30",
@@ -3613,7 +3719,8 @@
         "id": "c079dc4f-6598-588e-819d-509e9430446a",
         "name": "102",
         "building_id": "a3e21f24-ec61-5a07-9ab3-499ffd08a18b",
-        "building_name": "Главный корпус"
+        "building_name": "Главный корпус",
+        "capacity": 120
       },
       "weekday": 2,
       "starts_at": "08:30",
@@ -3638,7 +3745,8 @@
         "id": "c079dc4f-6598-588e-819d-509e9430446a",
         "name": "102",
         "building_id": "a3e21f24-ec61-5a07-9ab3-499ffd08a18b",
-        "building_name": "Главный корпус"
+        "building_name": "Главный корпус",
+        "capacity": 120
       },
       "weekday": 2,
       "starts_at": "08:30",
@@ -3663,7 +3771,8 @@
         "id": "c079dc4f-6598-588e-819d-509e9430446a",
         "name": "102",
         "building_id": "a3e21f24-ec61-5a07-9ab3-499ffd08a18b",
-        "building_name": "Главный корпус"
+        "building_name": "Главный корпус",
+        "capacity": 120
       },
       "weekday": 3,
       "starts_at": "08:30",
@@ -3688,7 +3797,8 @@
         "id": "c079dc4f-6598-588e-819d-509e9430446a",
         "name": "102",
         "building_id": "a3e21f24-ec61-5a07-9ab3-499ffd08a18b",
-        "building_name": "Главный корпус"
+        "building_name": "Главный корпус",
+        "capacity": 120
       },
       "weekday": 3,
       "starts_at": "08:30",
@@ -3713,7 +3823,8 @@
         "id": "c079dc4f-6598-588e-819d-509e9430446a",
         "name": "102",
         "building_id": "a3e21f24-ec61-5a07-9ab3-499ffd08a18b",
-        "building_name": "Главный корпус"
+        "building_name": "Главный корпус",
+        "capacity": 120
       },
       "weekday": 3,
       "starts_at": "08:30",
@@ -3738,7 +3849,8 @@
         "id": "c079dc4f-6598-588e-819d-509e9430446a",
         "name": "102",
         "building_id": "a3e21f24-ec61-5a07-9ab3-499ffd08a18b",
-        "building_name": "Главный корпус"
+        "building_name": "Главный корпус",
+        "capacity": 120
       },
       "weekday": 4,
       "starts_at": "08:30",
@@ -3763,7 +3875,8 @@
         "id": "c079dc4f-6598-588e-819d-509e9430446a",
         "name": "102",
         "building_id": "a3e21f24-ec61-5a07-9ab3-499ffd08a18b",
-        "building_name": "Главный корпус"
+        "building_name": "Главный корпус",
+        "capacity": 120
       },
       "weekday": 4,
       "starts_at": "08:30",
@@ -3788,7 +3901,8 @@
         "id": "c079dc4f-6598-588e-819d-509e9430446a",
         "name": "102",
         "building_id": "a3e21f24-ec61-5a07-9ab3-499ffd08a18b",
-        "building_name": "Главный корпус"
+        "building_name": "Главный корпус",
+        "capacity": 120
       },
       "weekday": 4,
       "starts_at": "08:30",
@@ -3813,7 +3927,8 @@
         "id": "c079dc4f-6598-588e-819d-509e9430446a",
         "name": "102",
         "building_id": "a3e21f24-ec61-5a07-9ab3-499ffd08a18b",
-        "building_name": "Главный корпус"
+        "building_name": "Главный корпус",
+        "capacity": 120
       },
       "weekday": 5,
       "starts_at": "08:30",
@@ -3838,7 +3953,8 @@
         "id": "c079dc4f-6598-588e-819d-509e9430446a",
         "name": "102",
         "building_id": "a3e21f24-ec61-5a07-9ab3-499ffd08a18b",
-        "building_name": "Главный корпус"
+        "building_name": "Главный корпус",
+        "capacity": 120
       },
       "weekday": 5,
       "starts_at": "08:30",
@@ -3863,7 +3979,8 @@
         "id": "c079dc4f-6598-588e-819d-509e9430446a",
         "name": "102",
         "building_id": "a3e21f24-ec61-5a07-9ab3-499ffd08a18b",
-        "building_name": "Главный корпус"
+        "building_name": "Главный корпус",
+        "capacity": 120
       },
       "weekday": 5,
       "starts_at": "08:30",
@@ -3888,7 +4005,8 @@
         "id": "c079dc4f-6598-588e-819d-509e9430446a",
         "name": "102",
         "building_id": "a3e21f24-ec61-5a07-9ab3-499ffd08a18b",
-        "building_name": "Главный корпус"
+        "building_name": "Главный корпус",
+        "capacity": 120
       },
       "weekday": 1,
       "starts_at": "10:00",
@@ -3913,7 +4031,8 @@
         "id": "c079dc4f-6598-588e-819d-509e9430446a",
         "name": "102",
         "building_id": "a3e21f24-ec61-5a07-9ab3-499ffd08a18b",
-        "building_name": "Главный корпус"
+        "building_name": "Главный корпус",
+        "capacity": 120
       },
       "weekday": 1,
       "starts_at": "10:00",
@@ -3938,7 +4057,8 @@
         "id": "c079dc4f-6598-588e-819d-509e9430446a",
         "name": "102",
         "building_id": "a3e21f24-ec61-5a07-9ab3-499ffd08a18b",
-        "building_name": "Главный корпус"
+        "building_name": "Главный корпус",
+        "capacity": 120
       },
       "weekday": 1,
       "starts_at": "10:00",
@@ -3963,7 +4083,8 @@
         "id": "7a76e870-d0e2-5c70-8d75-25988a877e58",
         "name": "103",
         "building_id": "a3e21f24-ec61-5a07-9ab3-499ffd08a18b",
-        "building_name": "Главный корпус"
+        "building_name": "Главный корпус",
+        "capacity": 120
       },
       "weekday": 1,
       "starts_at": "08:30",
@@ -3988,7 +4109,8 @@
         "id": "7a76e870-d0e2-5c70-8d75-25988a877e58",
         "name": "103",
         "building_id": "a3e21f24-ec61-5a07-9ab3-499ffd08a18b",
-        "building_name": "Главный корпус"
+        "building_name": "Главный корпус",
+        "capacity": 120
       },
       "weekday": 1,
       "starts_at": "08:30",
@@ -4013,7 +4135,8 @@
         "id": "7a76e870-d0e2-5c70-8d75-25988a877e58",
         "name": "103",
         "building_id": "a3e21f24-ec61-5a07-9ab3-499ffd08a18b",
-        "building_name": "Главный корпус"
+        "building_name": "Главный корпус",
+        "capacity": 120
       },
       "weekday": 1,
       "starts_at": "08:30",
@@ -4038,7 +4161,8 @@
         "id": "7a76e870-d0e2-5c70-8d75-25988a877e58",
         "name": "103",
         "building_id": "a3e21f24-ec61-5a07-9ab3-499ffd08a18b",
-        "building_name": "Главный корпус"
+        "building_name": "Главный корпус",
+        "capacity": 120
       },
       "weekday": 2,
       "starts_at": "08:30",
@@ -4063,7 +4187,8 @@
         "id": "7a76e870-d0e2-5c70-8d75-25988a877e58",
         "name": "103",
         "building_id": "a3e21f24-ec61-5a07-9ab3-499ffd08a18b",
-        "building_name": "Главный корпус"
+        "building_name": "Главный корпус",
+        "capacity": 120
       },
       "weekday": 2,
       "starts_at": "08:30",
@@ -4088,7 +4213,8 @@
         "id": "7a76e870-d0e2-5c70-8d75-25988a877e58",
         "name": "103",
         "building_id": "a3e21f24-ec61-5a07-9ab3-499ffd08a18b",
-        "building_name": "Главный корпус"
+        "building_name": "Главный корпус",
+        "capacity": 120
       },
       "weekday": 2,
       "starts_at": "08:30",
@@ -4113,7 +4239,8 @@
         "id": "7a76e870-d0e2-5c70-8d75-25988a877e58",
         "name": "103",
         "building_id": "a3e21f24-ec61-5a07-9ab3-499ffd08a18b",
-        "building_name": "Главный корпус"
+        "building_name": "Главный корпус",
+        "capacity": 120
       },
       "weekday": 3,
       "starts_at": "08:30",
@@ -4138,7 +4265,8 @@
         "id": "7a76e870-d0e2-5c70-8d75-25988a877e58",
         "name": "103",
         "building_id": "a3e21f24-ec61-5a07-9ab3-499ffd08a18b",
-        "building_name": "Главный корпус"
+        "building_name": "Главный корпус",
+        "capacity": 120
       },
       "weekday": 3,
       "starts_at": "08:30",
@@ -4163,7 +4291,8 @@
         "id": "7a76e870-d0e2-5c70-8d75-25988a877e58",
         "name": "103",
         "building_id": "a3e21f24-ec61-5a07-9ab3-499ffd08a18b",
-        "building_name": "Главный корпус"
+        "building_name": "Главный корпус",
+        "capacity": 120
       },
       "weekday": 3,
       "starts_at": "08:30",
@@ -4188,7 +4317,8 @@
         "id": "7a76e870-d0e2-5c70-8d75-25988a877e58",
         "name": "103",
         "building_id": "a3e21f24-ec61-5a07-9ab3-499ffd08a18b",
-        "building_name": "Главный корпус"
+        "building_name": "Главный корпус",
+        "capacity": 120
       },
       "weekday": 4,
       "starts_at": "08:30",
@@ -4213,7 +4343,8 @@
         "id": "7a76e870-d0e2-5c70-8d75-25988a877e58",
         "name": "103",
         "building_id": "a3e21f24-ec61-5a07-9ab3-499ffd08a18b",
-        "building_name": "Главный корпус"
+        "building_name": "Главный корпус",
+        "capacity": 120
       },
       "weekday": 4,
       "starts_at": "08:30",
@@ -4238,7 +4369,8 @@
         "id": "7a76e870-d0e2-5c70-8d75-25988a877e58",
         "name": "103",
         "building_id": "a3e21f24-ec61-5a07-9ab3-499ffd08a18b",
-        "building_name": "Главный корпус"
+        "building_name": "Главный корпус",
+        "capacity": 120
       },
       "weekday": 4,
       "starts_at": "08:30",
@@ -4263,7 +4395,8 @@
         "id": "7a76e870-d0e2-5c70-8d75-25988a877e58",
         "name": "103",
         "building_id": "a3e21f24-ec61-5a07-9ab3-499ffd08a18b",
-        "building_name": "Главный корпус"
+        "building_name": "Главный корпус",
+        "capacity": 120
       },
       "weekday": 5,
       "starts_at": "08:30",
@@ -4288,7 +4421,8 @@
         "id": "7a76e870-d0e2-5c70-8d75-25988a877e58",
         "name": "103",
         "building_id": "a3e21f24-ec61-5a07-9ab3-499ffd08a18b",
-        "building_name": "Главный корпус"
+        "building_name": "Главный корпус",
+        "capacity": 120
       },
       "weekday": 5,
       "starts_at": "08:30",
@@ -4313,7 +4447,8 @@
         "id": "7a76e870-d0e2-5c70-8d75-25988a877e58",
         "name": "103",
         "building_id": "a3e21f24-ec61-5a07-9ab3-499ffd08a18b",
-        "building_name": "Главный корпус"
+        "building_name": "Главный корпус",
+        "capacity": 120
       },
       "weekday": 5,
       "starts_at": "08:30",
@@ -4338,7 +4473,8 @@
         "id": "c81a0c5d-8665-5e0b-90ad-4c4f8ef3aaf8",
         "name": "101",
         "building_id": "a3e21f24-ec61-5a07-9ab3-499ffd08a18b",
-        "building_name": "Главный корпус"
+        "building_name": "Главный корпус",
+        "capacity": 120
       },
       "weekday": 2,
       "starts_at": "10:00",
@@ -4363,7 +4499,8 @@
         "id": "c81a0c5d-8665-5e0b-90ad-4c4f8ef3aaf8",
         "name": "101",
         "building_id": "a3e21f24-ec61-5a07-9ab3-499ffd08a18b",
-        "building_name": "Главный корпус"
+        "building_name": "Главный корпус",
+        "capacity": 120
       },
       "weekday": 2,
       "starts_at": "10:00",
@@ -4388,7 +4525,8 @@
         "id": "c81a0c5d-8665-5e0b-90ad-4c4f8ef3aaf8",
         "name": "101",
         "building_id": "a3e21f24-ec61-5a07-9ab3-499ffd08a18b",
-        "building_name": "Главный корпус"
+        "building_name": "Главный корпус",
+        "capacity": 120
       },
       "weekday": 2,
       "starts_at": "10:00",
@@ -4413,7 +4551,8 @@
         "id": "b5ef3458-4d8a-515e-95fb-28d26ed2a3d1",
         "name": "104",
         "building_id": "a3e21f24-ec61-5a07-9ab3-499ffd08a18b",
-        "building_name": "Главный корпус"
+        "building_name": "Главный корпус",
+        "capacity": 30
       },
       "weekday": 2,
       "starts_at": "10:00",
@@ -4438,7 +4577,8 @@
         "id": "b5ef3458-4d8a-515e-95fb-28d26ed2a3d1",
         "name": "104",
         "building_id": "a3e21f24-ec61-5a07-9ab3-499ffd08a18b",
-        "building_name": "Главный корпус"
+        "building_name": "Главный корпус",
+        "capacity": 30
       },
       "weekday": 3,
       "starts_at": "10:00",
@@ -4463,7 +4603,8 @@
         "id": "501d2047-a5b9-59e1-a8cb-cbe0b74b86eb",
         "name": "105",
         "building_id": "a3e21f24-ec61-5a07-9ab3-499ffd08a18b",
-        "building_name": "Главный корпус"
+        "building_name": "Главный корпус",
+        "capacity": 30
       },
       "weekday": 3,
       "starts_at": "10:00",
@@ -4488,7 +4629,8 @@
         "id": "b5ef3458-4d8a-515e-95fb-28d26ed2a3d1",
         "name": "104",
         "building_id": "a3e21f24-ec61-5a07-9ab3-499ffd08a18b",
-        "building_name": "Главный корпус"
+        "building_name": "Главный корпус",
+        "capacity": 30
       },
       "weekday": 4,
       "starts_at": "10:00",
@@ -4513,7 +4655,8 @@
         "id": "501d2047-a5b9-59e1-a8cb-cbe0b74b86eb",
         "name": "105",
         "building_id": "a3e21f24-ec61-5a07-9ab3-499ffd08a18b",
-        "building_name": "Главный корпус"
+        "building_name": "Главный корпус",
+        "capacity": 30
       },
       "weekday": 4,
       "starts_at": "10:00",
@@ -4538,7 +4681,8 @@
         "id": "501d2047-a5b9-59e1-a8cb-cbe0b74b86eb",
         "name": "105",
         "building_id": "a3e21f24-ec61-5a07-9ab3-499ffd08a18b",
-        "building_name": "Главный корпус"
+        "building_name": "Главный корпус",
+        "capacity": 30
       },
       "weekday": 2,
       "starts_at": "10:00",
@@ -4563,7 +4707,8 @@
         "id": "b5ef3458-4d8a-515e-95fb-28d26ed2a3d1",
         "name": "104",
         "building_id": "a3e21f24-ec61-5a07-9ab3-499ffd08a18b",
-        "building_name": "Главный корпус"
+        "building_name": "Главный корпус",
+        "capacity": 30
       },
       "weekday": 5,
       "starts_at": "10:00",
@@ -4588,7 +4733,8 @@
         "id": "b5ef3458-4d8a-515e-95fb-28d26ed2a3d1",
         "name": "104",
         "building_id": "a3e21f24-ec61-5a07-9ab3-499ffd08a18b",
-        "building_name": "Главный корпус"
+        "building_name": "Главный корпус",
+        "capacity": 30
       },
       "weekday": 5,
       "starts_at": "11:40",
@@ -4613,7 +4759,8 @@
         "id": "b5ef3458-4d8a-515e-95fb-28d26ed2a3d1",
         "name": "104",
         "building_id": "a3e21f24-ec61-5a07-9ab3-499ffd08a18b",
-        "building_name": "Главный корпус"
+        "building_name": "Главный корпус",
+        "capacity": 30
       },
       "weekday": 1,
       "starts_at": "11:40",
@@ -4638,7 +4785,8 @@
         "id": "b5ef3458-4d8a-515e-95fb-28d26ed2a3d1",
         "name": "104",
         "building_id": "a3e21f24-ec61-5a07-9ab3-499ffd08a18b",
-        "building_name": "Главный корпус"
+        "building_name": "Главный корпус",
+        "capacity": 30
       },
       "weekday": 2,
       "starts_at": "11:40",
@@ -4663,7 +4811,8 @@
         "id": "501d2047-a5b9-59e1-a8cb-cbe0b74b86eb",
         "name": "105",
         "building_id": "a3e21f24-ec61-5a07-9ab3-499ffd08a18b",
-        "building_name": "Главный корпус"
+        "building_name": "Главный корпус",
+        "capacity": 30
       },
       "weekday": 2,
       "starts_at": "11:40",
@@ -4688,7 +4837,8 @@
         "id": "501d2047-a5b9-59e1-a8cb-cbe0b74b86eb",
         "name": "105",
         "building_id": "a3e21f24-ec61-5a07-9ab3-499ffd08a18b",
-        "building_name": "Главный корпус"
+        "building_name": "Главный корпус",
+        "capacity": 30
       },
       "weekday": 5,
       "starts_at": "10:00",
@@ -4713,7 +4863,8 @@
         "id": "e5e0e83f-5049-58e0-8fc9-f10178bc0899",
         "name": "106",
         "building_id": "a3e21f24-ec61-5a07-9ab3-499ffd08a18b",
-        "building_name": "Главный корпус"
+        "building_name": "Главный корпус",
+        "capacity": 30
       },
       "weekday": 2,
       "starts_at": "10:00",
@@ -4738,7 +4889,8 @@
         "id": "e5e0e83f-5049-58e0-8fc9-f10178bc0899",
         "name": "106",
         "building_id": "a3e21f24-ec61-5a07-9ab3-499ffd08a18b",
-        "building_name": "Главный корпус"
+        "building_name": "Главный корпус",
+        "capacity": 30
       },
       "weekday": 3,
       "starts_at": "10:00",
@@ -4763,7 +4915,8 @@
         "id": "e5e0e83f-5049-58e0-8fc9-f10178bc0899",
         "name": "106",
         "building_id": "a3e21f24-ec61-5a07-9ab3-499ffd08a18b",
-        "building_name": "Главный корпус"
+        "building_name": "Главный корпус",
+        "capacity": 30
       },
       "weekday": 4,
       "starts_at": "10:00",
@@ -4788,7 +4941,8 @@
         "id": "c70c0ee5-51aa-506e-9037-6b9e96816b67",
         "name": "201",
         "building_id": "a3e21f24-ec61-5a07-9ab3-499ffd08a18b",
-        "building_name": "Главный корпус"
+        "building_name": "Главный корпус",
+        "capacity": 30
       },
       "weekday": 3,
       "starts_at": "10:00",
@@ -4813,7 +4967,8 @@
         "id": "c70c0ee5-51aa-506e-9037-6b9e96816b67",
         "name": "201",
         "building_id": "a3e21f24-ec61-5a07-9ab3-499ffd08a18b",
-        "building_name": "Главный корпус"
+        "building_name": "Главный корпус",
+        "capacity": 30
       },
       "weekday": 4,
       "starts_at": "10:00",
@@ -4838,7 +4993,8 @@
         "id": "e5e0e83f-5049-58e0-8fc9-f10178bc0899",
         "name": "106",
         "building_id": "a3e21f24-ec61-5a07-9ab3-499ffd08a18b",
-        "building_name": "Главный корпус"
+        "building_name": "Главный корпус",
+        "capacity": 30
       },
       "weekday": 5,
       "starts_at": "10:00",
@@ -4863,7 +5019,8 @@
         "id": "c27cc1d9-87fe-57de-b13d-1ffbeac8f23f",
         "name": "202",
         "building_id": "a3e21f24-ec61-5a07-9ab3-499ffd08a18b",
-        "building_name": "Главный корпус"
+        "building_name": "Главный корпус",
+        "capacity": 30
       },
       "weekday": 4,
       "starts_at": "10:00",
@@ -4888,7 +5045,8 @@
         "id": "c70c0ee5-51aa-506e-9037-6b9e96816b67",
         "name": "201",
         "building_id": "a3e21f24-ec61-5a07-9ab3-499ffd08a18b",
-        "building_name": "Главный корпус"
+        "building_name": "Главный корпус",
+        "capacity": 30
       },
       "weekday": 2,
       "starts_at": "10:00",
@@ -4913,7 +5071,8 @@
         "id": "e5e0e83f-5049-58e0-8fc9-f10178bc0899",
         "name": "106",
         "building_id": "a3e21f24-ec61-5a07-9ab3-499ffd08a18b",
-        "building_name": "Главный корпус"
+        "building_name": "Главный корпус",
+        "capacity": 30
       },
       "weekday": 2,
       "starts_at": "11:40",
@@ -4938,7 +5097,8 @@
         "id": "c70c0ee5-51aa-506e-9037-6b9e96816b67",
         "name": "201",
         "building_id": "a3e21f24-ec61-5a07-9ab3-499ffd08a18b",
-        "building_name": "Главный корпус"
+        "building_name": "Главный корпус",
+        "capacity": 30
       },
       "weekday": 5,
       "starts_at": "10:00",
@@ -4963,7 +5123,8 @@
         "id": "501d2047-a5b9-59e1-a8cb-cbe0b74b86eb",
         "name": "105",
         "building_id": "a3e21f24-ec61-5a07-9ab3-499ffd08a18b",
-        "building_name": "Главный корпус"
+        "building_name": "Главный корпус",
+        "capacity": 30
       },
       "weekday": 5,
       "starts_at": "11:40",
@@ -4988,7 +5149,8 @@
         "id": "c27cc1d9-87fe-57de-b13d-1ffbeac8f23f",
         "name": "202",
         "building_id": "a3e21f24-ec61-5a07-9ab3-499ffd08a18b",
-        "building_name": "Главный корпус"
+        "building_name": "Главный корпус",
+        "capacity": 30
       },
       "weekday": 3,
       "starts_at": "10:00",
@@ -5013,7 +5175,8 @@
         "id": "501d2047-a5b9-59e1-a8cb-cbe0b74b86eb",
         "name": "105",
         "building_id": "a3e21f24-ec61-5a07-9ab3-499ffd08a18b",
-        "building_name": "Главный корпус"
+        "building_name": "Главный корпус",
+        "capacity": 30
       },
       "weekday": 1,
       "starts_at": "11:40",
@@ -5038,7 +5201,8 @@
         "id": "c70c0ee5-51aa-506e-9037-6b9e96816b67",
         "name": "201",
         "building_id": "a3e21f24-ec61-5a07-9ab3-499ffd08a18b",
-        "building_name": "Главный корпус"
+        "building_name": "Главный корпус",
+        "capacity": 30
       },
       "weekday": 2,
       "starts_at": "11:40",
@@ -5063,7 +5227,8 @@
         "id": "c27cc1d9-87fe-57de-b13d-1ffbeac8f23f",
         "name": "202",
         "building_id": "a3e21f24-ec61-5a07-9ab3-499ffd08a18b",
-        "building_name": "Главный корпус"
+        "building_name": "Главный корпус",
+        "capacity": 30
       },
       "weekday": 2,
       "starts_at": "10:00",
@@ -5088,7 +5253,8 @@
         "id": "c27cc1d9-87fe-57de-b13d-1ffbeac8f23f",
         "name": "202",
         "building_id": "a3e21f24-ec61-5a07-9ab3-499ffd08a18b",
-        "building_name": "Главный корпус"
+        "building_name": "Главный корпус",
+        "capacity": 30
       },
       "weekday": 2,
       "starts_at": "11:40",
@@ -5113,7 +5279,8 @@
         "id": "c27cc1d9-87fe-57de-b13d-1ffbeac8f23f",
         "name": "202",
         "building_id": "a3e21f24-ec61-5a07-9ab3-499ffd08a18b",
-        "building_name": "Главный корпус"
+        "building_name": "Главный корпус",
+        "capacity": 30
       },
       "weekday": 5,
       "starts_at": "10:00",
@@ -5138,7 +5305,8 @@
         "id": "b5ef3458-4d8a-515e-95fb-28d26ed2a3d1",
         "name": "104",
         "building_id": "a3e21f24-ec61-5a07-9ab3-499ffd08a18b",
-        "building_name": "Главный корпус"
+        "building_name": "Главный корпус",
+        "capacity": 30
       },
       "weekday": 3,
       "starts_at": "11:40",
@@ -5163,7 +5331,8 @@
         "id": "7453b88c-53fa-51f9-8790-94beef7f36c6",
         "name": "203",
         "building_id": "a3e21f24-ec61-5a07-9ab3-499ffd08a18b",
-        "building_name": "Главный корпус"
+        "building_name": "Главный корпус",
+        "capacity": 30
       },
       "weekday": 3,
       "starts_at": "10:00",
@@ -5188,7 +5357,8 @@
         "id": "7453b88c-53fa-51f9-8790-94beef7f36c6",
         "name": "203",
         "building_id": "a3e21f24-ec61-5a07-9ab3-499ffd08a18b",
-        "building_name": "Главный корпус"
+        "building_name": "Главный корпус",
+        "capacity": 30
       },
       "weekday": 4,
       "starts_at": "10:00",
@@ -5213,7 +5383,8 @@
         "id": "7453b88c-53fa-51f9-8790-94beef7f36c6",
         "name": "203",
         "building_id": "a3e21f24-ec61-5a07-9ab3-499ffd08a18b",
-        "building_name": "Главный корпус"
+        "building_name": "Главный корпус",
+        "capacity": 30
       },
       "weekday": 5,
       "starts_at": "10:00",
@@ -5238,7 +5409,8 @@
         "id": "b5ef3458-4d8a-515e-95fb-28d26ed2a3d1",
         "name": "104",
         "building_id": "a3e21f24-ec61-5a07-9ab3-499ffd08a18b",
-        "building_name": "Главный корпус"
+        "building_name": "Главный корпус",
+        "capacity": 30
       },
       "weekday": 1,
       "starts_at": "10:00",
@@ -5263,7 +5435,8 @@
         "id": "a157be8d-4e55-537f-9070-3278a5b2d5a3",
         "name": "204",
         "building_id": "a3e21f24-ec61-5a07-9ab3-499ffd08a18b",
-        "building_name": "Главный корпус"
+        "building_name": "Главный корпус",
+        "capacity": 30
       },
       "weekday": 3,
       "starts_at": "10:00",
@@ -5288,7 +5461,8 @@
         "id": "a157be8d-4e55-537f-9070-3278a5b2d5a3",
         "name": "204",
         "building_id": "a3e21f24-ec61-5a07-9ab3-499ffd08a18b",
-        "building_name": "Главный корпус"
+        "building_name": "Главный корпус",
+        "capacity": 30
       },
       "weekday": 4,
       "starts_at": "10:00",
@@ -5313,7 +5487,8 @@
         "id": "a157be8d-4e55-537f-9070-3278a5b2d5a3",
         "name": "204",
         "building_id": "a3e21f24-ec61-5a07-9ab3-499ffd08a18b",
-        "building_name": "Главный корпус"
+        "building_name": "Главный корпус",
+        "capacity": 30
       },
       "weekday": 5,
       "starts_at": "10:00",
@@ -5338,7 +5513,8 @@
         "id": "e5e0e83f-5049-58e0-8fc9-f10178bc0899",
         "name": "106",
         "building_id": "a3e21f24-ec61-5a07-9ab3-499ffd08a18b",
-        "building_name": "Главный корпус"
+        "building_name": "Главный корпус",
+        "capacity": 30
       },
       "weekday": 1,
       "starts_at": "11:40",
@@ -5363,7 +5539,8 @@
         "id": "b5ef3458-4d8a-515e-95fb-28d26ed2a3d1",
         "name": "104",
         "building_id": "a3e21f24-ec61-5a07-9ab3-499ffd08a18b",
-        "building_name": "Главный корпус"
+        "building_name": "Главный корпус",
+        "capacity": 30
       },
       "weekday": 1,
       "starts_at": "14:00",
@@ -5388,7 +5565,8 @@
         "id": "c70c0ee5-51aa-506e-9037-6b9e96816b67",
         "name": "201",
         "building_id": "a3e21f24-ec61-5a07-9ab3-499ffd08a18b",
-        "building_name": "Главный корпус"
+        "building_name": "Главный корпус",
+        "capacity": 30
       },
       "weekday": 1,
       "starts_at": "11:40",
@@ -5413,7 +5591,8 @@
         "id": "d1293926-af5a-5bc9-8436-14869e78580f",
         "name": "205",
         "building_id": "a3e21f24-ec61-5a07-9ab3-499ffd08a18b",
-        "building_name": "Главный корпус"
+        "building_name": "Главный корпус",
+        "capacity": 30
       },
       "weekday": 5,
       "starts_at": "10:00",
@@ -5438,7 +5617,8 @@
         "id": "d1293926-af5a-5bc9-8436-14869e78580f",
         "name": "205",
         "building_id": "a3e21f24-ec61-5a07-9ab3-499ffd08a18b",
-        "building_name": "Главный корпус"
+        "building_name": "Главный корпус",
+        "capacity": 30
       },
       "weekday": 3,
       "starts_at": "10:00",
@@ -5463,7 +5643,8 @@
         "id": "d1293926-af5a-5bc9-8436-14869e78580f",
         "name": "205",
         "building_id": "a3e21f24-ec61-5a07-9ab3-499ffd08a18b",
-        "building_name": "Главный корпус"
+        "building_name": "Главный корпус",
+        "capacity": 30
       },
       "weekday": 4,
       "starts_at": "10:00",
@@ -5488,7 +5669,8 @@
         "id": "501d2047-a5b9-59e1-a8cb-cbe0b74b86eb",
         "name": "105",
         "building_id": "a3e21f24-ec61-5a07-9ab3-499ffd08a18b",
-        "building_name": "Главный корпус"
+        "building_name": "Главный корпус",
+        "capacity": 30
       },
       "weekday": 3,
       "starts_at": "11:40",
@@ -5513,7 +5695,8 @@
         "id": "c27cc1d9-87fe-57de-b13d-1ffbeac8f23f",
         "name": "202",
         "building_id": "a3e21f24-ec61-5a07-9ab3-499ffd08a18b",
-        "building_name": "Главный корпус"
+        "building_name": "Главный корпус",
+        "capacity": 30
       },
       "weekday": 1,
       "starts_at": "11:40",
@@ -5538,7 +5721,8 @@
         "id": "b5ef3458-4d8a-515e-95fb-28d26ed2a3d1",
         "name": "104",
         "building_id": "a3e21f24-ec61-5a07-9ab3-499ffd08a18b",
-        "building_name": "Главный корпус"
+        "building_name": "Главный корпус",
+        "capacity": 30
       },
       "weekday": 4,
       "starts_at": "11:40",
@@ -5563,7 +5747,8 @@
         "id": "e5e0e83f-5049-58e0-8fc9-f10178bc0899",
         "name": "106",
         "building_id": "a3e21f24-ec61-5a07-9ab3-499ffd08a18b",
-        "building_name": "Главный корпус"
+        "building_name": "Главный корпус",
+        "capacity": 30
       },
       "weekday": 5,
       "starts_at": "11:40",
@@ -5588,7 +5773,8 @@
         "id": "b5ef3458-4d8a-515e-95fb-28d26ed2a3d1",
         "name": "104",
         "building_id": "a3e21f24-ec61-5a07-9ab3-499ffd08a18b",
-        "building_name": "Главный корпус"
+        "building_name": "Главный корпус",
+        "capacity": 30
       },
       "weekday": 3,
       "starts_at": "14:00",
@@ -5613,7 +5799,8 @@
         "id": "07c4b5d2-57e5-5491-a288-2af275d05dbf",
         "name": "L1",
         "building_id": "6d3e9cbe-e6cb-56e0-a251-d98ee072ba0f",
-        "building_name": "Лабораторный корпус"
+        "building_name": "Лабораторный корпус",
+        "capacity": 20
       },
       "weekday": 3,
       "starts_at": "11:40",
@@ -5638,7 +5825,8 @@
         "id": "07c4b5d2-57e5-5491-a288-2af275d05dbf",
         "name": "L1",
         "building_id": "6d3e9cbe-e6cb-56e0-a251-d98ee072ba0f",
-        "building_name": "Лабораторный корпус"
+        "building_name": "Лабораторный корпус",
+        "capacity": 20
       },
       "weekday": 4,
       "starts_at": "11:40",
@@ -5663,7 +5851,8 @@
         "id": "07c4b5d2-57e5-5491-a288-2af275d05dbf",
         "name": "L1",
         "building_id": "6d3e9cbe-e6cb-56e0-a251-d98ee072ba0f",
-        "building_name": "Лабораторный корпус"
+        "building_name": "Лабораторный корпус",
+        "capacity": 20
       },
       "weekday": 4,
       "starts_at": "11:40",
@@ -5688,7 +5877,8 @@
         "id": "07c4b5d2-57e5-5491-a288-2af275d05dbf",
         "name": "L1",
         "building_id": "6d3e9cbe-e6cb-56e0-a251-d98ee072ba0f",
-        "building_name": "Лабораторный корпус"
+        "building_name": "Лабораторный корпус",
+        "capacity": 20
       },
       "weekday": 1,
       "starts_at": "11:40",
@@ -5713,7 +5903,8 @@
         "id": "07c4b5d2-57e5-5491-a288-2af275d05dbf",
         "name": "L1",
         "building_id": "6d3e9cbe-e6cb-56e0-a251-d98ee072ba0f",
-        "building_name": "Лабораторный корпус"
+        "building_name": "Лабораторный корпус",
+        "capacity": 20
       },
       "weekday": 5,
       "starts_at": "11:40",
@@ -5738,7 +5929,8 @@
         "id": "07c4b5d2-57e5-5491-a288-2af275d05dbf",
         "name": "L1",
         "building_id": "6d3e9cbe-e6cb-56e0-a251-d98ee072ba0f",
-        "building_name": "Лабораторный корпус"
+        "building_name": "Лабораторный корпус",
+        "capacity": 20
       },
       "weekday": 1,
       "starts_at": "14:00",
@@ -5763,7 +5955,8 @@
         "id": "f90d3ff4-7966-5d89-a504-4b6e497dc3fa",
         "name": "L2",
         "building_id": "6d3e9cbe-e6cb-56e0-a251-d98ee072ba0f",
-        "building_name": "Лабораторный корпус"
+        "building_name": "Лабораторный корпус",
+        "capacity": 20
       },
       "weekday": 3,
       "starts_at": "11:40",
@@ -5788,7 +5981,8 @@
         "id": "f90d3ff4-7966-5d89-a504-4b6e497dc3fa",
         "name": "L2",
         "building_id": "6d3e9cbe-e6cb-56e0-a251-d98ee072ba0f",
-        "building_name": "Лабораторный корпус"
+        "building_name": "Лабораторный корпус",
+        "capacity": 20
       },
       "weekday": 4,
       "starts_at": "11:40",
@@ -5813,7 +6007,8 @@
         "id": "f90d3ff4-7966-5d89-a504-4b6e497dc3fa",
         "name": "L2",
         "building_id": "6d3e9cbe-e6cb-56e0-a251-d98ee072ba0f",
-        "building_name": "Лабораторный корпус"
+        "building_name": "Лабораторный корпус",
+        "capacity": 20
       },
       "weekday": 5,
       "starts_at": "11:40",
@@ -5838,7 +6033,8 @@
         "id": "f90d3ff4-7966-5d89-a504-4b6e497dc3fa",
         "name": "L2",
         "building_id": "6d3e9cbe-e6cb-56e0-a251-d98ee072ba0f",
-        "building_name": "Лабораторный корпус"
+        "building_name": "Лабораторный корпус",
+        "capacity": 20
       },
       "weekday": 4,
       "starts_at": "11:40",
@@ -5863,7 +6059,8 @@
         "id": "f90d3ff4-7966-5d89-a504-4b6e497dc3fa",
         "name": "L2",
         "building_id": "6d3e9cbe-e6cb-56e0-a251-d98ee072ba0f",
-        "building_name": "Лабораторный корпус"
+        "building_name": "Лабораторный корпус",
+        "capacity": 20
       },
       "weekday": 1,
       "starts_at": "11:40",
@@ -5888,7 +6085,8 @@
         "id": "07c4b5d2-57e5-5491-a288-2af275d05dbf",
         "name": "L1",
         "building_id": "6d3e9cbe-e6cb-56e0-a251-d98ee072ba0f",
-        "building_name": "Лабораторный корпус"
+        "building_name": "Лабораторный корпус",
+        "capacity": 20
       },
       "weekday": 1,
       "starts_at": "11:40",
@@ -5913,7 +6111,8 @@
         "id": "82207ffb-84c4-542c-be7e-7074ab66914c",
         "name": "L3",
         "building_id": "6d3e9cbe-e6cb-56e0-a251-d98ee072ba0f",
-        "building_name": "Лабораторный корпус"
+        "building_name": "Лабораторный корпус",
+        "capacity": 20
       },
       "weekday": 5,
       "starts_at": "11:40",
@@ -5938,7 +6137,8 @@
         "id": "f90d3ff4-7966-5d89-a504-4b6e497dc3fa",
         "name": "L2",
         "building_id": "6d3e9cbe-e6cb-56e0-a251-d98ee072ba0f",
-        "building_name": "Лабораторный корпус"
+        "building_name": "Лабораторный корпус",
+        "capacity": 20
       },
       "weekday": 1,
       "starts_at": "14:00",
@@ -5963,7 +6163,8 @@
         "id": "82207ffb-84c4-542c-be7e-7074ab66914c",
         "name": "L3",
         "building_id": "6d3e9cbe-e6cb-56e0-a251-d98ee072ba0f",
-        "building_name": "Лабораторный корпус"
+        "building_name": "Лабораторный корпус",
+        "capacity": 20
       },
       "weekday": 4,
       "starts_at": "11:40",
@@ -5988,7 +6189,8 @@
         "id": "07c4b5d2-57e5-5491-a288-2af275d05dbf",
         "name": "L1",
         "building_id": "6d3e9cbe-e6cb-56e0-a251-d98ee072ba0f",
-        "building_name": "Лабораторный корпус"
+        "building_name": "Лабораторный корпус",
+        "capacity": 20
       },
       "weekday": 2,
       "starts_at": "11:40",
@@ -6013,7 +6215,8 @@
         "id": "07c4b5d2-57e5-5491-a288-2af275d05dbf",
         "name": "L1",
         "building_id": "6d3e9cbe-e6cb-56e0-a251-d98ee072ba0f",
-        "building_name": "Лабораторный корпус"
+        "building_name": "Лабораторный корпус",
+        "capacity": 20
       },
       "weekday": 2,
       "starts_at": "11:40",
@@ -6038,7 +6241,8 @@
         "id": "e79926f4-8720-59ae-b613-beb81a878a8e",
         "name": "L4",
         "building_id": "6d3e9cbe-e6cb-56e0-a251-d98ee072ba0f",
-        "building_name": "Лабораторный корпус"
+        "building_name": "Лабораторный корпус",
+        "capacity": 20
       },
       "weekday": 4,
       "starts_at": "11:40",

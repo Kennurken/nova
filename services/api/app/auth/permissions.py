@@ -46,6 +46,9 @@ class Permission(StrEnum):
     # Rating (DF6): a group's, scoped by row, and the best student of each department.
     RATING_READ = "rating:read"
     DEPARTMENT_BEST_READ = "rating:department_best"
+    # Room booking (DF2): occupancy is seen by all, booking is for staff who hold classes.
+    BOOKINGS_READ = "bookings:read"
+    ROOMS_BOOK = "rooms:book"
 
 
 _EVERYONE: Final = frozenset(UNIVERSITY_ROLES)
@@ -79,6 +82,8 @@ GRANTS: Final[dict[Permission, frozenset[UniversityRole]]] = {
     Permission.DEPARTMENT_BEST_READ: frozenset(
         {"teacher", "dean_office", "rectorate", "university_admin"}
     ),
+    Permission.BOOKINGS_READ: _EVERYONE,
+    Permission.ROOMS_BOOK: frozenset({"teacher", "curator", "university_admin"}),
 }
 
 # Marker attribute on dependencies produced by `permit`, read by the route coverage test.

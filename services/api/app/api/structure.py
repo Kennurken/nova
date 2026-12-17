@@ -88,6 +88,7 @@ class RoomOut(BaseModel):
     id: uuid.UUID
     building_id: uuid.UUID
     name: str
+    capacity: int | None = None  # seats; null when nobody measured the room
 
 
 @router.get("/faculties", summary="Faculties of my university")
@@ -136,11 +137,13 @@ async def list_rooms(
     limit: Limit = 200,
     offset: Offset = 0,
 ) -> list[RoomOut]:
-    query = select(Room.id, Room.building_id, Room.name)
+    query = select(Room.id, Room.building_id, Room.name, Room.capacity)
     if building_id is not None:
         query = query.where(Room.building_id == building_id)
     rows = await db.execute(query.order_by(Room.building_id, Room.name).limit(limit).offset(offset))
-    return [RoomOut(id=r.id, building_id=r.building_id, name=r.name) for r in rows]
+    return [
+        RoomOut(id=r.id, building_id=r.building_id, name=r.name, capacity=r.capacity) for r in rows
+    ]
 
 
 class RoomSlotOut(BaseModel):

@@ -97,6 +97,8 @@ export interface RoomOut {
   id: string;
   building_id: string;
   name: string;
+  /** Seats; null when nobody measured the room (DF10 never suggests it). Missing in old demo data. */
+  capacity?: number | null;
 }
 
 /**

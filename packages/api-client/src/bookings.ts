@@ -95,7 +95,10 @@ export function createBookingsApi(client: ApiClient) {
       }),
     mine: () => client.get<BookingOut[]>("/bookings/mine"),
     book: (body: BookingIn) => client.post<BookingOut>("/bookings", body),
-    /** One's own booking, or any as the university admin; another person's answers 404. */
+    /**
+     * One's own booking, or any as the university admin; another person's answers 404.
+     * A pair that is over answers 409 `booking_past`: it stays in the history.
+     */
     cancel: (id: string) => client.delete<undefined>(`/bookings/${id}`),
   };
 }

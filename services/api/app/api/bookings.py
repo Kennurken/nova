@@ -15,7 +15,7 @@ from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, Query, Request, status
 from pydantic import BaseModel, Field
-from sqlalchemy import Select, func, select, text
+from sqlalchemy import ColumnElement, Select, and_, func, or_, select, text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -58,6 +58,24 @@ def _short_name(full_name: str | None, login: str) -> str:
     if not parts:
         return login
     return f"{parts[0]} {parts[1][0]}." if len(parts) > 1 else parts[0]
+
+
+def _upcoming() -> ColumnElement[bool]:
+    """Condition on `RoomBooking` joined with its `PairSlot`: the pair has not ended yet.
+    Today's pairs that are over no longer count toward the limit and leave `/mine`."""
+    local = rules.local_now(_now())
+    today, now = local.date(), local.time().replace(tzinfo=None)
+    return or_(RoomBooking.day > today, and_(RoomBooking.day == today, PairSlot.ends_at > now))
+
+
+def _with_slot(query: Select) -> Select:  # type: ignore[type-arg]
+    return query.join(
+        PairSlot,
+        and_(
+            PairSlot.university_id == RoomBooking.university_id,
+            PairSlot.number == RoomBooking.slot,
+        ),
+    )
 
 
 # --- the grid ----------------------------------------------------------------------------
@@ -358,14 +376,11 @@ async def book_room(
         raise ApiError(409, "slot_taken", "A lesson is held in this room at that time")
 
     await _lock_person(db, user.account_id)
-    today = rules.local_now(_now()).date()
     active = await db.scalar(
-        select(func.count())
-        .select_from(RoomBooking)
-        .where(
+        _with_slot(select(func.count()).select_from(RoomBooking)).where(
             RoomBooking.booked_by == user.account_id,
             RoomBooking.cancelled_at.is_(None),
-            RoomBooking.day >= today,
+            _upcoming(),
         )
     )
     if (active or 0) >= rules.ACTIVE_LIMIT:
@@ -418,15 +433,15 @@ async def book_room(
 
 @router.get("/mine", summary="My upcoming bookings")
 async def my_bookings(user: Booker, db: TenantSession) -> list[BookingOut]:
-    today = rules.local_now(_now()).date()
     rows = await db.execute(
-        select(RoomBooking, PairSlot.starts_at, PairSlot.ends_at, User.full_name, User.login)
-        .join(PairSlot, PairSlot.number == RoomBooking.slot)
+        _with_slot(
+            select(RoomBooking, PairSlot.starts_at, PairSlot.ends_at, User.full_name, User.login)
+        )
         .join(User, User.id == RoomBooking.booked_by)
         .where(
             RoomBooking.booked_by == user.account_id,
             RoomBooking.cancelled_at.is_(None),
-            RoomBooking.day >= today,
+            _upcoming(),
         )
         .order_by(RoomBooking.day, RoomBooking.slot)
     )
@@ -449,7 +464,8 @@ async def my_bookings(user: Booker, db: TenantSession) -> list[BookingOut]:
 @router.delete(
     "/{booking_id}",
     status_code=status.HTTP_204_NO_CONTENT,
-    summary="Cancel a booking: one's own, or any as the university admin",
+    responses={409: {"model": ErrorBody}},
+    summary="Cancel an upcoming booking: one's own, or any as the university admin",
 )
 async def cancel_booking(
     booking_id: uuid.UUID, user: Booker, db: TenantSession, request: Request
@@ -462,6 +478,10 @@ async def cancel_booking(
     booking = (await db.execute(query.with_for_update())).scalar_one_or_none()
     if booking is None:
         raise NOT_FOUND
+    pair = await _slot(db, booking.slot)
+    if rules.date_problem(booking.day, pair.ends_at, _now()) == "date_past":
+        # The pair took place: cancelling it now would rewrite who used the room.
+        raise ApiError(409, "booking_past", "This pair is over and cannot be cancelled")
     booking.cancelled_at = _now()
     booking.cancelled_by = user.account_id
     audit(

@@ -49,6 +49,9 @@ class Permission(StrEnum):
     # Room booking (DF2): occupancy is seen by all, booking is for staff who hold classes.
     BOOKINGS_READ = "bookings:read"
     ROOMS_BOOK = "rooms:book"
+    # DF9: a student's own final-grade forecast, and the staff's "whose average fell".
+    FORECAST_READ = "forecast:read"
+    GRADE_SIGNALS_READ = "grades:signals"
 
 
 _EVERYONE: Final = frozenset(UNIVERSITY_ROLES)
@@ -84,6 +87,11 @@ GRANTS: Final[dict[Permission, frozenset[UniversityRole]]] = {
     ),
     Permission.BOOKINGS_READ: _EVERYONE,
     Permission.ROOMS_BOOK: frozenset({"teacher", "curator", "university_admin"}),
+    Permission.FORECAST_READ: STUDENTS,
+    # Everyone who already sees the group's averages in the rating, minus the students.
+    Permission.GRADE_SIGNALS_READ: frozenset(
+        {"teacher", "curator", "dean_office", "rectorate", "university_admin"}
+    ),
 }
 
 # Marker attribute on dependencies produced by `permit`, read by the route coverage test.

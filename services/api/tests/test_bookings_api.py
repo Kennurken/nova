@@ -257,3 +257,32 @@ async def test_the_database_refuses_a_double_booking(
             text("UPDATE room_bookings SET cancelled_at = now() WHERE id = :id"), {"id": first}
         )
         await insert(conn, "room_bookings", **values)  # a cancelled one frees the slot
+
+
+async def test_a_pair_that_is_over(
+    client: httpx.AsyncClient,
+    world: World,
+    room_202: uuid.UUID,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Today's ended pair leaves `/mine`, frees a place in the limit, cannot be cancelled."""
+    today = (await book(client, world, "teacher_y", room_202, "2026-12-14")).json()
+    for day in range(15, 24):  # nine more: ten upcoming in all
+        assert (
+            await book(client, world, "teacher_y", room_202, f"2026-12-{day}", 2)
+        ).status_code == 201
+    headers = await world.h(client, world.a.teacher_y)
+    full = await book(client, world, "teacher_y", room_202, "2026-12-24", 2)
+    assert full.json()["code"] == "too_many_bookings"
+
+    monkeypatch.setattr(bookings, "_now", lambda: datetime(2026, 12, 14, 6, 0, tzinfo=UTC))  # 11:00
+    mine = (await client.get("/bookings/mine", headers=headers)).json()
+    assert today["id"] not in [b["id"] for b in mine]
+    assert len(mine) == 9
+    assert (await book(client, world, "teacher_y", room_202, "2026-12-24", 2)).status_code == 201
+
+    for who in ("teacher_y", "admin"):
+        response = await client.delete(
+            f"/bookings/{today['id']}", headers=await world.h(client, getattr(world.a, who))
+        )
+        assert (response.status_code, response.json()["code"]) == (409, "booking_past"), who

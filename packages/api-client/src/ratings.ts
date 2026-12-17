@@ -38,7 +38,30 @@ export interface BestStudentOut {
   photo: string | null;
 }
 
-/** Typed calls for `/ratings/*` (DF6). */
+/** A student whose recent average fell (DF9). Same numbers as the student's own journal. */
+export interface SignalEntry {
+  student_id: string;
+  full_name: string | null;
+  /** Average of the class grades in the last `recent_days` up to the student's last one. */
+  recent: number;
+  /** Average of the class grades before that window. */
+  before: number;
+  drop: number;
+}
+
+export interface GroupSignalsOut {
+  group_id: string;
+  group_code: string;
+  term_id: string;
+  recent_days: number;
+  /** Grades needed on each side of the window. */
+  min_grades: number;
+  drop_at_least: number;
+  /** Biggest drop first. */
+  entries: SignalEntry[];
+}
+
+/** Typed calls for `/ratings/*` (DF6, DF9). */
 export function createRatingsApi(client: ApiClient) {
   return {
     group: (groupId: string, termId: string) =>
@@ -46,6 +69,11 @@ export function createRatingsApi(client: ApiClient) {
     /** Teachers, the dean's office, the rectorate and the admin; 403 for the rest. */
     departments: (termId: string) =>
       client.get<BestStudentOut[]>("/ratings/departments", { query: { term_id: termId } }),
+    /** Teachers of the group, its curator, the dean's office, the rectorate, the admin. */
+    signals: (groupId: string, termId: string) =>
+      client.get<GroupSignalsOut>(`/ratings/groups/${groupId}/signals`, {
+        query: { term_id: termId },
+      }),
   };
 }
 

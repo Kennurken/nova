@@ -147,6 +147,7 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
 export * from "./auth.js";
 export * from "./bookings.js";
 export * from "./contacts.js";
+export * from "./forecast.js";
 export * from "./grades.js";
 export * from "./leads.js";
 export * from "./profiles.js";

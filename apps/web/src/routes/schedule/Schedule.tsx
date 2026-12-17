@@ -15,6 +15,7 @@ import { WeekSkeleton } from "../../ui/PageSkeletons";
 import { EmptyState, ErrorState } from "../../ui/States";
 import { msToNextMinute, todayStatuses, type LessonStatus } from "./lessonStatus";
 import type { ScheduleSearch } from "./links";
+import { MyBookings } from "./MyBookings";
 
 /** How far the week's columns travel when the week changes, px. */
 const WEEK_SHIFT = 16;
@@ -237,6 +238,7 @@ export function Schedule({ initial, onSelectionChange }: ScheduleProps = {}) {
     <>
       <PageHeader title={t("schedule.title")} lede={t("schedule.lede")} />
       <div className="grid gap-16">
+        <MyBookings />
         <div className="flex flex-wrap items-end justify-between gap-12">
           {groups.length > 1 || isTeacher ? (
             <Select

@@ -3,7 +3,6 @@ import {
   useEffect,
   useLayoutEffect,
   useRef,
-  useSyncExternalStore,
   type PointerEvent as ReactPointerEvent,
   type ReactNode,
 } from "react";
@@ -12,25 +11,9 @@ import { useLocale } from "../../lib/i18n";
 import { animate, prefersReducedMotion } from "../../lib/motion";
 import { project } from "../../lib/plan/viewport";
 import { minutesOf, type RoomClass, type RoomNow } from "../../lib/roomStatus";
+import { useNarrow } from "../../lib/useNarrow";
 import { StatusChip } from "../../ui/StatusChip";
 import "./plan.css";
-
-const NARROW = "(max-width: 899.98px)";
-
-function subscribeNarrow(onChange: () => void) {
-  const query = typeof window.matchMedia === "function" ? window.matchMedia(NARROW) : null;
-  query?.addEventListener("change", onChange);
-  return () => query?.removeEventListener("change", onChange);
-}
-
-/** Below the `stack` breakpoint the card is a sheet at the bottom of the screen. */
-export function useNarrow(): boolean {
-  return useSyncExternalStore(
-    subscribeNarrow,
-    () => (typeof window.matchMedia === "function" ? window.matchMedia(NARROW).matches : false),
-    () => false,
-  );
-}
 
 export interface RoomDetailsProps {
   room: RoomOut;

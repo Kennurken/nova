@@ -1,10 +1,12 @@
 import type { RoomOut } from "@nova/api-client";
 import { Link } from "@tanstack/react-router";
-import { useLayoutEffect, useRef } from "react";
+import { Suspense, lazy, useLayoutEffect, useRef } from "react";
+import { withReload } from "../../lib/chunkReload";
 import { cx } from "../../lib/cx";
 import { useLocale } from "../../lib/i18n";
 import { motion } from "@nova/ui-tokens";
 import { animate, prefersReducedMotion } from "../../lib/motion";
+import { useNarrow } from "../../lib/useNarrow";
 import type { RoomClass, RoomNow } from "../../lib/roomStatus";
 import { buttonClass } from "../../ui/Button";
 import { RoomPlate } from "../../ui/RoomPlate";
@@ -45,21 +47,34 @@ const start = { x: layout.width - layout.pad - 28, y: corridorMid };
 /** From the far end of the corridor to the door of 201, in plan units. */
 export const ROUTE_PATH = `M ${start.x} ${start.y} H ${door.x + door.w / 2} V ${door.y + 8}`;
 
+const ParticleStage = lazy(withReload(() => import("../../ui/ParticleStage")));
+
 /**
- * The first screen (FE1.1): what Nova is in one line, two actions, and the product
- * itself on the right: the real FloorPlan with the way to room 201 and its door plate.
+ * The first screen (FE1.1, DF16): what Nova is in one line, two actions, and the N made of
+ * dots that part around the cursor. A phone has no cursor, so there the dots spell Nova
+ * and what a student finds in it. Under them the product itself: the real FloorPlan with
+ * the way to room 201 and its door plate.
  */
 export function Hero() {
   const { t } = useLocale();
+  const narrow = useNarrow();
+  const words = narrow
+    ? [t("app.name"), t("nav.schedule"), t("nav.map"), t("particles.grades"), t("particles.group")]
+    : ["N"];
   return (
     <section aria-labelledby="hero-title" className="bg-paper">
       <div
         className={cx(
           SITE_WIDTH,
-          "grid items-center gap-32 pt-[32px] pb-[56px]",
-          "stack:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] stack:gap-48 stack:pt-[72px] stack:pb-[96px]",
+          "grid items-center gap-24 pt-[20px] pb-[48px]",
+          "stack:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] stack:gap-48 stack:pt-[32px] stack:pb-[48px]",
         )}
       >
+        <div className="h-[9.5rem] stack:order-2 stack:h-[min(31rem,62dvh)]">
+          <Suspense fallback={null}>
+            <ParticleStage words={words} dots={1100} className="size-full" />
+          </Suspense>
+        </div>
         <div className="grid content-center gap-24">
           <h1 id="hero-title" className="text-display">
             {t("landing.hero.title")}
@@ -74,6 +89,8 @@ export function Hero() {
             </Link>
           </div>
         </div>
+      </div>
+      <div className={cx(SITE_WIDTH, "pb-[64px] stack:pb-[96px]")}>
         <HeroPlan />
       </div>
     </section>
@@ -137,7 +154,10 @@ function HeroPlan() {
   const { t } = useLocale();
   const { figure, route, plate, status } = useRouteMoment();
   return (
-    <figure ref={figure} className="grid gap-16">
+    <figure
+      ref={figure}
+      className="grid gap-16 stack:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] stack:items-start stack:gap-48"
+    >
       <div className="flex items-center gap-16">
         <span ref={plate} className="inline-flex shrink-0">
           <RoomPlate number={TARGET} size="xl" />

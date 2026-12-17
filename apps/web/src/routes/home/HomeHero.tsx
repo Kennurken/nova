@@ -1,5 +1,7 @@
 import type { Me, TermOut } from "@nova/api-client";
-import { useEffect, useLayoutEffect, useRef } from "react";
+import { Suspense, lazy, useEffect, useLayoutEffect, useRef } from "react";
+import { withReload } from "../../lib/chunkReload";
+import { useNarrow } from "../../lib/useNarrow";
 import { useLocale } from "../../lib/i18n";
 import { animate, staggerDelay } from "../../lib/motion";
 import { useHomeEntrance } from "./entrance";
@@ -27,6 +29,8 @@ function daypartOf(hour: number): Daypart {
   return "Evening";
 }
 
+const ParticleStage = lazy(withReload(() => import("../../ui/ParticleStage")));
+
 /** Entrance of the hero: its text lines rise 8 px and fade in, 40 ms apart. */
 const LINE_SHIFT = "8px";
 /** The drift starts after the lines have settled. */
@@ -35,11 +39,13 @@ const DRIFT_DELAY_MS = 900;
 /**
  * The greeting card at the top of every role home: a time-of-day greeting with the first
  * name (the page's `h1`), today's weekday and date, the term and its week, the university.
- * The only motion here is one entrance, then the slow gradient drift. Reduced motion: still.
+ * The only motion here is one entrance, then the slow gradient drift; on wide screens the
+ * brand N made of dots answers the cursor (DF16). Reduced motion: still.
  */
 export function HomeHero({ me }: { me: Me }) {
   const { t, locale } = useLocale();
   const entrance = useHomeEntrance();
+  const narrow = useNarrow();
   const today = useToday();
   const lines = useRef<HTMLDivElement>(null);
   const terms = useHomeLoad((api) => api.structure.listTerms({ on: today.iso }), [today.iso]);
@@ -80,10 +86,20 @@ export function HomeHero({ me }: { me: Me }) {
   return (
     <section
       aria-label={t("home.heroLabel")}
-      className="mb-16 overflow-hidden rounded-lg bg-grad-hero px-20 py-24 text-on-grad animate-grad-drift stack:px-28 stack:py-28"
+      className="relative mb-16 overflow-hidden rounded-lg bg-grad-hero px-20 py-24 text-on-grad animate-grad-drift stack:px-28 stack:py-28"
       style={entrance ? { animationDelay: `${DRIFT_DELAY_MS}ms` } : undefined}
     >
-      <div ref={lines} className="grid max-w-measure gap-8">
+      {narrow ? null : (
+        <Suspense fallback={null}>
+          <ParticleStage
+            words={["N"]}
+            dots={420}
+            tone="onGradient"
+            className="!absolute inset-y-0 right-0 w-[min(20rem,32%)]"
+          />
+        </Suspense>
+      )}
+      <div ref={lines} className="relative grid max-w-measure gap-8">
         <h1 className="text-headline">{greeting}</h1>
         <p className="text-lead text-on-grad-sub first-letter:uppercase">{date}</p>
         <p className="flex flex-wrap gap-x-16 gap-y-4 text-body font-medium text-on-grad-sub">

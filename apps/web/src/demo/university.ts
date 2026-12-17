@@ -79,6 +79,8 @@ export interface Room {
   name: string;
   building_id: string;
   building_name: string;
+  /** Seats; null when nobody measured the room (DF10 never suggests it). */
+  capacity?: number | null;
 }
 
 export interface Lesson {
@@ -112,6 +114,8 @@ interface Fixture {
   terms: Term[];
   staff: Staff[];
   rooms: Room[];
+  /** The university's pair grid (DF2), local times `HH:MM`. */
+  pair_slots: { number: number; starts_at: string; ends_at: string }[];
   faculties: Unit[];
   departments: (Unit & { faculty_id: string })[];
   groups: (Group & { admission_year: number })[];
@@ -139,6 +143,7 @@ export const PROFILES: readonly SeededProfile[] = data.profiles;
 export const SUBJECTS: readonly Subject[] = data.subjects;
 export const STUDENTS: readonly Student[] = data.students;
 export const LESSONS: readonly Lesson[] = data.lessons;
+export const PAIR_SLOTS: Fixture["pair_slots"] = data.pair_slots;
 
 const personByLogin = new Map<string, PersonRef>(
   [...STAFF, ...STUDENTS].map((p) => [p.login, { id: p.id, full_name: p.full_name }]),

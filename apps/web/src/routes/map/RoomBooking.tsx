@@ -1,5 +1,5 @@
 import { ApiError, type BookingCell, type PairSlotOut } from "@nova/api-client";
-import { useEffect, useId, useState, type FormEvent } from "react";
+import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { bookingsApi } from "../../lib/authStore";
 import { campusNow, minutesOfDay } from "../../lib/campusTime";
 import { cx } from "../../lib/cx";
@@ -41,6 +41,8 @@ export interface RoomBookingProps {
   buildingId: string;
   /** Teachers, curators and the university admin book; everyone else only looks. */
   canBook: boolean;
+  /** Open on this day with this pair's form ready, as the room finder picked it (DF10). */
+  initial?: { date: string; slot: number };
 }
 
 /**
@@ -48,17 +50,21 @@ export interface RoomBookingProps {
  * and by whom. Staff who may book take a free pair in two taps; their own booking can be
  * cancelled until the pair ends. Students see that a pair is taken, never by whom.
  */
-export function RoomBooking({ roomId, roomName, buildingId, canBook }: RoomBookingProps) {
+export function RoomBooking({ roomId, roomName, buildingId, canBook, initial }: RoomBookingProps) {
   const { t, locale } = useLocale();
   const headingId = useId();
   const today = campusNow().date;
-  const [date, setDate] = useState(today);
+  const [date, setDate] = useState(initial?.date ?? today);
   const [day, setDay] = useState<Day | null>(null);
   const [failed, setFailed] = useState(false);
   const [reload, setReload] = useState(0);
-  const [picking, setPicking] = useState<number | null>(null);
+  const [picking, setPicking] = useState<number | null>(canBook ? (initial?.slot ?? null) : null);
   const [purpose, setPurpose] = useState("");
   const [busy, setBusy] = useState<number | null>(null);
+  /** A pair the person tapped focuses its field; one the finder opened is only scrolled to. */
+  const [tapped, setTapped] = useState(false);
+  const formRef = useRef<HTMLFormElement>(null);
+  const scrolled = useRef(false);
   /** What went wrong, under the pair it happened to. */
   const [problem, setProblem] = useState<{ slot: number; text: string } | null>(null);
 
@@ -78,6 +84,12 @@ export function RoomBooking({ roomId, roomName, buildingId, canBook }: RoomBooki
       cancelled = true;
     };
   }, [date, roomId, buildingId, reload]);
+
+  useEffect(() => {
+    if (!day || scrolled.current || tapped) return;
+    scrolled.current = true;
+    formRef.current?.scrollIntoView?.({ block: "nearest" });
+  }, [day, tapped]);
 
   /** Another day: the half-filled form and its error belong to the old one. */
   function pickDate(next: string) {
@@ -270,6 +282,7 @@ export function RoomBooking({ roomId, roomName, buildingId, canBook }: RoomBooki
                       className="col-start-2 -ml-10 justify-self-start px-10"
                       aria-label={t("booking.bookPair", { number: slot.number, time })}
                       onClick={() => {
+                        setTapped(true);
                         setPicking(slot.number);
                         setProblem(null);
                       }}
@@ -289,13 +302,17 @@ export function RoomBooking({ roomId, roomName, buildingId, canBook }: RoomBooki
                   ) : null}
                 </div>
                 {open ? (
-                  <form onSubmit={(event) => void book(event, slot)} className="grid gap-8">
+                  <form
+                    ref={formRef}
+                    onSubmit={(event) => void book(event, slot)}
+                    className="grid gap-8"
+                  >
                     <TextField
                       label={t("booking.purpose")}
                       hint={t("booking.purposeHint")}
                       value={purpose}
                       maxLength={PURPOSE_MAX}
-                      autoFocus
+                      autoFocus={tapped}
                       onChange={(event) => setPurpose(event.target.value)}
                     />
                     <div className="flex flex-wrap gap-8">

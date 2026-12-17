@@ -11,7 +11,7 @@ import {
 } from "react";
 import { structureApi } from "../../lib/authStore";
 import { useAuth } from "../../lib/useAuth";
-import { buttonClass } from "../../ui/Button";
+import { Button, buttonClass } from "../../ui/Button";
 import { cx } from "../../lib/cx";
 import { useLocale } from "../../lib/i18n";
 import { nextInDirection } from "../../lib/plan/geometry";
@@ -21,6 +21,7 @@ import { PageHeader } from "../../ui/PageHeader";
 import { RoomPlate } from "../../ui/RoomPlate";
 import { PlanSkeleton } from "../../ui/PageSkeletons";
 import { EmptyState, ErrorState } from "../../ui/States";
+import { ChevronDownIcon } from "../../ui/icons";
 import { StatusChip } from "../../ui/StatusChip";
 import { TextField } from "../../ui/TextField";
 import { buildCampus } from "./campus";
@@ -31,6 +32,7 @@ import { MapCanvas, type MapCanvasHandle } from "./MapCanvas";
 import type { PlaceInfo } from "./PlanShapes";
 import { roomUses, type RoomUse } from "./roomUse";
 import { RoomBooking } from "./RoomBooking";
+import { RoomFinder } from "./RoomFinder";
 import { CloseButton, RoomDetails, RoomSheet } from "./RoomPanel";
 
 function nowMinutes(): number {
@@ -80,6 +82,7 @@ export function CampusMap() {
   const roomFromUrl = typeof search.room === "string" ? search.room : null;
   const headingId = useId();
   const resultsId = useId();
+  const finderId = useId();
   const canvas = useRef<MapCanvasHandle>(null);
   const planArea = useRef<HTMLDivElement>(null);
 
@@ -95,6 +98,9 @@ export function CampusMap() {
   const [pickedTime, setPickedTime] = useState<number | null>(null);
   const [focusRoom, setFocusRoom] = useState<string | null>(null);
   const [sheetHeight, setSheetHeight] = useState(0);
+  /** DF10: the room finder is open, and the room it handed over with a day and pair. */
+  const [finding, setFinding] = useState(false);
+  const [handed, setHanded] = useState<{ roomId: string; date: string; slot: number } | null>(null);
   const today = todayIso();
 
   useEffect(() => {
@@ -224,6 +230,8 @@ export function CampusMap() {
   }
   function deselect() {
     centered.current = null;
+    // The finder's day and pair belonged to that one visit to the room.
+    setHanded(null);
     void navigate({ to: "/map", search: {}, replace: true });
   }
 
@@ -358,6 +366,23 @@ export function CampusMap() {
           ) : null}
         </div>
         <div className="flex flex-wrap items-center gap-8 stack:justify-end">
+          {canBook ? (
+            <Button
+              variant="secondary"
+              aria-expanded={finding}
+              aria-controls={finding ? finderId : undefined}
+              onClick={() => setFinding((open) => !open)}
+            >
+              {t("booking.find.open")}
+              <ChevronDownIcon
+                aria-hidden="true"
+                className={cx(
+                  "size-16 transition-transform duration-state motion-reduce:transition-none",
+                  finding && "rotate-180",
+                )}
+              />
+            </Button>
+          ) : null}
           {data.buildings.length > 1 && !segmented ? (
             <label className="min-w-0">
               <span className="sr-only">{t("map.building")}</span>
@@ -426,6 +451,21 @@ export function CampusMap() {
         </div>
       </div>
 
+      {canBook && finding ? (
+        <div id={finderId} className="mb-16">
+          <RoomFinder
+            whereOf={(roomId) => {
+              const room = data.rooms.find((r) => r.id === roomId);
+              return room ? whereOf(room) : "";
+            }}
+            onPick={(roomId, initial) => {
+              setHanded({ roomId, ...initial });
+              select(roomId);
+            }}
+          />
+        </div>
+      ) : null}
+
       <div className="grid gap-16 stack:grid-cols-[minmax(0,1fr)_21rem]">
         <div ref={planArea} className="grid min-w-0 content-start gap-8">
           <MapCanvas
@@ -479,7 +519,15 @@ export function CampusMap() {
                 close={<CloseButton label={t("map.close")} onClick={close} />}
                 booking={
                   <RoomBooking
-                    key={selected.id}
+                    // A room the finder handed over opens anew on its day and pair.
+                    key={
+                      handed?.roomId === selected.id
+                        ? `${selected.id}:${handed.date}:${handed.slot}`
+                        : selected.id
+                    }
+                    {...(handed?.roomId === selected.id
+                      ? { initial: { date: handed.date, slot: handed.slot } }
+                      : {})}
                     roomId={selected.id}
                     roomName={selected.name}
                     buildingId={selected.building_id}

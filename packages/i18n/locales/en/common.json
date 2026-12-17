@@ -404,11 +404,10 @@
     "searchHint": "For example 204 or L2",
     "results": "Rooms found",
     "noResults": "No such room",
-    "pickHint": "Pick a room on the plan or find it by number.",
     "building": "Building",
     "floor": "Floor",
     "stairs": "Stairs",
-    "legend": "Every room shows its status in words and colour: free, free soon, busy. Status follows the timetable.",
+    "legend": "Status follows the university timetable: free, free soon, busy. The slider shows another time of day.",
     "nowClass": "Now: {subject}, {group}",
     "nextClass": "Next at {time}: {subject}, {group}",
     "noMoreToday": "No more classes today",
@@ -418,7 +417,7 @@
     "zoomOut": "Zoom out",
     "fit": "Whole floor",
     "zoomLevel": "Zoom {percent}%",
-    "canvasHint": "Drag to move the plan. Zoom with a pinch, Ctrl and the wheel, or the plus and minus keys; 0 shows the whole floor.",
+    "canvasHint": "Drag the plan, or move it with the wheel or a trackpad. Zoom with a pinch, a double click, Ctrl and the wheel, or the plus and minus keys; 0 shows the whole floor.",
     "autoPlan": "Laid out from room numbers: this floor has no drawn plan yet.",
     "today": "Today in this room",
     "noClassesToday": "No classes today",
@@ -426,7 +425,14 @@
     "close": "Close the card",
     "where": "{building}, floor {floor}",
     "keysHint": "Arrow keys move between the rooms of the floor, Enter opens the card.",
-    "showOnPlan": "Show on the plan"
+    "showOnPlan": "Show on the plan",
+    "otherGroup": "Another group",
+    "freeOf": "{free} of {total} free",
+    "dayLabel": "Time of day on the plan",
+    "dayPlay": "Play the day hour by hour",
+    "dayPause": "Stop",
+    "dayNow": "now",
+    "dayBack": "back to now"
   },
   "landing": {
     "nav": {

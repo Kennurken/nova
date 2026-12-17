@@ -39,24 +39,17 @@
   stop-color: var(--plan-accent-2);
 }
 
-/* The floor itself and its walls. */
-.plan-sheet {
-  fill: var(--plan-sheet);
-}
+/* The floor: walls are the slab showing between the rooms; a darker edge gives it depth. */
 .plan-slab {
-  fill: none;
-  stroke: var(--nova-color-plan-wall);
-  stroke-width: 3px;
+  fill: color-mix(in srgb, var(--nova-color-plan-wall) 82%, var(--nova-color-surface));
+}
+.plan-depth {
+  fill: color-mix(in srgb, var(--nova-color-plan-wall) 38%, var(--nova-color-paper));
 }
 
-.plan-shape {
-  stroke: var(--nova-color-plan-wall);
-  stroke-width: 1.25px;
-}
 .plan-shape[data-kind="corridor"],
 .plan-shape[data-kind="entrance"] {
   fill: var(--nova-color-plan-corridor);
-  stroke: none;
 }
 .plan-shape[data-kind="stairs"],
 .plan-shape[data-kind="elevator"],
@@ -65,38 +58,63 @@
 }
 .plan-shape[data-kind="label"] {
   fill: none;
-  stroke: none;
 }
-.plan-symbol {
-  stroke: var(--nova-color-plan-wall);
-  stroke-width: 1px;
+.plan-glyph,
+.plan-chip-glyph {
   fill: none;
+  stroke: var(--nova-color-sub);
+  stroke-width: 1.3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
-/* Places: a faint wash of their status, never the only signal (the word is drawn too). */
+/* Places: a wash of their status, never the only signal (the word is drawn too). */
 .plan-place {
   fill: var(--nova-color-surface);
   transition:
-    fill var(--nova-dur-state) var(--ease-out),
+    fill var(--nova-dur-enter) var(--ease-out),
     stroke var(--nova-dur-state) var(--ease-out);
 }
 .plan-place[data-status="free"] {
-  fill: color-mix(in srgb, var(--nova-color-free) 9%, var(--nova-color-surface));
+  fill: color-mix(in srgb, var(--nova-color-free) 12%, var(--nova-color-surface));
 }
 .plan-place[data-status="soon"] {
-  fill: color-mix(in srgb, var(--nova-color-soon) 12%, var(--nova-color-surface));
+  fill: color-mix(in srgb, var(--nova-color-soon) 16%, var(--nova-color-surface));
 }
 .plan-place[data-status="busy"] {
-  fill: color-mix(in srgb, var(--nova-color-busy) 9%, var(--nova-color-surface));
+  fill: color-mix(in srgb, var(--nova-color-busy) 12%, var(--nova-color-surface));
 }
-.plan-stripe[data-status="free"] {
+
+.plan-chip circle {
+  fill: var(--nova-color-sub);
+  transition: fill var(--nova-dur-enter) var(--ease-out);
+}
+.plan-chip[data-status="free"] circle {
   fill: var(--nova-color-free);
 }
-.plan-stripe[data-status="soon"] {
+.plan-chip[data-status="soon"] circle {
   fill: var(--nova-color-soon);
 }
-.plan-stripe[data-status="busy"] {
+.plan-chip[data-status="busy"] circle {
   fill: var(--nova-color-busy);
+}
+.plan-chip-glyph {
+  stroke: var(--nova-color-surface);
+  stroke-width: 1.5;
+}
+
+.plan-furniture {
+  fill: color-mix(in srgb, var(--nova-color-ink) 13%, transparent);
+}
+.plan-door-gap {
+  stroke: var(--nova-color-plan-corridor);
+  stroke-width: 4.5;
+  fill: none;
+}
+.plan-door {
+  stroke: color-mix(in srgb, var(--nova-color-plan-wall) 80%, transparent);
+  stroke-width: 0.7;
+  fill: none;
 }
 .plan-status[data-status="free"] {
   fill: var(--nova-color-free-text);
@@ -235,4 +253,66 @@
   backdrop-filter: blur(24px) saturate(160%);
   -webkit-backdrop-filter: blur(24px) saturate(160%);
   box-shadow: 0 -12px 32px -18px color-mix(in srgb, var(--nova-color-ink) 55%, transparent);
+}
+
+/* The whole floor in a corner (PlanOverview). */
+.nova-overview rect {
+  fill: var(--nova-color-line-strong);
+  transition: fill var(--nova-dur-enter) var(--ease-out);
+}
+.nova-overview rect[data-status="free"] {
+  fill: var(--nova-color-free);
+}
+.nova-overview rect[data-status="soon"] {
+  fill: var(--nova-color-soon);
+}
+.nova-overview rect[data-status="busy"] {
+  fill: var(--nova-color-busy);
+}
+.nova-overview rect.nova-overview-frame {
+  fill: color-mix(in srgb, var(--nova-color-signal) 12%, transparent);
+  stroke: var(--nova-color-signal);
+  stroke-width: 2px;
+  transition: none;
+}
+
+/* The day slider: the bars behind it are the track, only the thumb is drawn. */
+.nova-range {
+  appearance: none;
+  -webkit-appearance: none;
+  background: none;
+  cursor: pointer;
+  height: 24px;
+}
+.nova-range::-webkit-slider-runnable-track {
+  height: 24px;
+  background: none;
+}
+.nova-range::-moz-range-track {
+  height: 24px;
+  background: none;
+}
+.nova-range::-webkit-slider-thumb {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 14px;
+  height: 28px;
+  margin-top: -2px;
+  border: 3px solid var(--nova-color-surface);
+  border-radius: 7px;
+  background: var(--nova-color-ink);
+  box-shadow: 0 1px 4px color-mix(in srgb, var(--nova-color-ink) 40%, transparent);
+}
+.nova-range::-moz-range-thumb {
+  box-sizing: border-box;
+  width: 14px;
+  height: 28px;
+  border: 3px solid var(--nova-color-surface);
+  border-radius: 7px;
+  background: var(--nova-color-ink);
+}
+.nova-range:focus-visible {
+  outline: 2px solid var(--nova-color-signal);
+  outline-offset: 4px;
+  border-radius: 4px;
 }

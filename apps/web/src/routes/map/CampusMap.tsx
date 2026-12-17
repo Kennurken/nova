@@ -1,11 +1,4 @@
-import type {
-  BuildingOut,
-  FloorPlanOut,
-  LessonOut,
-  PlanShape,
-  RoomOut,
-  TermOut,
-} from "@nova/api-client";
+import type { BuildingOut, FloorPlanOut, PlanShape, RoomOut, TermOut } from "@nova/api-client";
 import { Link, useNavigate, useSearch } from "@tanstack/react-router";
 import {
   useCallback,
@@ -22,7 +15,7 @@ import { buttonClass } from "../../ui/Button";
 import { cx } from "../../lib/cx";
 import { useLocale } from "../../lib/i18n";
 import { nextInDirection } from "../../lib/plan/geometry";
-import { floorOf, lessonsOn, roomNow } from "../../lib/roomStatus";
+import { floorOf, lessonsOn, roomClasses, roomNow, type RoomClass } from "../../lib/roomStatus";
 import { todayIso } from "../../lib/weeks";
 import { PageHeader } from "../../ui/PageHeader";
 import { RoomPlate } from "../../ui/RoomPlate";
@@ -31,9 +24,12 @@ import { EmptyState, ErrorState } from "../../ui/States";
 import { StatusChip } from "../../ui/StatusChip";
 import { TextField } from "../../ui/TextField";
 import { buildCampus } from "./campus";
+import { DayScrubber } from "./DayScrubber";
+import { FloorSummary } from "./FloorSummary";
 import { FloorSwitcher } from "./FloorSwitcher";
 import { MapCanvas, type MapCanvasHandle } from "./MapCanvas";
 import type { PlaceInfo } from "./PlanShapes";
+import { roomUses, type RoomUse } from "./roomUse";
 import { CloseButton, RoomDetails, RoomSheet } from "./RoomPanel";
 
 function nowMinutes(): number {
@@ -44,7 +40,8 @@ function nowMinutes(): number {
 interface Loaded {
   buildings: BuildingOut[];
   rooms: RoomOut[];
-  lessons: LessonOut[];
+  classes: RoomClass[];
+  uses: ReadonlyMap<string, RoomUse>;
   term: TermOut | undefined;
   plans: FloorPlanOut[];
 }
@@ -90,6 +87,8 @@ export function CampusMap() {
   );
   const [query, setQuery] = useState("");
   const [now, setNow] = useState(nowMinutes);
+  /** Time of day the plan shows, minutes; `null` follows the clock. */
+  const [pickedTime, setPickedTime] = useState<number | null>(null);
   const [focusRoom, setFocusRoom] = useState<string | null>(null);
   const [sheetHeight, setSheetHeight] = useState(0);
   const today = todayIso();
@@ -109,15 +108,23 @@ export function CampusMap() {
           structureApi.listTerms({ on: today }),
         ]);
         const term = terms.find((candidate) => candidate.week !== null) ?? terms[0];
-        const [lessons, plans] = await Promise.all([
-          term ? structureApi.listLessons({ term_id: term.id }) : Promise.resolve([]),
+        const [lessons, slots, plans] = await Promise.all([
+          term ? structureApi.listLessons({ term_id: term.id }) : [],
+          term ? structureApi.listRoomOccupancy({ term_id: term.id }) : [],
           Promise.all(buildings.map((b) => structureApi.listFloorPlans(b.id))).then((lists) =>
             lists.flat(),
           ),
         ]);
         if (cancelled) return;
         setFailed(false);
-        setData({ buildings, rooms, lessons, term, plans });
+        setData({
+          buildings,
+          rooms,
+          term,
+          plans,
+          classes: roomClasses(slots, lessons),
+          uses: roomUses(slots),
+        });
       } catch {
         if (!cancelled) setFailed(true);
       }
@@ -139,20 +146,30 @@ export function CampusMap() {
   const floorKey = `${buildingId ?? ""}:${floor}`;
 
   const todays = useMemo(
-    () => (data?.term ? lessonsOn(data.lessons, data.term, today) : []),
+    () => (data?.term ? lessonsOn(data.classes, data.term, today) : []),
     [data, today],
   );
-  const statusOf = useCallback((roomId: string) => roomNow(roomId, todays, now), [todays, now]);
+  const minute = pickedTime ?? now;
+  const statusOf = useCallback(
+    (roomId: string) => roomNow(roomId, todays, minute),
+    [todays, minute],
+  );
   const roomNames = useMemo(
     () => new Map((data?.rooms ?? []).map((room) => [room.id, room.name])),
+    [data],
+  );
+  const uses = data?.uses;
+  const roomBuilding = useMemo(
+    () => new Map((data?.rooms ?? []).map((room) => [room.id, room.building_id])),
     [data],
   );
   const place = useCallback(
     (shape: PlanShape): PlaceInfo => ({
       number: shape.room_id ? (roomNames.get(shape.room_id) ?? null) : null,
       now: shape.room_id ? statusOf(shape.room_id) : null,
+      use: shape.room_id ? (uses?.get(shape.room_id) ?? null) : null,
     }),
-    [roomNames, statusOf],
+    [roomNames, statusOf, uses],
   );
 
   const plan = campus?.planOf(buildingId ?? "", floor) ?? {
@@ -420,6 +437,12 @@ export function CampusMap() {
             onPlaceKeyDown={onPlaceKeyDown}
             className="h-[max(22rem,calc(100dvh-17rem))] stack:h-[min(72vh,46rem)]"
           />
+          <DayScrubber
+            classes={todays.filter((c) => roomBuilding.get(c.room.id) === buildingId)}
+            now={now}
+            value={pickedTime}
+            onChange={setPickedTime}
+          />
           <p className="text-small text-sub">
             {plan.auto ? `${t("map.autoPlan")} ` : ""}
             {t("map.legend")}
@@ -431,7 +454,14 @@ export function CampusMap() {
           onClose={deselect}
           labelledBy={headingId}
           onHeight={setSheetHeight}
-          empty={<p className="text-small text-sub">{t("map.pickHint")}</p>}
+          empty={
+            <FloorSummary
+              floor={floor}
+              rooms={data.rooms.filter((room) => places.some((s) => s.room_id === room.id))}
+              statusOf={statusOf}
+              onSelect={(roomId) => select(roomId)}
+            />
+          }
         >
           {(close) =>
             selected ? (
@@ -439,8 +469,8 @@ export function CampusMap() {
                 room={selected}
                 where={whereOf(selected)}
                 now={statusOf(selected.id)}
-                lessons={todays.filter((l) => l.room?.id === selected.id)}
-                minute={now}
+                classes={todays.filter((l) => l.room.id === selected.id)}
+                minute={minute}
                 headingId={headingId}
                 close={<CloseButton label={t("map.close")} onClick={close} />}
               />

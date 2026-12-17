@@ -23,7 +23,7 @@ services:
     restart: unless-stopped
     environment:
       POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: ${POSTGRES_SUPERUSER_PASSWORD:?set POSTGRES_SUPERUSER_PASSWORD}
+      POSTGRES_PASSWORD: ${POSTGRES_SUPERUSER_PASSWORD:?}
       POSTGRES_DB: postgres
     volumes:
       - postgres-data:/var/lib/postgresql/data
@@ -39,7 +39,7 @@ services:
     image: redis:7-alpine@sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe
     restart: unless-stopped
     environment:
-      REDISCLI_AUTH: ${REDIS_PASSWORD:?set REDIS_PASSWORD}
+      REDISCLI_AUTH: ${REDIS_PASSWORD:?}
     command:
       - sh
       - -c
@@ -64,9 +64,9 @@ services:
       DB_ADMIN_URL: postgresql://postgres:${POSTGRES_SUPERUSER_PASSWORD}@postgres:5432/postgres
       DB_NAME: nova
       DB_OWNER_ROLE: nova_owner
-      DB_OWNER_PASSWORD: ${DB_OWNER_PASSWORD:?set DB_OWNER_PASSWORD}
+      DB_OWNER_PASSWORD: ${DB_OWNER_PASSWORD:?}
       DB_APP_ROLE: nova_app
-      DB_APP_PASSWORD: ${DB_APP_PASSWORD:?set DB_APP_PASSWORD}
+      DB_APP_PASSWORD: ${DB_APP_PASSWORD:?}
       # Settings require DATABASE_URL even here; migrations use MIGRATION_DATABASE_URL.
       DATABASE_URL: postgresql://nova_app:${DB_APP_PASSWORD}@postgres:5432/nova
       MIGRATION_DATABASE_URL: postgresql://nova_owner:${DB_OWNER_PASSWORD}@postgres:5432/nova
@@ -83,7 +83,7 @@ services:
       DATABASE_URL: postgresql://nova_app:${DB_APP_PASSWORD}@postgres:5432/nova
       DB_APP_ROLE: nova_app
       REDIS_URL: redis://:${REDIS_PASSWORD}@redis:6379/0
-      JWT_SIGNING_KEY: ${JWT_SIGNING_KEY:?set JWT_SIGNING_KEY}
+      JWT_SIGNING_KEY: ${JWT_SIGNING_KEY:?}
       CORS_ORIGINS: ${CORS_ORIGINS:-}
       # The client IP comes from Caddy's X-Forwarded-For, trusted only from Caddy's
       # fixed address below. Without it every request looks like Caddy and one shared
@@ -101,8 +101,8 @@ services:
     image: caddy:2-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
     restart: unless-stopped
     environment:
-      API_DOMAIN: ${API_DOMAIN:?set API_DOMAIN}
-      ACME_EMAIL: ${ACME_EMAIL:?set ACME_EMAIL}
+      API_DOMAIN: ${API_DOMAIN:?}
+      ACME_EMAIL: ${ACME_EMAIL:?}
     ports:
       - "80:80"
       - "443:443"

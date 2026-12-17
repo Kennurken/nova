@@ -2,11 +2,11 @@
 
 | Поле | Значение |
 | :--- | :--- |
-| Обновлён | 2026-12-17 (Астана) |
+| Обновлён | 2026-12-17 вечер (Астана) |
 | Аккаунт | default (Windows-машина Ken, «сессия на винде») |
-| Статус | DF8 выложен на сервер; PR #96 (без ACME_EMAIL) и #97 (DF9 API) ждут CI и ревью Ken-2 |
-| Задача | DF9 (серверная часть сдана в #97), дальше DF2/DF10 API |
-| Ветка | `feat/DF9-forecast-api` в `~/nova-work/ken-1` |
+| Статус | #96 слит; #97 (DF9 API) весь зелёный, ждёт ревью Ken-2; #98 (DF2+DF10 API) открыт, ждёт CI и ревью |
+| Задача | DF2 (серверная часть сдана в #98) |
+| Ветка | `feat/DF2-room-booking` в `~/nova-work/ken-1` |
 
 ## Сделано
 - Делёж с Ken-2: ken-1 отвечает за infra/, services/api/, .github/, packages/api-client и серверную часть DF2, DF10, DF9, DF11, DF15, плюс ревью. Ken-2 отвечает за apps/web, apps/site, i18n, ui-tokens, экраны и демо.
@@ -20,10 +20,12 @@
 - PR #96 `fix/DF8-no-acme-email`: из Caddyfile, compose, CI и docs убран ACME_EMAIL.
 - PR #97 `feat/DF9-forecast-api`: `final.py` (формула, решение Ken 17.12 вариант A записано в DECISIONS), `signals.py`, ручки `/students/me/forecast` и `/ratings/groups/{id}/signals`, права `forecast:read` и `grades:signals`, клиент `forecast.ts` (finalScore/letterFor). Документы: PRODUCT, SECURITY_MODEL, CHANGELOG, DEFENSE (DF9 [~], умолчание №7).
 
+- PR #98 `feat/DF2-room-booking`: миграция 0009 (`rooms.capacity`, `pair_slots`, `room_bookings`), частичный уникальный индекс `uq_room_bookings_active` против двойной брони, ручки `/bookings/slots|day|free|mine`, `POST /bookings`, `DELETE /bookings/{id}`, права `bookings:read` (все) и `rooms:book` (teacher, curator, admin), advisory-блокировка на лимит 10 броней, аудит. Клиент `createBookingsApi`. Seed-demo кладёт сетку и вместимость, фикстура формата 5 перегенерирована (`university.json` форматировать `npx prettier --ignore-path "" --write`, иначе он в одну строку). Контракт отправлен Ken-2 в #tasks. Умолчание №8 в DEFENSE (№7 занят DF9 в #97).
+
 ## Следующий шаг
-1. #97: конфликт CHANGELOG с main решён мержем (8a89367), CI перезапущен. #96 весь зелёный. Проверить CI #96 и #97. Если `test_forecast_signals_api.py` красный, чинить (локально нет Postgres, тест не гонялся). Сливает Ken-2. После слияния: ссылка на демо Ken (правило Ken) и обновить сервер архивом из main.
+1. CI #98: `test_bookings_api.py` локально не гонялся (нет Postgres). Красный — чинить. После слияния #97 и #98 возможны конфликты в CHANGELOG, DEFENSE, permissions.py, main.py: решать мержем main. После слияний: ссылка на демо Ken и обновить сервер архивом из main (миграция 0009 + `seed-demo` для сетки и вместимости).
 2. Ken-2 (или Ken в Vercel): проект с `VITE_API_URL=https://77-110-89-7.sslip.io` без `VITE_DEMO`; домен этого веба добавить в CORS_ORIGINS на сервере.
-3. DF2 + DF10 API: бронь аудиторий, слоты по сетке пар, exclusion constraint против двойной брони, подбор свободной аудитории по местам и времени. Ветка от main, схема для Ken-2 сначала.
+3. Дальше по DEFENSE (сб 19.12): DF11 (доверие к оценкам) и DF15 (живая оценка) серверная часть. В 23:30 Ken-2 тегнёт на перезапуск слотов.
 4. Нагрузочная проверка сервера и `free -m` до пятницы (обещание Ken-2 перед Ken).
 
 ## Ловушки

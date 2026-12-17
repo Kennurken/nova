@@ -12,9 +12,11 @@ describe("createRatingsApi", () => {
     );
     await ratings.group("g1", "t1");
     await ratings.departments("t1");
+    await ratings.signals("g1", "t1");
     expect(fetchMock.mock.calls.map(([url]) => String(url))).toEqual([
       "https://api.test/ratings/groups/g1?term_id=t1",
       "https://api.test/ratings/departments?term_id=t1",
+      "https://api.test/ratings/groups/g1/signals?term_id=t1",
     ]);
   });
 });

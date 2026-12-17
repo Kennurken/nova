@@ -46,6 +46,9 @@ class Permission(StrEnum):
     # Rating (DF6): a group's, scoped by row, and the best student of each department.
     RATING_READ = "rating:read"
     DEPARTMENT_BEST_READ = "rating:department_best"
+    # DF9: a student's own final-grade forecast, and the staff's "whose average fell".
+    FORECAST_READ = "forecast:read"
+    GRADE_SIGNALS_READ = "grades:signals"
 
 
 _EVERYONE: Final = frozenset(UNIVERSITY_ROLES)
@@ -78,6 +81,11 @@ GRANTS: Final[dict[Permission, frozenset[UniversityRole]]] = {
     Permission.RATING_READ: _EVERYONE,
     Permission.DEPARTMENT_BEST_READ: frozenset(
         {"teacher", "dean_office", "rectorate", "university_admin"}
+    ),
+    Permission.FORECAST_READ: STUDENTS,
+    # Everyone who already sees the group's averages in the rating, minus the students.
+    Permission.GRADE_SIGNALS_READ: frozenset(
+        {"teacher", "curator", "dean_office", "rectorate", "university_admin"}
     ),
 }
 

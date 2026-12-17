@@ -36,8 +36,13 @@ export function hashParts(...parts: (string | number)[]): number {
   return h >>> 0;
 }
 
-/** The student's usual points, 50 to 95. */
+const STRUGGLING_SHARE = 8;
+
+/** The student's usual points: 50 to 95, and 35 to 44 for the few who fall behind. */
 export function level(login: string): number {
+  if (hashParts("struggling", login) % 100 < STRUGGLING_SHARE) {
+    return 35 + (hashParts("level", login) % 10);
+  }
   return 50 + (hashParts("level", login) % 46);
 }
 

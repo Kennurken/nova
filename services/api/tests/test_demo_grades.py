@@ -13,11 +13,13 @@ ENDS = date.fromisoformat(data.TERM["ends_on"])
 def test_points_are_stable_and_in_range() -> None:
     logins = [login for login, _, _ in data.students()]
     for login in logins:
-        assert 50 <= g.level(login) <= 95
+        assert 35 <= g.level(login) <= 44 or 50 <= g.level(login) <= 95
         first = g.points(login, "ALG", "practice", date(2026, 10, 6))
         assert first == g.points(login, "ALG", "practice", date(2026, 10, 6))
         assert 0 <= first <= 100
         assert abs(first - g.level(login)) <= 15
+    # A few students fall behind, so the rating has someone to mark in most groups.
+    assert 10 <= sum(g.level(login) < 50 for login in logins) <= 20
     # Students differ: the class is not one flat level.
     assert len({g.level(login) for login in logins}) > 20
 
@@ -65,6 +67,7 @@ def test_the_hash_is_the_one_the_web_demo_uses() -> None:
     assert g._number("a") == 444641715
     assert g._number("st.se241.01", "ALG", "practice", date(2026, 10, 6)) == 1591177230
     assert g.level("st.se241.01") == 56
+    assert g.level("st.se241.15") == 37
     assert g.points("st.se241.01", "ALG", "practice", date(2026, 10, 6)) == 47
 
 

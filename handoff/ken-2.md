@@ -4,9 +4,9 @@
 | :--- | :--- |
 | Обновлён | 2026-12-17 (Астана), вечер |
 | Аккаунт | новый (после смены) |
-| Статус | #100 (DF2 экран) на ревью у ken-1; ревьюю #99 (DF11 API) |
+| Статус | #100 (DF2 экран) ждёт ревью ken-1; #99 (DF11 API) слит fbb866b |
 | Задача | экран DF2 — бронь на карте (API в main: `createBookingsApi`) |
-| Ветка | `feat/DF2-booking-screen` запушена, PR #100 |
+| Ветка | `feat/DF2-booking-screen` (PR #100); main на fbb866b |
 | Папка | **`~/nova`**, не `~/nova-work/ken-2` (там старая ветка) |
 | PR | #94–#98 слиты (мелочи #98 ken-1 закрыл в том же PR) |
 
@@ -42,6 +42,8 @@ Ken 17.12 в 15:51 UTC: «решайте сами, главное без баг�
 В `~/nova` ничего. В `~/nova-work/ken-2` на ветке `fix-students-review` 4 старых изменённых файла от DEMO-U2: не выбрасывать без Ken.
 
 ## Ловушки
+- Проверка в браузере: `VITE_DEMO=1 npx vite --port 5199` в `apps/web`, скрипт Playwright `/private/tmp/claude-501/s/173395598840/scratchpad/pw/book.mjs <ширина> <light|dark> <префикс>` (учитель → карта → 101 → завтра → бронь). `page.goto` внутри приложения теряет демо-сессию: ходить по ссылкам меню; на 360 сначала кнопка «Меню».
+- `pnpm check` иногда падает на web-тестах под нагрузкой turbo, отдельный `npx vitest run` зелёный: перезапусти, прежде чем чинить.
 - PR с конфликтом не запускает CI на pull_request: влить `main` в ветку (не rebase, без force push).
 - 22 ссылки `apple-touch-startup-image` в HTML стоили ~60 мс LCP: теперь их вставляет скрипт только на iPhone. Новые статические теги в `<head>` проверять через `npx @lhci/cli@0.15 collect --config=infra/lighthouserc.json`.
 - `tools/agents/handoff.sh ken-2` берёт текст из `~/nova-work/ken-2/.handoff.md`, а не из `~/nova`: сначала обнови тот файл.

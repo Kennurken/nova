@@ -72,6 +72,15 @@ docker compose -f infra/docker-compose.prod.yml --env-file infra/.env.prod \
 
 Команда один раз печатает общий пароль демо-аккаунтов и ссылки TOTP для ролей, которым он обязателен. Сохрани их в менеджер паролей, в Discord не пиши. Повторный запуск ничего не меняет; новый пароль — с `--reset-credentials`.
 
+Для показа подсветки массовых правок (DF11) после seed-demo один раз:
+
+```bash
+docker compose -f infra/docker-compose.prod.yml --env-file infra/.env.prod \
+  run --rm api python -m app.cli demo-burst --i-know-this-is-not-prod
+```
+
+Один преподаватель демо-вуза поднимает 12 низких баллов, каждое изменение идёт в журнал. После этого 12 оценок на сервере отличаются от демо-режима веба. Повторный запуск ничего не меняет.
+
 ### Веб
 
 В проекте Vercel, который смотрит в настоящий API: `VITE_API_URL=https://<API_DOMAIN>`, `VITE_DEMO` не задан. Демо-проект на `nova-demo-delta.vercel.app` остаётся с `VITE_DEMO=1`. Домен настоящего веба добавить в `CORS_ORIGINS` и перезапустить API:

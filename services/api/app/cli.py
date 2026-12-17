@@ -3,12 +3,14 @@
     uv run python -m app.cli create-platform-admin <login>
     uv run python -m app.cli seed-demo [--reset-credentials] [--i-know-this-is-not-prod]
     uv run python -m app.cli export-demo-fixture > demo.json
+    uv run python -m app.cli demo-burst [--i-know-this-is-not-prod]
 
 `create-platform-admin` prints a temporary password once; the admin must change it and
 enrol TOTP at first sign-in. `seed-demo` loads the fictional demo university (see
 `app/demo/`) and prints the demo credentials once. Both use DATABASE_URL (the app role).
 `export-demo-fixture` prints the same university as JSON for the web demo mode, without
-a database (`app/demo/fixture.py`).
+a database (`app/demo/fixture.py`). `demo-burst` makes one teacher of the demo university
+raise 12 low grades in one sitting, for the DF11 highlight (`app/demo/burst.py`).
 """
 
 import argparse
@@ -58,6 +60,15 @@ async def _seed_demo(*, reset_credentials: bool, force: bool) -> str:
         await get_engine().dispose()
 
 
+async def _demo_burst(*, force: bool) -> str:
+    from app.demo.burst import demo_burst, report
+
+    try:
+        return report(await demo_burst(force=force))
+    finally:
+        await get_engine().dispose()
+
+
 def _demo_fixture() -> str:
     import json
 
@@ -75,6 +86,8 @@ def main(argv: list[str] | None = None) -> None:
     seed.add_argument("--reset-credentials", action="store_true")
     seed.add_argument("--i-know-this-is-not-prod", dest="force", action="store_true")
     commands.add_parser("export-demo-fixture")
+    burst = commands.add_parser("demo-burst")
+    burst.add_argument("--i-know-this-is-not-prod", dest="force", action="store_true")
     args = parser.parse_args(argv)
     if args.command == "create-platform-admin":
         temporary = asyncio.run(create_platform_admin(args.login))
@@ -86,6 +99,8 @@ def main(argv: list[str] | None = None) -> None:
     elif args.command == "export-demo-fixture":
         # UTF-8 whatever the console code page is: `> demo.json` on Windows too.
         sys.stdout.buffer.write(_demo_fixture().encode())
+    elif args.command == "demo-burst":
+        sys.stdout.write(asyncio.run(_demo_burst(force=args.force)))
 
 
 if __name__ == "__main__":

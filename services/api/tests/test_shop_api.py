@@ -224,8 +224,8 @@ async def test_a_purchase_does_not_move_the_rating(client: httpx.AsyncClient, wo
         return rows
 
     before = (await rating("teacher_x"), await rating("student_a1"), await journal())
-    assert (await buy(client, world, "theme.aurora")).status_code == 201
-    assert (await wear(client, world, "theme", "theme.aurora")).status_code == 200
+    assert (await buy(client, world, "theme.midnight")).status_code == 201
+    assert (await wear(client, world, "theme", "theme.midnight")).status_code == 200
     after = (await rating("teacher_x"), await rating("student_a1"), await journal())
     assert before == after
 

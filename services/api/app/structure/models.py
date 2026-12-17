@@ -143,10 +143,13 @@ class Room(UuidPkMixin, TenantMixin, TimestampMixin, Base):
         UniqueConstraint("university_id", "building_id", "name", name="uq_rooms_building_name"),
         UniqueConstraint("university_id", "id", name="uq_rooms_tenant_id"),
         _same_university("rooms", "building_id", "buildings", ondelete="RESTRICT"),
+        CheckConstraint("capacity BETWEEN 1 AND 2000", name="capacity"),
     )
 
     building_id: Mapped[uuid.UUID] = mapped_column(index=True)
     name: Mapped[str] = mapped_column(String(CODE_MAX))
+    # Seats. NULL: nobody measured the room yet; free-room suggestions skip it (DF10).
+    capacity: Mapped[int | None] = mapped_column(SmallInteger)
 
 
 class Term(UuidPkMixin, TenantMixin, TimestampMixin, Base):

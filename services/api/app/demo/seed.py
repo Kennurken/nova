@@ -26,6 +26,7 @@ from app.auth.deps import Principal
 from app.auth.models import User
 from app.auth.realm import USERS, audit, transaction
 from app.auth.roles import totp_required
+from app.bookings.models import PairSlot
 from app.demo import data, grades
 from app.grades import chain
 from app.grades.models import CLASS, Grade
@@ -34,7 +35,7 @@ from app.security import passwords, totp
 from app.settings import get_settings
 from app.structure.imports import engine
 from app.structure.imports.spec import SHEETS_BY_NAME, ParsedFile, Row
-from app.structure.models import GroupMember, Lesson, Subject, Term
+from app.structure.models import GroupMember, Lesson, Room, Subject, Term
 
 SAFE_ENVIRONMENTS: Final = frozenset({"development", "test"})
 SEED_AGENT: Final = "seed-demo"  # user_agent of the grade events this command writes
@@ -284,6 +285,23 @@ async def _seed_profiles(db: AsyncSession) -> None:
         )
 
 
+async def _seed_rooms(db: AsyncSession) -> None:
+    """The pair grid and room capacities for booking (DF2, DF10). A grid row or a
+    capacity someone already set stays as it is."""
+    for number, (starts_at, ends_at) in enumerate(data.SLOTS, start=1):
+        await db.execute(
+            insert(PairSlot)
+            .values(
+                number=number,
+                starts_at=datetime.strptime(starts_at, "%H:%M").time(),
+                ends_at=datetime.strptime(ends_at, "%H:%M").time(),
+            )
+            .on_conflict_do_nothing(constraint="uq_pair_slots_number")
+        )
+    for room in (await db.execute(select(Room).where(Room.capacity.is_(None)))).scalars():
+        room.capacity = data.room_capacity(room.name)
+
+
 async def _issue_credentials(
     db: AsyncSession,
     result: SeedResult,
@@ -352,6 +370,7 @@ async def seed_demo(
             reset_credentials=reset_credentials,
         )
         await _seed_profiles(db)
+        await _seed_rooms(db)
     # Its own transaction: the grades need the structure committed above.
     async with transaction(university_id) as db:
         result.grades_created = await _seed_grades(db, university_id, today or date.today())

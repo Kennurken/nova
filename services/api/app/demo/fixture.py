@@ -26,7 +26,7 @@ from typing import Any, Final
 
 from app.demo import data, grades
 
-FORMAT_VERSION: Final = 4
+FORMAT_VERSION: Final = 5  # 5: room capacity and the pair grid (DF2, DF10)
 # Fixed namespace: the same natural key always gives the same id.
 NAMESPACE: Final = uuid.UUID("6f0c2a1e-5d4b-4c3a-9e8f-7a6b5c4d3e2f")
 
@@ -109,6 +109,7 @@ def build() -> dict[str, Any]:
             "name": r["name"],
             "building_id": _id("building", r["building"]),
             "building_name": r["building"],
+            "capacity": data.room_capacity(r["name"]),
         }
         for r in rows["rooms"]
     }
@@ -155,6 +156,10 @@ def build() -> dict[str, Any]:
         "terms": terms,
         "staff": staff,
         "rooms": sorted(rooms.values(), key=lambda r: (r["building_name"], r["name"])),
+        "pair_slots": [
+            {"number": n, "starts_at": start, "ends_at": end}
+            for n, (start, end) in enumerate(data.SLOTS, start=1)
+        ],
         "faculties": [
             {"id": _id("faculty", f["code"]), "code": f["code"], "name": f["name"]}
             for f in rows["faculties"]

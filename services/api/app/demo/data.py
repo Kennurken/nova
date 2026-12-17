@@ -143,6 +143,15 @@ ROOMS: Final = (
     *((MAIN, r) for r in (*LECTURE_HALLS, *CLASSROOMS)),
     *((LABS, r) for r in LAB_ROOMS),
 )
+# Seats per room (DF10): lecture halls hold a stream, classrooms a group, labs half of one.
+
+
+def room_capacity(name: str) -> int:
+    if name in LECTURE_HALLS:
+        return 120
+    return 20 if name in LAB_ROOMS else 30
+
+
 SLOTS: Final = (
     ("08:30", "09:50"),
     ("10:00", "11:20"),

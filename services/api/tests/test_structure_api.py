@@ -705,7 +705,9 @@ async def test_everyone_reads_the_directory(
     buildings = (await get(client, h, "/structure/buildings")).json()
     assert buildings == [{"id": str(c.building), "name": "Main A"}]
     rooms = (await get(client, h, "/structure/rooms")).json()
-    assert rooms == [{"id": str(c.room_101), "building_id": str(c.building), "name": "101"}]
+    assert rooms == [
+        {"id": str(c.room_101), "building_id": str(c.building), "name": "101", "capacity": None}
+    ]
     assert len((await get(client, h, f"/structure/rooms?building_id={c.building}")).json()) == 1
     assert (await get(client, h, f"/structure/rooms?building_id={uuid.uuid4()}")).json() == []
 

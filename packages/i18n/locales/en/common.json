@@ -52,7 +52,8 @@
     "map": "Map",
     "menu": "Menu",
     "close": "Close the menu",
-    "settings": "Settings"
+    "settings": "Settings",
+    "classmates": "Classmates"
   },
   "theme": {
     "label": "Theme",
@@ -296,7 +297,24 @@
       "practice": "pr.",
       "lab": "lab"
     },
-    "noStudents": "No students in this group yet"
+    "noStudents": "No students in this group yet",
+    "mine": {
+      "lede": "Only your own subjects and grades. Press a grade to see who set it and when.",
+      "summaryLabel": "Term summary",
+      "count": "Grades: {count}",
+      "changeUp": "Average over the last 4 weeks is {recent}: {delta} higher than before.",
+      "changeDown": "Average over the last 4 weeks is {recent}: {delta} lower than before.",
+      "changeNone": "Average over the last 4 weeks is {recent}, the same as before.",
+      "trendTitle": "Average by week",
+      "trendLabel": "Chart of the average by week. Left and right arrows change the week.",
+      "week": "Week {week}",
+      "weekReadout": "week {week}, grades: {count}",
+      "subjects": "My subjects",
+      "gradeLabel": "{what}: {points}. Open history",
+      "noGrades": "No grades in this subject yet.",
+      "emptyTitle": "No subjects yet",
+      "emptyText": "Once your group has a timetable, your subjects and grades appear here."
+    }
   },
   "weekday": {
     "1": "Mon",
@@ -354,7 +372,14 @@
     "pickTitle": "Pick a student",
     "pickText": "Open a card from the list on the left: grades and the group's schedule.",
     "loadError": "Couldn't load the list",
-    "found": "Students found: {count}"
+    "found": "Students found: {count}",
+    "mates": {
+      "group": "Group {group}.",
+      "curator": "Curator: {name}.",
+      "you": "you",
+      "searchLabel": "Classmate's name",
+      "noGroupText": "Once the dean's office adds you to a group, your classmates appear here."
+    }
   },
   "weekdayLong": {
     "1": "Monday",

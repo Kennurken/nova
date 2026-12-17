@@ -39,6 +39,16 @@
     "todayEmptyTitle": "No lessons today",
     "todayEmptyText": "The next lesson is in the schedule.",
     "nowBadge": "Now",
-    "at": "{start} to {end}"
+    "at": "{start} to {end}",
+    "study": {
+      "title": "My studies",
+      "course": "Year",
+      "group": "Group",
+      "curator": "Curator",
+      "department": "Department",
+      "faculty": "Faculty",
+      "emptyTitle": "You are not in a group yet",
+      "emptyText": "Once the dean's office adds you to a group, your year, department and curator appear here."
+    }
   }
 }

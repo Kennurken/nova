@@ -11,7 +11,7 @@
 # bypass row-level security. Full walk-through: docs/ops/deploy.md.
 #
 # Sized for a 1 GB server (PS.kz Basic-1) with 2 GB swap: the memory limits below add up to
-# about 830 MB worst case, ~550 MB in practice. On a bigger box raise shared_buffers first.
+# about 900 MB worst case, ~550 MB in practice. On a bigger box raise shared_buffers first.
 name: nova-prod
 
 x-api-image: &api-build
@@ -60,14 +60,16 @@ services:
     command:
       - sh
       - -c
-      # Only rate-limit counters live here (a few hundred bytes each, all expiring), so
-      # 64 MB holds far more than a demo needs. noeviction on purpose: evicting would let a
-      # flood of fresh keys push out sign-in lockout counters. A full Redis fails writes
-      # instead, and app/security/ratelimit.py turns that into 503 (fail closed).
+      # Only rate-limit counters live here (~150 bytes each, all expiring): 128 MB is
+      # ~800k keys, and one client adds at most ~50 per 15 min before its IP is locked
+      # (IPv6 counted per /64). noeviction on purpose: evicting would let a flood of fresh
+      # keys push out sign-in lockout counters. A full Redis fails writes instead, and
+      # app/security/ratelimit.py probes with a write before any password check, so sign-in
+      # answers 503 for everyone rather than letting guesses through.
       - >-
         exec redis-server --requirepass "$$REDISCLI_AUTH" --save 60 1 --loglevel warning
-        --maxmemory 64mb --maxmemory-policy noeviction
-    mem_limit: 96m
+        --maxmemory 128mb --maxmemory-policy noeviction
+    mem_limit: 160m
     volumes:
       - redis-data:/data
     networks: [internal]

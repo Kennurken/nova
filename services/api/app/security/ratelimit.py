@@ -3,9 +3,19 @@
 Keys never contain raw logins or IPs: they are SHA-256 digests. Failures are counted for
 unknown logins exactly like for real ones, so the limiter cannot reveal which accounts
 exist. If Redis is down, sign-in fails closed (503) instead of running unlimited.
+
+Fail closed also covers a full Redis. The server runs it with `noeviction`
+(infra/docker-compose.prod.yml), so when memory is exhausted reads still work and writes
+fail. Checking only with reads would then let every guess through: the wrong ones fail on
+`record_failure` with 503, the right one succeeds, and that difference is an unlimited
+oracle. So `ensure_allowed` writes a probe before any credential is checked.
+
+IPv6 clients are counted per /64, the smallest block a provider hands out: otherwise one
+host could rotate through its 2^64 addresses for fresh limits and fill Redis with keys.
 """
 
 import hashlib
+import ipaddress
 from functools import lru_cache
 
 from redis.asyncio import Redis
@@ -29,8 +39,21 @@ def account_key(scope: str, login: str) -> str:
     return _key("acct", scope, login)
 
 
+def client_bucket(ip: str) -> str:
+    """What limits count by: the IPv4 address, or the /64 network of an IPv6 address."""
+    try:
+        address = ipaddress.ip_address(ip)
+    except ValueError:
+        return ip  # "unknown" or a test transport: count as is
+    if isinstance(address, ipaddress.IPv6Address):
+        if address.ipv4_mapped is not None:
+            return str(address.ipv4_mapped)
+        return str(ipaddress.IPv6Network((address, 64), strict=False))
+    return str(address)
+
+
 def ip_key(ip: str) -> str:
-    return _key("ip", ip)
+    return _key("ip", client_bucket(ip))
 
 
 def totp_key(kind: str, subject: str) -> str:
@@ -39,16 +62,23 @@ def totp_key(kind: str, subject: str) -> str:
 
 def public_key(form: str, ip: str) -> str:
     """Requests to a public form (`pilot`, ...) from one IP."""
-    return _key("public", form, ip)
+    return _key("public", form, client_bucket(ip))
 
 
 _UNAVAILABLE = ApiError(503, "auth_unavailable", "Sign-in is temporarily unavailable")
 
+# Written on every check: a Redis that cannot take writes refuses the attempt up front.
+PROBE_KEY = "nova:rl:probe"
+
 
 async def ensure_allowed(*limits: tuple[str, int]) -> None:
-    """Raise 429 if any key already reached its limit of failures."""
+    """Raise 429 if any key already reached its limit of failures, 503 if Redis cannot
+    record a failure right now (down or full): checked before the credential, not after."""
     try:
-        values = await get_redis().mget([key for key, _ in limits])
+        async with get_redis().pipeline(transaction=False) as pipe:
+            pipe.set(PROBE_KEY, b"1", ex=60)
+            pipe.mget([key for key, _ in limits])
+            _, values = await pipe.execute()
     except RedisError as exc:
         raise _UNAVAILABLE from exc
     for (_, limit), value in zip(limits, values, strict=True):

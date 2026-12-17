@@ -107,11 +107,11 @@ async def test_no_origins_installs_nothing() -> None:
 def test_create_app_reads_origins_from_settings(monkeypatch: pytest.MonkeyPatch) -> None:
     from app.settings import get_settings
 
-    monkeypatch.setenv("CORS_ORIGINS", WEB)
     get_settings.cache_clear()
-    try:
-        app = create_app()
-    finally:
-        get_settings.cache_clear()
+    monkeypatch.setenv("CORS_ORIGINS", WEB)
+    app = create_app()
+    # Building the app leaves the settings cache alone: tests and tools that change the
+    # environment afterwards still get fresh settings.
+    assert get_settings.cache_info().currsize == 0
     classes: list[object] = [m.cls for m in app.user_middleware]
     assert CORSMiddleware in classes

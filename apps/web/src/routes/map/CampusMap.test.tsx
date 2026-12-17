@@ -233,9 +233,12 @@ describe("CampusMap", () => {
       slot: 2,
       purpose: "Консультация",
     });
-    expect(toast).toHaveBeenCalledWith("Аудитория 201 ваша: 08.12, 17:00–18:20");
-    // The day is fetched again, so the pair shows as booked.
-    expect(bookingsApi.day).toHaveBeenCalledTimes(3);
+    await vi.waitFor(() =>
+      expect(toast).toHaveBeenCalledWith("Аудитория 201 ваша: 08.12, 17:00–18:20"),
+    );
+    // The day is fetched again, so the pair shows as booked. The refetch is
+    // async after the mutation settles, so wait for it instead of racing it.
+    await vi.waitFor(() => expect(bookingsApi.day).toHaveBeenCalledTimes(3));
   });
 
   it("says why a booking failed, under its pair", async () => {

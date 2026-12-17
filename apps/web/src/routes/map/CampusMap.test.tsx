@@ -220,7 +220,7 @@ describe("CampusMap", () => {
     bookingsApi.book.mockResolvedValue({});
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
     renderWithProviders(<CampusMap />);
-    await user.click(await screen.findByRole("radio", { name: "Завтра" }));
+    await user.click(await screen.findByRole("button", { name: "Завтра" }));
     expect(bookingsApi.day).toHaveBeenLastCalledWith("2026-12-08", MAIN);
     expect(await screen.findByText("Бронь: Абенов Е.")).toBeTruthy();
     expect(screen.getByText("Кафедра")).toBeTruthy();
@@ -246,7 +246,7 @@ describe("CampusMap", () => {
     bookingsApi.book.mockRejectedValue(new ApiError(409, "taken", "slot_taken"));
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
     renderWithProviders(<CampusMap />);
-    await user.click(await screen.findByRole("radio", { name: "Завтра" }));
+    await user.click(await screen.findByRole("button", { name: "Завтра" }));
     await user.click(
       await screen.findByRole("button", { name: "Забронировать 2 пару, 17:00–18:20" }),
     );
@@ -261,7 +261,7 @@ describe("CampusMap", () => {
     bookingsApi.day.mockImplementation((date: string) => Promise.resolve(dayOf(date, null)));
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
     renderWithProviders(<CampusMap />);
-    await user.click(await screen.findByRole("radio", { name: "Завтра" }));
+    await user.click(await screen.findByRole("button", { name: "Завтра" }));
     expect(await screen.findByText("Занято")).toBeTruthy();
     expect(screen.queryByRole("button", { name: /Забронировать/ })).toBeNull();
   });

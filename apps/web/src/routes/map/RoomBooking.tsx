@@ -157,7 +157,7 @@ export function RoomBooking({ roomId, roomName, buildingId, canBook }: RoomBooki
 
       <div className="grid gap-8">
         <div
-          role="radiogroup"
+          role="group"
           aria-label={t("booking.dayLabel")}
           className="-mx-2 flex gap-6 overflow-x-auto px-2 pb-2 [scrollbar-width:none]"
         >
@@ -167,8 +167,7 @@ export function RoomBooking({ roomId, roomName, buildingId, canBook }: RoomBooki
               <button
                 key={iso}
                 type="button"
-                role="radio"
-                aria-checked={checked}
+                aria-pressed={checked}
                 onClick={() => pickDate(iso)}
                 className={cx(
                   "min-h-control shrink-0 rounded-md px-10 text-small font-semibold whitespace-nowrap tabular-nums touch:min-h-tap",
@@ -242,7 +241,7 @@ export function RoomBooking({ roomId, roomName, buildingId, canBook }: RoomBooki
                   over && "opacity-60",
                 )}
               >
-                <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-12">
+                <div className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-12 gap-y-2">
                   <span className="grid min-w-[3.25rem] gap-2 whitespace-nowrap tabular-nums">
                     <span className="text-body font-bold text-ink">{slot.starts_at}</span>
                     <span className="text-small text-sub">
@@ -261,7 +260,7 @@ export function RoomBooking({ roomId, roomName, buildingId, canBook }: RoomBooki
                   {canBook && !over && state === "free" && !open ? (
                     <Button
                       variant="quiet"
-                      className="px-10"
+                      className="col-start-2 -ml-10 justify-self-start px-10"
                       aria-label={t("booking.bookPair", { number: slot.number, time })}
                       onClick={() => {
                         setPicking(slot.number);
@@ -273,7 +272,7 @@ export function RoomBooking({ roomId, roomName, buildingId, canBook }: RoomBooki
                   ) : canBook && !over && mine && booking ? (
                     <Button
                       variant="quiet"
-                      className="px-10"
+                      className="col-start-2 -ml-10 justify-self-start px-10"
                       loading={busy === slot.number}
                       aria-label={t("booking.cancelPair", { number: slot.number })}
                       onClick={() => void cancel(slot, booking.id)}

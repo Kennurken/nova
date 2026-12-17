@@ -7,6 +7,8 @@
 Who sees a profile: the people who see the student in a group list (`visible_groups`):
 classmates, the group's teachers and curator, the dean's office of the faculty, the
 rectorate and the admin. Anyone else gets 404, like for a student that does not exist.
+One exception (DF6): the best student of a department is named on the home page of the
+staff who work with that department, so those people may open that profile too.
 
 A contact the student has not shown is never sent to anyone but the student, and the
 answer does not say that it exists. Only the student changes the profile: the writing
@@ -19,18 +21,19 @@ from typing import Annotated, Any, Final
 
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator
-from sqlalchemy import func, or_, select
+from sqlalchemy import func, literal, or_, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.students import NOT_FOUND, UnitRef
 from app.auth.deps import Principal, TenantSession
 from app.auth.models import User
-from app.auth.permissions import STUDENTS, Permission, permit
+from app.auth.permissions import STUDENTS, Permission, allowed, permit
 from app.errors import ApiError, ErrorBody
 from app.profiles import photo as photos
 from app.profiles.contacts import CONTACT_MAX, SERVICES, Service, normalize, normalize_url
 from app.profiles.models import ABOUT_MAX, PROJECTS_MAX, StudentProfile
+from app.ratings.queries import is_department_best
 from app.structure.courses import course_on
 from app.structure.models import Department, Faculty, GroupMember, StudyGroup
 from app.structure.scope import visible_groups
@@ -166,7 +169,16 @@ def _contacts(profile: StudentProfile | None, *, own: bool) -> ContactsOut:
     return ContactsOut(**shown)
 
 
-async def _read(db: AsyncSession, user: Principal, student_id: uuid.UUID) -> ProfileOut:
+async def _named_as_best(db: AsyncSession, user: Principal, student_id: uuid.UUID) -> bool:
+    return allowed(user.role, Permission.DEPARTMENT_BEST_READ) and await is_department_best(
+        db, user, student_id
+    )
+
+
+async def _read(
+    db: AsyncSession, user: Principal, student_id: uuid.UUID, *, named: bool = False
+) -> ProfileOut:
+    """`named`: the caller may read this student whatever group they are in."""
     own = student_id == user.account_id
     row = (
         await db.execute(
@@ -190,11 +202,13 @@ async def _read(db: AsyncSession, user: Principal, student_id: uuid.UUID) -> Pro
             .where(
                 User.id == student_id,
                 User.role.in_(STUDENTS),
-                or_(User.id == user.account_id, visible_groups(user)),
+                or_(User.id == user.account_id, visible_groups(user), literal(named)),
             )
         )
     ).first()
     if row is None:
+        if not named and await _named_as_best(db, user, student_id):
+            return await _read(db, user, student_id, named=True)
         raise NOT_FOUND
     profile: StudentProfile | None = row.StudentProfile
     grouped = row.code is not None

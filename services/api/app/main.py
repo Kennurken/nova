@@ -12,6 +12,7 @@ from app.api.imports import router as imports_router
 from app.api.leads import router as leads_router
 from app.api.platform import router as platform_router
 from app.api.profiles import router as profiles_router
+from app.api.ratings import router as ratings_router
 from app.api.structure import router as structure_router
 from app.api.students import router as students_router
 from app.db.guard import role_problems
@@ -67,6 +68,7 @@ def create_app() -> FastAPI:
     app.include_router(leads_router)
     app.include_router(students_router)
     app.include_router(profiles_router)
+    app.include_router(ratings_router)
     return app
 
 

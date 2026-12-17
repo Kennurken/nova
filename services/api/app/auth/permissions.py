@@ -43,6 +43,9 @@ class Permission(StrEnum):
     # Student profiles (DF5): reading is scoped by row, editing is one's own only.
     PROFILES_READ = "profiles:read"
     PROFILE_EDIT = "profile:edit"
+    # Rating (DF6): a group's, scoped by row, and the best student of each department.
+    RATING_READ = "rating:read"
+    DEPARTMENT_BEST_READ = "rating:department_best"
 
 
 _EVERYONE: Final = frozenset(UNIVERSITY_ROLES)
@@ -71,6 +74,11 @@ GRANTS: Final[dict[Permission, frozenset[UniversityRole]]] = {
     Permission.STUDY_PLACE_READ: STUDENTS,
     Permission.PROFILES_READ: _EVERYONE,
     Permission.PROFILE_EDIT: STUDENTS,
+    # A student gets the podium and their own row, the rest of the group comes hidden.
+    Permission.RATING_READ: _EVERYONE,
+    Permission.DEPARTMENT_BEST_READ: frozenset(
+        {"teacher", "dean_office", "rectorate", "university_admin"}
+    ),
 }
 
 # Marker attribute on dependencies produced by `permit`, read by the route coverage test.

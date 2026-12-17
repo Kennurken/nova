@@ -737,6 +737,7 @@ async def test_room_occupancy_is_whole_and_anonymous(
 async def test_room_occupancy_of_another_university_is_empty(
     client: httpx.AsyncClient, world: World
 ) -> None:
+    assert world.b is not None
     h = await world.h(client, world.a.admin)
     other = await get(client, h, f"/structure/rooms/occupancy?term_id={world.b.term}")
     assert other.json() == []

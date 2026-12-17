@@ -50,17 +50,21 @@ export const ROUTE_PATH = `M ${start.x} ${start.y} H ${door.x + door.w / 2} V ${
 const ParticleStage = lazy(withReload(() => import("../../ui/ParticleStage")));
 
 /**
- * The first screen (FE1.1, DF16): what Nova is in one line, two actions, and the N made of
- * dots that part around the cursor. A phone has no cursor, so there the dots spell Nova
- * and what a student finds in it. Under them the product itself: the real FloorPlan with
+ * The first screen (FE1.1, DF16, DF17): what Nova is in one line, two actions, and the N
+ * made of dots that part around the cursor and turn into what a student finds in Nova. The
+ * strip on a phone is wide and low, so there it starts from the whole name. Under them the product itself: the real FloorPlan with
  * the way to room 201 and its door plate.
  */
 export function Hero() {
   const { t } = useLocale();
   const narrow = useNarrow();
-  const words = narrow
-    ? [t("app.name"), t("nav.schedule"), t("nav.map"), t("particles.grades"), t("particles.group")]
-    : ["N"];
+  const words = [
+    narrow ? t("app.name") : "N",
+    t("nav.schedule"),
+    t("nav.map"),
+    t("particles.grades"),
+    t("particles.group"),
+  ];
   return (
     <section aria-labelledby="hero-title" className="bg-paper">
       <div

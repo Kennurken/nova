@@ -8,6 +8,7 @@
  */
 import type { BookingCell, BookingOut, DayOut, FreeRoomOut, PairSlotOut } from "@nova/api-client";
 import type { UniversityRole } from "@nova/types";
+import { campusNow, minutesOfDay } from "../lib/campusTime";
 import { isStudent } from "../lib/roles";
 import { addDaysIso, educationWeek, isoWeekday } from "../lib/weeks";
 import type { Lesson, Room, Term } from "./university";
@@ -15,8 +16,6 @@ import type { Lesson, Room, Term } from "./university";
 export const HORIZON_DAYS = 30;
 export const ACTIVE_LIMIT = 10;
 export const PURPOSE_MAX = 120;
-/** Kazakhstan has one time zone, UTC+5, since 1 March 2024. */
-const OFFSET_MINUTES = 5 * 60;
 
 const BOOKERS: ReadonlySet<UniversityRole> = new Set(["teacher", "curator", "university_admin"]);
 
@@ -58,18 +57,8 @@ export interface BookingWorld {
   terms: readonly Term[];
 }
 
-function minutesOf(hhmm: string): number {
-  return Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3, 5));
-}
-
 /** The university's local date and minute of the day at `now`. */
-export function localNow(now: Date): { date: string; minute: number } {
-  const shifted = new Date(now.getTime() + OFFSET_MINUTES * 60_000);
-  return {
-    date: shifted.toISOString().slice(0, 10),
-    minute: shifted.getUTCHours() * 60 + shifted.getUTCMinutes(),
-  };
-}
+export const localNow = (now: Date) => campusNow(now);
 
 /** "Ахметов Арман" → "Ахметов А.", as `_short_name` on the server. */
 export function shortName(fullName: string): string {
@@ -89,7 +78,7 @@ function lessonMeets(lesson: Lesson, terms: readonly Term[], date: string): bool
 
 /** Half-open: a pair ending at 09:50 does not touch one starting at 09:50. */
 function overlaps(aStart: string, aEnd: string, bStart: string, bEnd: string): boolean {
-  return minutesOf(aStart) < minutesOf(bEnd) && minutesOf(bStart) < minutesOf(aEnd);
+  return minutesOfDay(aStart) < minutesOfDay(bEnd) && minutesOfDay(bStart) < minutesOfDay(aEnd);
 }
 
 export function createBookings(
@@ -122,7 +111,7 @@ export function createBookings(
     const local = localNow(now);
     if (b.date !== local.date) return b.date > local.date;
     const slot = world.slots.find((s) => s.number === b.slot);
-    return slot ? minutesOf(slot.ends_at) > local.minute : false;
+    return slot ? minutesOfDay(slot.ends_at) > local.minute : false;
   };
 
   const out = (b: Stored, me: Booker): BookingOut => {
@@ -227,7 +216,7 @@ export function createBookings(
       const local = localNow(now);
       if (
         body.date < local.date ||
-        (body.date === local.date && minutesOf(slot.ends_at) <= local.minute)
+        (body.date === local.date && minutesOfDay(slot.ends_at) <= local.minute)
       ) {
         throw new BookingError(422, "date_past", "This slot has already passed");
       }

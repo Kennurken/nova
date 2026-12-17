@@ -25,7 +25,7 @@ const lesson = (over: Partial<Lesson>): Lesson => ({
   lesson_type: "lecture",
   group: { id: "g1", code: "SE-23-1" },
   subject: { id: "s1", code: "ALG", name: "Алгоритмы" },
-  teacher: { id: "p1", full_name: "Иванов Иван", login: "t.ivanov" },
+  teacher: { id: "p1", full_name: "Иванов Иван" },
   room: ROOM,
   weekday: 4,
   starts_at: "10:00",

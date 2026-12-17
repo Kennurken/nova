@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import type { ContactService } from "./profiles.js";
-import { normalizeContact, normalizeUrl } from "./contacts.js";
+import { contactUrl, normalizeContact, normalizeUrl } from "./contacts.js";
 
 /** Shared with `services/api/tests/test_profile_rules.py`: one set of cases for both. */
 const dataPath = fileURLToPath(
@@ -23,6 +23,13 @@ describe("normalizeContact", () => {
 
   it.each(cases.invalid)("%s %j is refused", (service, text) => {
     expect(normalizeContact(service, text)).toBeNull();
+  });
+});
+
+describe("contactUrl", () => {
+  it("builds the link from the handle and cannot leave the service", () => {
+    expect(contactUrl("whatsapp", "77001234567")).toBe("https://wa.me/77001234567");
+    expect(new URL(contactUrl("github", "../@evil.example")).host).toBe("github.com");
   });
 });
 

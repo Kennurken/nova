@@ -1,6 +1,12 @@
 import type { ApiClient } from "./index.js";
 import type { UnitRef } from "./students.js";
 
+/** Limits of `services/api/app/api/profiles.py`, for the form. */
+export const ABOUT_MAX = 500;
+export const PROJECTS_MAX = 6;
+export const PROJECT_TITLE_MAX = 80;
+export const PROJECT_ABOUT_MAX = 300;
+
 export type ContactService = "github" | "linkedin" | "telegram" | "whatsapp";
 
 export interface ContactOut {
@@ -8,7 +14,8 @@ export interface ContactOut {
   public: boolean;
 }
 
-export type ContactsOut = Partial<Record<ContactService, ContactOut>>;
+/** Null: no such contact, or the student keeps it hidden. */
+export type ContactsOut = Record<ContactService, ContactOut | null>;
 
 export interface ProjectOut {
   title: string;

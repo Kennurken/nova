@@ -46,6 +46,18 @@ export function normalizeContact(service: ContactService, text: string): string 
   return HANDLES[service].test(value) ? value : null;
 }
 
+const LINKS: Record<ContactService, string> = {
+  github: "https://github.com/",
+  linkedin: "https://www.linkedin.com/in/",
+  telegram: "https://t.me/",
+  whatsapp: "https://wa.me/",
+};
+
+/** The address of a stored handle: always one of the four services, nothing else. */
+export function contactUrl(service: ContactService, handle: string): string {
+  return LINKS[service] + encodeURIComponent(handle);
+}
+
 const HOST_RE = /^(?:[\w-]+\.)+[^\W\d_][\w-]+$/;
 
 /** A project link: http(s) with a real host name, `https://` added when missing. */

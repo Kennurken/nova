@@ -237,13 +237,20 @@ export function RoomBooking({ roomId, roomName, buildingId, canBook }: RoomBooki
                 key={slot.number}
                 className={cx(
                   "grid gap-8 rounded-md px-10 py-8",
-                  mine ? "bg-signal-tint inset-ring-2 inset-ring-signal" : "bg-paper",
-                  over && "opacity-60",
+                  // A pair that is over recedes: no fill and a grey start time.
+                  // Not opacity, which would push the grey text under 4.5:1.
+                  mine
+                    ? "bg-signal-tint inset-ring-2 inset-ring-signal"
+                    : over
+                      ? "inset-ring inset-ring-line"
+                      : "bg-paper",
                 )}
               >
                 <div className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-12 gap-y-2">
                   <span className="grid min-w-[3.25rem] gap-2 whitespace-nowrap tabular-nums">
-                    <span className="text-body font-bold text-ink">{slot.starts_at}</span>
+                    <span className={cx("text-body font-bold", over ? "text-sub" : "text-ink")}>
+                      {slot.starts_at}
+                    </span>
                     <span className="text-small text-sub">
                       {t("status.until", { time: slot.ends_at })}
                     </span>

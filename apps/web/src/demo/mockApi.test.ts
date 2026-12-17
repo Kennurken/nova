@@ -322,6 +322,26 @@ describe("demoFetch over the whole demo university", () => {
     for (const g of grades) expect(g.student_id).toBe(u.personId("st.se241.01"));
   });
 
+  it("tells a student where they study, and refuses staff like the API", async () => {
+    const token = await signIn("st.se241.01");
+    const place = (await json(await get("/students/me", token))) as Record<string, unknown>;
+    expect(place).toMatchObject({
+      group_code: "SE-24-1",
+      department: { code: "SE", name: "Кафедра программной инженерии" },
+      faculty: { code: "IT", name: "Факультет информационных технологий" },
+      curator_name: "Касымова Сауле Нурлановна",
+    });
+    expect((await get("/students/me", await signIn("c.kassymova"))).status).toBe(403);
+  });
+
+  it("counts the course like the API: from the September of admission", async () => {
+    const { courseOn } = await import("./university");
+    expect(courseOn(2025, "2026-12-21")).toBe(2);
+    expect(courseOn(2025, "2026-08-31")).toBe(1);
+    expect(courseOn(2026, "2026-08-31")).toBeNull();
+    expect(courseOn(2019, "2026-12-21")).toBeNull();
+  });
+
   it("lets the curator search students of their groups, and nobody else's", async () => {
     const curator = await signIn("c.kassymova");
     const found = (await json(await get("/students?q=ахмет", curator))) as unknown as {

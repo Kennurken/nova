@@ -50,6 +50,25 @@ export const NAMES: Readonly<Record<string, { kk: string; en: string }>> = {
     en: "Modern History of Kazakhstan",
   },
   Философия: { kk: "Философия", en: "Philosophy" },
+  // Faculty and departments
+  "Факультет информационных технологий": {
+    kk: "Ақпараттық технологиялар факультеті",
+    en: "Faculty of Information Technology",
+  },
+  "Кафедра программной инженерии": {
+    kk: "Бағдарламалық инженерия кафедрасы",
+    en: "Department of Software Engineering",
+  },
+  "Кафедра компьютерных наук": {
+    kk: "Компьютерлік ғылымдар кафедрасы",
+    en: "Department of Computer Science",
+  },
+  "Кафедра математики": { kk: "Математика кафедрасы", en: "Department of Mathematics" },
+  "Кафедра языков": { kk: "Тілдер кафедрасы", en: "Department of Languages" },
+  "Кафедра социально-гуманитарных дисциплин": {
+    kk: "Әлеуметтік-гуманитарлық пәндер кафедрасы",
+    en: "Department of Social Sciences and Humanities",
+  },
   // Terms
   "Весенний семестр 2026": { kk: "2026 жылғы көктемгі семестр", en: "Spring term 2026" },
   "Осенний семестр 2026": { kk: "2026 жылғы күзгі семестр", en: "Autumn term 2026" },

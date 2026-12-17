@@ -7,6 +7,8 @@ describe("demo names in three languages", () => {
     const names = [
       ...raw.subjects.map((s) => s.name),
       ...raw.terms.map((t) => t.name),
+      ...raw.faculties.map((f) => f.name),
+      ...raw.departments.map((d) => d.name),
       ...raw.rooms.map((r) => r.building_name),
     ];
     const missing = [...new Set(names)].filter((name) => !NAMES[name]?.kk || !NAMES[name]?.en);

@@ -42,6 +42,7 @@ import {
   rooms,
   saveGrade,
   studentById,
+  studyPlace,
   termWithWeek,
   verifyChain,
   type Group,
@@ -441,6 +442,16 @@ const ROUTES: Record<string, Handler> = {
     }
     const chain = await verifyChain();
     return { ...chain, unlogged_grades: 0 };
+  },
+
+  "GET /students/me": (_body, headers) => {
+    const actor = bearerLogin(headers);
+    if (actor.role !== "student" && actor.role !== "group_leader") {
+      throw new MockError(403, "forbidden", "Students only");
+    }
+    const place = studyPlace(ownGroup(actor)?.id ?? "");
+    if (!place) throw new MockError(404, "no_group", "The student is not in a group yet");
+    return place;
   },
 
   "GET /students": (_body, headers, url) => {

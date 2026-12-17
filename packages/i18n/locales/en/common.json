@@ -807,7 +807,7 @@
       "capacity": "Seats: {count}",
       "none": "No free room for {seats} people. Try another pair or day",
       "failed": "Could not find a room",
-      "seatsInvalid": "Enter 1 to 500 people",
+      "seatsInvalid": "Enter 1 to 2000 people",
       "show": "Open room {room}, seats: {count}",
       "noGrid": "The pair grid is not set yet, there is nothing to search by"
     }

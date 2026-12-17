@@ -787,6 +787,9 @@
     "loadFailed": "Couldn't load the room's day",
     "noGrid": "The pair grid isn't set yet",
     "lede": "Take a free pair up to 30 days ahead",
+    "list": {
+      "title": "My bookings"
+    },
     "error": {
       "slot_taken": "Someone already took this pair, pick another",
       "too_many_bookings": "You already hold 10 upcoming bookings: cancel one to book another",

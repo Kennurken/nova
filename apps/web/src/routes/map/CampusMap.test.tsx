@@ -147,9 +147,34 @@ describe("CampusMap", () => {
     fireEvent.change(await screen.findByRole("slider", { name: "Время дня на плане" }), {
       target: { value: String(15 * 60) },
     });
-    expect(screen.getByRole("button", { name: "Аудитория, 201, Свободна" })).toBeTruthy();
+    // Free, and until 18:30: the booking later today, the same as a lesson would show.
+    expect(
+      await screen.findByRole("button", { name: "Аудитория, 201, Свободна до 18:30" }),
+    ).toBeTruthy();
     await user.click(screen.getByRole("button", { name: /к сейчас/ }));
     expect(screen.getByRole("button", { name: /^Аудитория, 201, Занята до 11:20/ })).toBeTruthy();
+  });
+
+  it("fetches today's bookings for the visible building, to paint the plates", async () => {
+    renderWithProviders(<CampusMap />);
+    await screen.findByRole("button", { name: /^101/ });
+    await vi.waitFor(() => expect(bookingsApi.day).toHaveBeenCalledWith("2026-12-07", MAIN));
+  });
+
+  it("shows a room with an active booking as busy, even without a lesson there", async () => {
+    // The default mock's booking sits on pair 3 (18:30–19:50), with no lesson at that
+    // time: the plate must still read busy, from the booking alone.
+    search.current = { room: "r201" };
+    renderWithProviders(<CampusMap />);
+    fireEvent.change(await screen.findByRole("slider", { name: "Время дня на плане" }), {
+      target: { value: String(19 * 60) },
+    });
+    expect(
+      await screen.findByRole("button", {
+        name: "Аудитория, 201, Занята до 19:50",
+        pressed: true,
+      }),
+    ).toBeTruthy();
   });
 
   it("finds a room by number and selects it", async () => {
@@ -239,7 +264,8 @@ describe("CampusMap", () => {
     );
     // The day is fetched again, so the pair shows as booked. The refetch is
     // async after the mutation settles, so wait for it instead of racing it.
-    await vi.waitFor(() => expect(bookingsApi.day).toHaveBeenCalledTimes(3));
+    // One extra call is the map's own fetch of today's bookings, to paint the plates.
+    await vi.waitFor(() => expect(bookingsApi.day).toHaveBeenCalledTimes(4));
   });
 
   it("says why a booking failed, under its pair", async () => {

@@ -19,7 +19,9 @@ from app.db.guard import role_problems
 from app.db.session import get_engine
 from app.errors import install_error_handlers
 from app.security import passwords
+from app.security.cors import install_cors
 from app.security.tokens import signing_key
+from app.settings import Settings
 
 logger = logging.getLogger("nova.api")
 
@@ -58,6 +60,9 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
 def create_app() -> FastAPI:
     app = FastAPI(title="Nova API", version="0.1.0", lifespan=lifespan)
     install_error_handlers(app)
+    # A fresh read, not get_settings(): building the app must not pin the cached settings
+    # (the engine and Redis read them lazily, per process).
+    install_cors(app, Settings().allowed_origins)
     app.include_router(health_router)
     app.include_router(auth_router)
     app.include_router(admin_router)

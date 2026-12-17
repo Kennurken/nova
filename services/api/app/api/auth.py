@@ -378,7 +378,6 @@ async def regenerate_recovery_codes(
             account.recovery_code_hashes = hashes
             audit(db, realm, "recovery_codes_regenerated", client, subject_id=account.id)
     if codes is None:
-        await ratelimit.record_failure(key)
-        raise service.INVALID_TOTP
-    await ratelimit.clear(key)
+        raise service.INVALID_TOTP  # the reserved attempt stands as a failure
+    await ratelimit.succeeded(clear=(key,))
     return RecoveryCodesResponse(recovery_codes=codes)

@@ -1,0 +1,53 @@
+"""Limiter behaviour that needs no live Redis: a full Redis fails closed, IPv6 by /64."""
+
+from typing import Any
+
+import pytest
+from redis.exceptions import ResponseError
+
+from app.errors import ApiError
+from app.security import ratelimit
+
+OOM = "OOM command not allowed when used memory > 'maxmemory'."
+
+
+class _FullRedis:
+    """A Redis at maxmemory with noeviction: the reservation script fails on its first write."""
+
+    async def eval(self, *_: Any) -> int:
+        raise ResponseError(OOM)
+
+
+async def test_full_redis_refuses_the_attempt_before_the_credential(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # The attempt is reserved before the password is checked, so a Redis that cannot
+    # count refuses it outright: right and wrong guesses both get 503, nothing leaks.
+    monkeypatch.setattr(ratelimit, "get_redis", lambda: _FullRedis())
+    with pytest.raises(ApiError) as caught:
+        await ratelimit.ensure_allowed(("nova:rl:acct:x", 10), ("nova:rl:ip:y", 50))
+    assert caught.value.status_code == 503
+    assert caught.value.code == "auth_unavailable"
+
+
+@pytest.mark.parametrize(
+    ("ip", "bucket"),
+    [
+        ("203.0.113.7", "203.0.113.7"),
+        ("2001:db8:1:2:aaaa::1", "2001:db8:1:2::/64"),
+        ("2001:db8:1:2:ffff:ffff:ffff:ffff", "2001:db8:1:2::/64"),
+        ("::ffff:203.0.113.7", "203.0.113.7"),
+        ("unknown", "unknown"),
+    ],
+)
+def test_client_bucket(ip: str, bucket: str) -> None:
+    assert ratelimit.client_bucket(ip) == bucket
+
+
+def test_one_ipv6_host_cannot_rotate_into_fresh_limits() -> None:
+    first = ratelimit.ip_key("2001:db8:1:2::1")
+    assert ratelimit.ip_key("2001:db8:1:2:dead:beef:0:1") == first
+    assert ratelimit.ip_key("2001:db8:1:3::1") != first
+    assert ratelimit.public_key("pilot", "2001:db8:1:2::1") == ratelimit.public_key(
+        "pilot", "2001:db8:1:2::ffff"
+    )

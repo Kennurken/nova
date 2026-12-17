@@ -1,0 +1,165 @@
+# Server stack for DF8: Caddy (TLS) -> API -> Postgres + Redis, on one host.
+#
+#   cp infra/.env.prod.example infra/.env.prod      # fill in every value
+#   docker compose -f infra/docker-compose.prod.yml --env-file infra/.env.prod up -d --build
+#
+# Only Caddy publishes ports (80 for the ACME challenge and the redirect, 443). Postgres,
+# Redis and the API live on an internal network with no route to the host's interfaces.
+# `migrate` runs once per `up`: it creates the roles and the database if missing
+# (app/db/bootstrap.py, idempotent) and applies Alembic migrations as the owner role.
+# The API starts only after it succeeds and connects as the application role, which cannot
+# bypass row-level security. Full walk-through: docs/ops/deploy.md.
+#
+# Sized for a 1 GB server with 2 GB swap: the memory limits below add up to
+# about 900 MB worst case, ~550 MB in practice. On a bigger box raise shared_buffers first.
+name: nova-prod
+
+x-api-image: &api-build
+  build:
+    context: ../services/api
+  image: nova-api:local
+
+services:
+  postgres:
+    # postgres 16.16 (alpine), same digest as infra/docker-compose.yml
+    image: postgres:16-alpine@sha256:f2f98726820d0342055351c6e9d36e705f5bfffb3dd53ff556325114b08afb6d
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_SUPERUSER_PASSWORD:?}
+      POSTGRES_DB: postgres
+    # Small-server settings: the API pool needs at most 15 connections, migrate a few more.
+    command:
+      - postgres
+      - -c
+      - shared_buffers=96MB
+      - -c
+      - effective_cache_size=256MB
+      - -c
+      - work_mem=4MB
+      - -c
+      - maintenance_work_mem=32MB
+      - -c
+      - max_connections=40
+    mem_limit: 256m
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    networks: [internal]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d postgres"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  redis:
+    # redis 7.4.12 (alpine), same digest as infra/docker-compose.yml
+    image: redis:7-alpine@sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe
+    restart: unless-stopped
+    environment:
+      REDISCLI_AUTH: ${REDIS_PASSWORD:?}
+    command:
+      - sh
+      - -c
+      # Only rate-limit counters live here (~150 bytes each, all expiring): 128 MB is
+      # ~800k keys, and one client adds at most ~50 per 15 min before its IP is locked
+      # (IPv6 counted per /64). noeviction on purpose: evicting would let a flood of fresh
+      # keys push out sign-in lockout counters. A full Redis fails writes instead, and
+      # app/security/ratelimit.py probes with a write before any password check, so sign-in
+      # answers 503 for everyone rather than letting guesses through.
+      - >-
+        exec redis-server --requirepass "$$REDISCLI_AUTH" --save 60 1 --loglevel warning
+        --maxmemory 128mb --maxmemory-policy noeviction
+    mem_limit: 160m
+    volumes:
+      - redis-data:/data
+    networks: [internal]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  migrate:
+    <<: *api-build
+    restart: "no"
+    command:
+      - sh
+      - -c
+      - python -m app.db.bootstrap && alembic upgrade head
+    mem_limit: 256m
+    environment:
+      DB_ADMIN_URL: postgresql://postgres:${POSTGRES_SUPERUSER_PASSWORD}@postgres:5432/postgres
+      DB_NAME: nova
+      DB_OWNER_ROLE: nova_owner
+      DB_OWNER_PASSWORD: ${DB_OWNER_PASSWORD:?}
+      DB_APP_ROLE: nova_app
+      DB_APP_PASSWORD: ${DB_APP_PASSWORD:?}
+      # Settings require DATABASE_URL even here; migrations use MIGRATION_DATABASE_URL.
+      DATABASE_URL: postgresql://nova_app:${DB_APP_PASSWORD}@postgres:5432/nova
+      MIGRATION_DATABASE_URL: postgresql://nova_owner:${DB_OWNER_PASSWORD}@postgres:5432/nova
+    networks: [internal]
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  api:
+    <<: *api-build
+    restart: unless-stopped
+    environment:
+      ENVIRONMENT: ${ENVIRONMENT:-demo}
+      DATABASE_URL: postgresql://nova_app:${DB_APP_PASSWORD}@postgres:5432/nova
+      DB_APP_ROLE: nova_app
+      REDIS_URL: redis://:${REDIS_PASSWORD}@redis:6379/0
+      JWT_SIGNING_KEY: ${JWT_SIGNING_KEY:?}
+      CORS_ORIGINS: ${CORS_ORIGINS:-}
+      # The client IP comes from Caddy's X-Forwarded-For, trusted only from Caddy's
+      # fixed address below. Without it every request looks like Caddy and one shared
+      # sign-in limit would lock everybody out.
+      FORWARDED_ALLOW_IPS: 172.30.0.10
+    # One uvicorn process (the image's CMD): ~200 MB with the Argon2 warm-up.
+    mem_limit: 384m
+    networks: [internal]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+
+  caddy:
+    # caddy 2.11.9 (alpine), multi-arch index digest, pinned 2026-12-17
+    image: caddy:2-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
+    restart: unless-stopped
+    environment:
+      API_DOMAIN: ${API_DOMAIN:?}
+      ACME_EMAIL: ${ACME_EMAIL:?}
+    mem_limit: 96m
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    networks:
+      internal:
+        ipv4_address: 172.30.0.10
+      edge: {}
+    depends_on:
+      api:
+        condition: service_healthy
+
+networks:
+  # No route out of the host for the database, cache and API.
+  internal:
+    internal: true
+    ipam:
+      config:
+        - subnet: 172.30.0.0/24
+  edge: {}
+
+volumes:
+  postgres-data:
+  redis-data:
+  caddy-data:
+  caddy-config:

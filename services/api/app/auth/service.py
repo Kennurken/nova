@@ -215,8 +215,7 @@ async def sign_in(
                 reason="unknown_university",
                 university=university_slug,
             )
-        await ratelimit.record_failure(account_key, ip_key)
-        raise INVALID_CREDENTIALS
+        raise INVALID_CREDENTIALS  # the reserved attempt stands as a failure
 
     outcome: Outcome | None = None
     async with transaction(university_id) as db:
@@ -252,9 +251,8 @@ async def sign_in(
                 )
 
     if outcome is None:
-        await ratelimit.record_failure(account_key, ip_key)
-        raise INVALID_CREDENTIALS
-    await ratelimit.clear(account_key)
+        raise INVALID_CREDENTIALS  # the reserved attempt stands as a failure
+    await ratelimit.succeeded(clear=(account_key,), refund=(ip_key,))
     return outcome
 
 
@@ -351,9 +349,8 @@ async def confirm_totp_enrollment(client: ClientInfo, challenge_token: str, code
             )
             outcome.recovery_codes = codes
     if failed:
-        await ratelimit.record_failure(key)
-        raise INVALID_TOTP
-    await ratelimit.clear(key)
+        raise INVALID_TOTP  # the reserved attempt stands as a failure
+    await ratelimit.succeeded(clear=(key,))
     return outcome
 
 
@@ -398,9 +395,8 @@ async def verify_totp(
         else:
             audit(db, realm, "totp_failed", client, subject_id=account.id, step="sign_in")
     if outcome is None:
-        await ratelimit.record_failure(key)
-        raise INVALID_TOTP
-    await ratelimit.clear(key)
+        raise INVALID_TOTP  # the reserved attempt stands as a failure
+    await ratelimit.succeeded(clear=(key,))
     return outcome
 
 

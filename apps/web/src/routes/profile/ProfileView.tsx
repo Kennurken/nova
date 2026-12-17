@@ -58,7 +58,8 @@ export function ProfileView({
     <div className="max-w-content">
       <div className="flex items-start gap-16 stack:gap-24">
         <Avatar name={name} photo={profile.photo} className="w-[72px] stack:w-[112px]" />
-        <div className="min-w-0 flex-1 [&_h1]:[overflow-wrap:anywhere]">
+        {/* Beside the photo a phone has room for a long surname only in a smaller size. */}
+        <div className="min-w-0 flex-1 max-phone:[&_h1]:text-brand [&_h1]:[overflow-wrap:anywhere]">
           <PageHeader
             title={name}
             lede={

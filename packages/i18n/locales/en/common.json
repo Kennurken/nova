@@ -730,5 +730,11 @@
     "staleTitle": "A new version of Nova is out",
     "staleText": "This page was opened on the old version. Reload it to get the new one.",
     "reload": "Reload the page"
+  },
+  "particles": {
+    "pause": "Pause the animation",
+    "play": "Play the animation",
+    "grades": "Grades",
+    "group": "Group"
   }
 }

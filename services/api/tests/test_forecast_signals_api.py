@@ -110,9 +110,9 @@ async def test_signals_for_the_staff_of_the_group(client: httpx.AsyncClient, wor
         body = response.json()
         assert (body["recent_days"], body["min_grades"], body["drop_at_least"]) == (28, 3, 10)
         assert body["entries"] == []  # milestones only in this campus: no class trend
-    for who in ("student_a1", "group_leader_a"):
-        if hasattr(c, who):
-            assert (await signals(client, world, who, c.group_a1)).status_code == 403, who
+    # Students of the group and of another group: the role is refused before any row.
+    for who in ("student_a1", "student_a1b", "student_a2"):
+        assert (await signals(client, world, who, c.group_a1)).status_code == 403, who
     for who in ("teacher_z", "curator_b", "dean_b"):
         assert (await signals(client, world, who, c.group_a1)).status_code == 404, who
     assert world.b is not None

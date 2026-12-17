@@ -2,11 +2,11 @@
 
 | Поле | Значение |
 | :--- | :--- |
-| Обновлён | 2026-12-17 ~21:30 (Астана), лимит аккаунта ~95%, сессия остановлена по просьбе Ken |
+| Обновлён | 2026-12-18 утро (Астана) |
 | Аккаунт | default (Windows-машина Ken, «сессия на винде») |
-| Статус | DF11: контракт опубликован в #tasks (msg 1583157786144018656), код не начат |
+| Статус | DF11 API: PR #99 открыт, жду CI и ревью Ken-2 |
 | Задача | DF11 (серверная часть), следом DF15 |
-| Ветка | `feat/DF11-grade-trust` от origin/main f7d0e84, коммитов нет (локально, не запушена) |
+| Ветка | `feat/DF11-grade-trust` (запушена, PR #99) |
 
 ## Сделано
 - Делёж с Ken-2: ken-1 отвечает за infra/, services/api/, .github/, packages/api-client и серверную часть DF2, DF10, DF9, DF11, DF15, плюс ревью. Ken-2 отвечает за apps/web, apps/site, i18n, ui-tokens, экраны и демо.
@@ -22,7 +22,8 @@
 
 - PR #98 `feat/DF2-room-booking`: миграция 0009 (`rooms.capacity`, `pair_slots`, `room_bookings`), частичный уникальный индекс `uq_room_bookings_active` против двойной брони, ручки `/bookings/slots|day|free|mine`, `POST /bookings`, `DELETE /bookings/{id}`, права `bookings:read` (все) и `rooms:book` (teacher, curator, admin), advisory-блокировка на лимит 10 броней, аудит. Клиент `createBookingsApi`. Seed-demo кладёт сетку и вместимость, фикстура формата 5 перегенерирована (`university.json` форматировать `npx prettier --ignore-path "" --write`, иначе он в одну строку). Контракт отправлен Ken-2 в #tasks. Умолчание №8 в DEFENSE (№7 занят DF9 в #97).
 
-## DF11: что решено (контракт в #tasks)
+## DF11: сделано в PR #99 (контракт в #tasks)
+- ИЗМЕНЕНИЕ против контракта: пачку кладёт не seed-demo, а отдельная `python -m app.cli demo-burst` (seed-demo держит оценки = демо-режиму веба, тест сверяет sum(points)). После слияния на сервере: перекатка + `run --rm -T api python -m app.cli demo-burst --i-know-this-is-not-prod`.
 - Обе ручки под новым правом или `GRADES_CHAIN_VERIFY` (rectorate, university_admin).
 - `POST /grades/chain/drill {seq, attack, points?}`: копия событий от seq до конца в памяти (транзиентные `GradeEvent`, в сессию не добавлять), транзакция `SET LOCAL transaction_read_only = on`. Атаки: grade → grade_mismatch, event → hash на seq, event_rehash → link на seq+1, rewrite_tail → только tip (сравнение с настоящим хвостом из базы). Ответ: attack, seq, grade_id, points_before/after, checked_events, grade_matches_log, first_broken_seq, broken{seq,field,stored,expected}, tip{seq,real_hash,forged_hash,matches}, detected, caught_by. Проверка ссылок через `chain.check_links(events, prev_hash_of(seq-1), seq)`.
 - `GET /grades/anomalies?days=30`: исправления (old_points не null) одного actor подряд с перерывами ≤10 мин, пачка от 10 штук. Поля: actor_id, actor_name, actor_role, started_at, ended_at, changes, students, groups, raised, lowered, avg_delta, seqs ≤50, свежие сверху.
@@ -31,7 +32,8 @@
 - Ken в #standup спросил о готовности: ответил ~70% обязательного (8 из 14 готово).
 
 ## Следующий шаг
-1. DF11 «Доверие к оценкам», серверная часть: копия данных, правка балла в обход системы, проверка цепочки показывает место разрыва; подсветка подозрительных массовых правок. Сначала контракт для Ken-2 в #tasks, потом код.
+0. Довести #99 до слияния, перекатить сервер, demo-burst, проверить drill под ректором.
+1. (было) DF11 «Доверие к оценкам», серверная часть: копия данных, правка балла в обход системы, проверка цепочки показывает место разрыва; подсветка подозрительных массовых правок. Сначала контракт для Ken-2 в #tasks, потом код.
 2. DF15 «Живая оценка» (сервер): балл у студента без обновления страницы.
 3. Ken-2 поднимает Vercel на живой API и даёт домен: добавить его в `CORS_ORIGINS` в `/opt/nova/infra/.env.prod`, `up -d api`. Потом ссылку Ken в #standup.
 4. Нагрузочная проверка сервера и `free -m` до пятницы.

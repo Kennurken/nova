@@ -20,10 +20,7 @@ const { structureApi, bookingsApi, toast, navigate, search, me } = vi.hoisted(()
   me: { current: { kind: "user", role: "student" } as { kind: string; role: string } },
 }));
 vi.mock("../../lib/authStore", () => ({ structureApi, bookingsApi }));
-vi.mock("../../ui/Toast", async (actual) => ({
-  ...(await actual<typeof import("../../ui/Toast")>()),
-  toast,
-}));
+vi.mock("../../ui/Toast", () => ({ toast }));
 vi.mock("../../lib/useAuth", () => ({ useAuth: () => ({ status: "signed-in", me: me.current }) }));
 vi.mock("@tanstack/react-router", () => ({
   useSearch: () => search.current,

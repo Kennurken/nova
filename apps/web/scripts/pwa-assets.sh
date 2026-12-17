@@ -46,7 +46,7 @@ SVG
 }
 
 # iPhone portrait screens: CSS width, CSS height, device pixel ratio.
-# Keep in sync with the apple-touch-startup-image links in index.html.
+# Keep in sync with the launch-screen list in index.html.
 while read -r cw ch dpr; do
   w=$(( cw * dpr )) h=$(( ch * dpr ))
   splash "splash-${w}x${h}-light.png" "$w" "$h" "$dpr" "$paper_light"

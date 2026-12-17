@@ -77,6 +77,65 @@ export interface ChainOut {
   unlogged_grades: number;
 }
 
+/**
+ * DF11 "try to forge": the forger's level. `grade` changes only the grade; `event` also the
+ * event's points; `event_rehash` also recomputes that event's hash; `rewrite_tail` recomputes
+ * every later hash too.
+ */
+export type ChainAttack = "grade" | "event" | "event_rehash" | "rewrite_tail";
+
+/** Which check caught the forgery: grade ≠ its latest event, a bad hash, a broken link, the tip. */
+export type ChainCaughtBy = "grade_mismatch" | "hash" | "link" | "tip";
+
+export interface ChainDrillRequest {
+  /** The event to forge, from `history()` (verifiers see `seq` and hashes there). */
+  seq: number;
+  attack: ChainAttack;
+  /** 0..100; omitted: 100, or 0 when the real points are already 100. */
+  points?: number;
+}
+
+export interface ChainDrillOut {
+  attack: ChainAttack;
+  seq: number;
+  grade_id: string;
+  points_before: number;
+  points_after: number;
+  /** Events copied and checked: from `seq` to the tip of the chain. */
+  checked_events: number;
+  grade_matches_log: boolean;
+  first_broken_seq: number | null;
+  broken: {
+    seq: number;
+    /** `hash`: the event's hash does not match its fields; `prev_hash`: it does not link to its predecessor. */
+    field: "hash" | "prev_hash";
+    stored: string;
+    expected: string;
+  } | null;
+  /** The forged copy's last hash against the real one: only `rewrite_tail` changes it. */
+  tip: { seq: number; real_hash: string; forged_hash: string; matches: boolean };
+  detected: boolean;
+  caught_by: ChainCaughtBy | null;
+}
+
+/** DF11: 10+ corrections of grades already set, by one person, with pauses of ≤10 minutes. */
+export interface GradeBurst {
+  actor_id: string;
+  actor_name: string | null;
+  actor_role: Role;
+  started_at: string;
+  ended_at: string;
+  changes: number;
+  students: number;
+  groups: number;
+  raised: number;
+  lowered: number;
+  /** Mean of `new_points - old_points`, one decimal. */
+  avg_delta: number;
+  /** Event numbers of the burst, at most 50. */
+  seqs: number[];
+}
+
 /** Typed calls for `/grades/*` — the hash-chained audit log lives entirely server-side. */
 export function createGradesApi(client: ApiClient) {
   return {
@@ -92,6 +151,12 @@ export function createGradesApi(client: ApiClient) {
     ) => client.put<GradeOut>(`/grades/${studentId}/subjects/${subjectId}/${kind}`, body),
     history: (gradeId: string) => client.get<GradeHistory>(`/grades/${gradeId}/history`),
     verifyChain: () => client.get<ChainOut>("/grades/chain"),
+    /** Forge a copy of the chain (never the real one) and see what catches it. Rectorate, admin. */
+    chainDrill: (body: ChainDrillRequest) =>
+      client.post<ChainDrillOut>("/grades/chain/drill", body),
+    /** Mass corrections, latest first. `days` 1..365, 30 by default. Rectorate, admin. */
+    anomalies: (days?: number) =>
+      client.get<GradeBurst[]>("/grades/anomalies", { query: query({ days }) }),
   };
 }
 

@@ -5,6 +5,8 @@
 - `PUT /grades/{student_id}/subjects/{subject_id}/{kind}` sets a midterm or the exam.
 - `GET /grades/{grade_id}/history` is the audit trail of one grade.
 - `GET /grades/chain` walks the whole chain of the university.
+- `POST /grades/chain/drill` forges a copy of the chain and shows what catches it (DF11).
+- `GET /grades/anomalies` highlights mass corrections of grades (DF11).
 
 Every write takes the university's chain lock first, then changes `grades` and appends
 the event in the same transaction: there is no code path that changes a grade without
@@ -17,7 +19,7 @@ from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends, Query, Request
 from pydantic import BaseModel, Field
-from sqlalchemy import select
+from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth.deps import Principal, TenantSession
@@ -25,7 +27,7 @@ from app.auth.models import User
 from app.auth.permissions import Permission, allowed, permit
 from app.auth.realm import ClientInfo
 from app.errors import ApiError, ErrorBody
-from app.grades import chain
+from app.grades import chain, trust
 from app.grades.models import CLASS, MAX_POINTS, REASON_MAX, Grade, GradeEvent
 from app.grades.scope import may_teach, visible_grades, writes_everywhere
 from app.structure.models import GroupMember, Lesson, Term
@@ -345,6 +347,186 @@ async def verify_chain(user: ChainVerifier, db: TenantSession) -> ChainOut:
         first_broken_seq=check.first_broken_seq,
         unlogged_grades=check.unlogged_grades,
     )
+
+
+# --- trust (DF11) ----------------------------------------------------------------------
+
+
+class DrillIn(BaseModel):
+    seq: Annotated[int, Field(ge=1)]
+    attack: trust.Attack
+    points: Points | None = None
+
+
+class BrokenLinkOut(BaseModel):
+    seq: int
+    field: Literal["hash", "prev_hash"]
+    stored: str
+    expected: str
+
+
+class TipOut(BaseModel):
+    seq: int
+    real_hash: str
+    forged_hash: str
+    matches: bool
+
+
+class DrillOut(BaseModel):
+    attack: trust.Attack
+    seq: int
+    grade_id: uuid.UUID
+    points_before: int
+    points_after: int
+    checked_events: int
+    grade_matches_log: bool
+    first_broken_seq: int | None
+    broken: BrokenLinkOut | None
+    tip: TipOut
+    detected: bool
+    caught_by: trust.CaughtBy | None
+
+
+@router.post(
+    "/chain/drill",
+    summary="Try to forge a copy of the grade chain from event seq and see what catches it",
+)
+async def chain_drill(body: DrillIn, user: ChainVerifier, db: TenantSession) -> DrillOut:
+    assert user.university_id is not None  # noqa: S101
+    # Belt and braces: the drill only reads; Postgres refuses any write from here on.
+    await db.execute(text("SET LOCAL transaction_read_only = on"))
+    events = list(
+        (
+            await db.execute(
+                select(GradeEvent)
+                .where(GradeEvent.university_id == user.university_id)
+                .where(GradeEvent.seq >= body.seq)
+                .order_by(GradeEvent.seq)
+            )
+        )
+        .scalars()
+        .all()
+    )
+    if not events or events[0].seq != body.seq:
+        raise NOT_FOUND
+    prev_hash = chain.GENESIS
+    if body.seq > 1:
+        stored = await db.scalar(
+            select(GradeEvent.hash).where(
+                GradeEvent.university_id == user.university_id, GradeEvent.seq == body.seq - 1
+            )
+        )
+        if stored is None:
+            raise NOT_FOUND
+        prev_hash = stored
+    grade_points = await db.scalar(select(Grade.points).where(Grade.id == events[0].grade_id))
+    assert grade_points is not None  # noqa: S101  # FK
+    if body.points is not None:
+        current = grade_points if body.attack == "grade" else events[0].new_points
+        if body.points == current:
+            raise ApiError(422, "nothing_to_forge", "The forged points equal the real ones")
+    drill = trust.forge(events, prev_hash, grade_points, body.attack, body.points)
+    broken = drill.broken
+    return DrillOut(
+        attack=drill.attack,
+        seq=drill.seq,
+        grade_id=drill.grade_id,
+        points_before=drill.points_before,
+        points_after=drill.points_after,
+        checked_events=drill.checked_events,
+        grade_matches_log=drill.grade_matches_log,
+        first_broken_seq=broken.seq if broken else None,
+        broken=BrokenLinkOut(
+            seq=broken.seq, field=broken.field, stored=broken.stored, expected=broken.expected
+        )
+        if broken
+        else None,
+        tip=TipOut(
+            seq=drill.tip.seq,
+            real_hash=drill.tip.real_hash,
+            forged_hash=drill.tip.forged_hash,
+            matches=drill.tip.matches,
+        ),
+        detected=drill.caught_by is not None,
+        caught_by=drill.caught_by,
+    )
+
+
+class BurstOut(BaseModel):
+    actor_id: uuid.UUID
+    actor_name: str | None
+    actor_role: str
+    started_at: datetime
+    ended_at: datetime
+    changes: int
+    students: int
+    groups: int
+    raised: int
+    lowered: int
+    avg_delta: float
+    seqs: list[int]
+
+
+@router.get("/anomalies", summary="Mass corrections of grades by one person, latest first")
+async def grade_anomalies(
+    user: ChainVerifier,
+    db: TenantSession,
+    days: Annotated[int, Query(ge=1, le=365)] = 30,
+) -> list[BurstOut]:
+    since = datetime.now(UTC) - timedelta(days=days)
+    rows = await db.execute(
+        select(
+            GradeEvent.seq,
+            GradeEvent.actor_id,
+            GradeEvent.actor_role,
+            GradeEvent.occurred_at,
+            GradeEvent.student_id,
+            GradeEvent.group_id,
+            GradeEvent.old_points,
+            GradeEvent.new_points,
+        ).where(
+            GradeEvent.university_id == user.university_id,
+            GradeEvent.old_points.is_not(None),
+            GradeEvent.occurred_at >= since,
+        )
+    )
+    found = trust.bursts(
+        trust.Correction(
+            seq=r.seq,
+            actor_id=r.actor_id,
+            actor_role=r.actor_role,
+            occurred_at=r.occurred_at,
+            student_id=r.student_id,
+            group_id=r.group_id,
+            old_points=r.old_points,
+            new_points=r.new_points,
+        )
+        for r in rows
+    )
+    actors = {b.actor_id for b in found}
+    names: dict[uuid.UUID, str | None] = {}
+    if actors:
+        names = {
+            r.id: r.full_name
+            for r in await db.execute(select(User.id, User.full_name).where(User.id.in_(actors)))
+        }
+    return [
+        BurstOut(
+            actor_id=b.actor_id,
+            actor_name=names.get(b.actor_id),
+            actor_role=b.actor_role,
+            started_at=b.started_at,
+            ended_at=b.ended_at,
+            changes=b.changes,
+            students=b.students,
+            groups=b.groups,
+            raised=b.raised,
+            lowered=b.lowered,
+            avg_delta=b.avg_delta,
+            seqs=b.seqs,
+        )
+        for b in found
+    ]
 
 
 @router.get("/{grade_id}/history", summary="Who changed a grade, when and why")

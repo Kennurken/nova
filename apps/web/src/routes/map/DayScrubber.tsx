@@ -111,7 +111,9 @@ export function DayScrubber({
           className="mt-4 flex justify-between text-micro text-sub tabular-nums"
         >
           {[8, 11, 14, 17, 20].map((hour) => (
-            <span key={hour}>{hhmm(hour * 60)}</span>
+            <span key={hour} className={hour % 2 ? "hidden phone:inline" : undefined}>
+              {hhmm(hour * 60)}
+            </span>
           ))}
         </div>
       </div>

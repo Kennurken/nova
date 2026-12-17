@@ -435,7 +435,7 @@ export function CampusMap() {
             focusRoomId={focusRoomId}
             onSelect={(roomId) => select(roomId, true)}
             onPlaceKeyDown={onPlaceKeyDown}
-            className="h-[max(22rem,calc(100dvh-17rem))] stack:h-[min(72vh,46rem)]"
+            className="h-[max(22rem,calc(100dvh-17rem))] stack:h-[clamp(22rem,calc(100dvh-20rem),46rem)]"
           />
           <DayScrubber
             classes={todays.filter((c) => roomBuilding.get(c.room.id) === buildingId)}

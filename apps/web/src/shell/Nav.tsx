@@ -30,7 +30,7 @@ function NavLink({
   return (
     <Link
       to={to}
-      activeOptions={{ exact: true }}
+      activeOptions={{ exact: true, includeSearch: false }}
       onClick={onNavigate}
       className={cx(
         "relative flex min-h-control touch:min-h-tap items-center rounded-sm px-10",

@@ -76,24 +76,38 @@ return 0
 """
 
 
+# Check every key, then reserve on all of them, in one atomic step. A key already at its
+# limit reserves nothing: an attempt refused for the IP must not also count against the
+# account (that would let a blocked IP keep someone else's account locked).
+_RESERVE = """
+for i, key in ipairs(KEYS) do
+  if tonumber(redis.call('GET', key) or '0') >= tonumber(ARGV[i + 1]) then return i end
+end
+for _, key in ipairs(KEYS) do
+  redis.call('INCR', key)
+  redis.call('EXPIRE', key, ARGV[1], 'NX')
+end
+return 0
+"""
+
+
 async def ensure_allowed(*limits: tuple[str, int]) -> None:
     """Reserve one attempt on every key before the credential is checked.
 
-    429 once a key is past its limit in the window, 503 if Redis cannot count (down or
-    full). The reservation stands as a failure unless `succeeded` gives it back.
+    429 if a key already reached its limit in the window (nothing is reserved then), 503
+    if Redis cannot count (down or full). The reservation stands as a failure unless
+    `succeeded` gives it back.
     """
     window = get_settings().login_window_seconds
+    keys = [key for key, _ in limits]
     try:
-        async with get_redis().pipeline(transaction=True) as pipe:
-            for key, _ in limits:
-                pipe.incr(key)
-                pipe.expire(key, window, nx=True)
-            results = await pipe.execute()
+        over = await get_redis().eval(
+            _RESERVE, len(keys), *keys, window, *(limit for _, limit in limits)
+        )
     except RedisError as exc:
         raise _UNAVAILABLE from exc
-    for (_, limit), count in zip(limits, results[0::2], strict=True):
-        if int(count) > limit:
-            raise ApiError(429, "too_many_attempts", "Too many attempts, try again later")
+    if int(over):
+        raise ApiError(429, "too_many_attempts", "Too many attempts, try again later")
 
 
 async def succeeded(*, clear: tuple[str, ...] = (), refund: tuple[str, ...] = ()) -> None:

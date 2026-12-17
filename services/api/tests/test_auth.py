@@ -13,6 +13,7 @@ from sqlalchemy.ext.asyncio import AsyncEngine
 
 from app.auth.deps import TenantSession
 from app.db.models import Building
+from app.errors import ApiError
 from app.main import create_app
 from app.security import passwords, ratelimit
 from tests.auth_helpers import (
@@ -275,6 +276,19 @@ async def test_successful_sign_ins_do_not_use_up_the_ip_limit(
         )
         assert response.status_code == 401
     assert (await login(client, student)).status_code == 429
+
+
+async def test_attempt_refused_for_the_ip_does_not_count_against_the_account(
+    client: httpx.AsyncClient,
+) -> None:
+    account = ratelimit.account_key("u:x", "victim")
+    ip = ratelimit.ip_key("198.51.100.10")
+    await ratelimit.get_redis().set(ip, 50, ex=60)
+    with pytest.raises(ApiError) as caught:
+        await ratelimit.ensure_allowed((account, 10), (ip, 50))
+    assert caught.value.status_code == 429
+    assert await ratelimit.get_redis().exists(account) == 0
+    assert await ratelimit.get_redis().get(ip) == b"50"
 
 
 async def test_refund_never_resurrects_an_expired_counter(client: httpx.AsyncClient) -> None:

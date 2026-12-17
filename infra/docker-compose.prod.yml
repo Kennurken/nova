@@ -10,7 +10,7 @@
 # The API starts only after it succeeds and connects as the application role, which cannot
 # bypass row-level security. Full walk-through: docs/ops/deploy.md.
 #
-# Sized for a 1 GB server (PS.kz Basic-1) with 2 GB swap: the memory limits below add up to
+# Sized for a 1 GB server with 2 GB swap: the memory limits below add up to
 # about 900 MB worst case, ~550 MB in practice. On a bigger box raise shared_buffers first.
 name: nova-prod
 

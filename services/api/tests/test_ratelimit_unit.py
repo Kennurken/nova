@@ -1,6 +1,5 @@
 """Limiter behaviour that needs no live Redis: a full Redis fails closed, IPv6 by /64."""
 
-from types import TracebackType
 from typing import Any
 
 import pytest
@@ -12,38 +11,11 @@ from app.security import ratelimit
 OOM = "OOM command not allowed when used memory > 'maxmemory'."
 
 
-class _FullPipeline:
-    """A pipeline against a Redis at maxmemory with noeviction: every write is refused."""
-
-    def __init__(self) -> None:
-        self.writes = 0
-
-    async def __aenter__(self) -> "_FullPipeline":
-        return self
-
-    async def __aexit__(
-        self,
-        exc_type: type[BaseException] | None,
-        exc: BaseException | None,
-        tb: TracebackType | None,
-    ) -> None:
-        return None
-
-    def incr(self, *_: Any) -> None:
-        self.writes += 1
-
-    def expire(self, *_: Any, **__: Any) -> None:
-        self.writes += 1
-
-    async def execute(self) -> list[Any]:
-        if self.writes:
-            raise ResponseError(OOM)
-        return []
-
-
 class _FullRedis:
-    def pipeline(self, transaction: bool = True) -> _FullPipeline:
-        return _FullPipeline()
+    """A Redis at maxmemory with noeviction: the reservation script fails on its first write."""
+
+    async def eval(self, *_: Any) -> int:
+        raise ResponseError(OOM)
 
 
 async def test_full_redis_refuses_the_attempt_before_the_credential(

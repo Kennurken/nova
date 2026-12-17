@@ -87,6 +87,8 @@ describe("Rating for the staff", () => {
     expect(within(podium).getByText("91,5")).toBeTruthy();
     expect(api.ratings.group).toHaveBeenCalledWith("g1", "fall");
     const last = screen.getByRole("link", { name: "Студент E" }).closest("li");
+    expect(last?.parentElement?.tagName).toBe("OL");
+    expect(screen.getByRole("heading", { level: 2, name: "Первые места" })).toBeTruthy();
     expect(last?.textContent).toContain("Внимание");
     expect(screen.getAllByText("Внимание")).toHaveLength(1);
     expect(screen.getByText("Средний ниже 50: 1")).toBeTruthy();
@@ -134,6 +136,8 @@ describe("Rating for a student", () => {
     expect(within(own).getByText("Внимание")).toBeTruthy();
     const hidden = screen.getByRole("link", { name: "Студент Z" }).closest("li");
     expect(hidden?.textContent).toBe("Студент Z");
+    // No places in this list, so it must not be announced as a numbered one.
+    expect(hidden?.parentElement?.tagName).toBe("UL");
     expect(screen.queryByLabelText("Группа")).toBeNull();
   });
 });

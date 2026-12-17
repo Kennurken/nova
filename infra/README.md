@@ -16,7 +16,7 @@ docker compose -f infra/docker-compose.yml up -d
 
 Поднимутся Postgres 16 (порт 5432) и Redis 7 (порт 6379). Порты открыты только на `127.0.0.1`.
 
-API и worker включаются профилем `app`, когда появятся `services/api` и `services/worker`:
+API включается профилем `app` (отдельного `services/worker` пока нет):
 
 ```bash
 docker compose -f infra/docker-compose.yml --profile app up -d --build
@@ -27,6 +27,8 @@ docker compose -f infra/docker-compose.yml --profile app up -d --build
 ```bash
 docker compose -f infra/docker-compose.yml down -v
 ```
+
+Сервер для демо и защиты (Caddy с TLS, API, Postgres, Redis) описан в [docs/ops/deploy.md](../docs/ops/deploy.md).
 
 Паролей в репозитории нет: локальный лежит в `infra/.env` (git его не видит), в CI пароль базы одноразовый на каждый запуск.
 

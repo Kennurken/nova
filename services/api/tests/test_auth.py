@@ -13,6 +13,7 @@ from sqlalchemy.ext.asyncio import AsyncEngine
 
 from app.auth.deps import TenantSession
 from app.db.models import Building
+from app.errors import ApiError
 from app.main import create_app
 from app.security import passwords, ratelimit
 from tests.auth_helpers import (
@@ -258,6 +259,46 @@ async def test_success_clears_the_account_counter(
     for _ in range(9):
         await login(client, student, "wrong-password-1")
     assert (await login(client, student)).status_code == 200
+
+
+async def test_successful_sign_ins_do_not_use_up_the_ip_limit(
+    client: httpx.AsyncClient, app_engine: AsyncEngine, owner_engine: AsyncEngine, tenants: Tenants
+) -> None:
+    # A class behind one NAT signs in many times within a window: every attempt is
+    # reserved on the IP counter up front, and each success gives its attempt back.
+    student = await make_user(app_engine, owner_engine, tenants.a)
+    for _ in range(55):
+        assert (await login(client, student)).status_code == 200
+    for i in range(50):
+        response = await client.post(
+            "/auth/login",
+            json={"university": student.university_slug, "login": f"g-{i}", "password": "x" * 12},
+        )
+        assert response.status_code == 401
+    assert (await login(client, student)).status_code == 429
+
+
+async def test_attempt_refused_for_the_ip_does_not_count_against_the_account(
+    client: httpx.AsyncClient,
+) -> None:
+    account = ratelimit.account_key("u:x", "victim")
+    ip = ratelimit.ip_key("198.51.100.10")
+    await ratelimit.get_redis().set(ip, 50, ex=60)
+    with pytest.raises(ApiError) as caught:
+        await ratelimit.ensure_allowed((account, 10), (ip, 50))
+    assert caught.value.status_code == 429
+    assert await ratelimit.get_redis().exists(account) == 0
+    assert await ratelimit.get_redis().get(ip) == b"50"
+
+
+async def test_refund_never_resurrects_an_expired_counter(client: httpx.AsyncClient) -> None:
+    key = ratelimit.ip_key("198.51.100.9")
+    await ratelimit.succeeded(refund=(key,))  # nothing to give back: the key stays absent
+    assert await ratelimit.get_redis().exists(key) == 0
+    await ratelimit.ensure_allowed((key, 50))
+    await ratelimit.succeeded(refund=(key,))
+    assert await ratelimit.get_redis().get(key) == b"0"
+    assert await ratelimit.get_redis().ttl(key) > 0
 
 
 async def test_sign_in_fails_closed_without_redis(

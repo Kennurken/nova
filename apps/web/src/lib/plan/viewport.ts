@@ -32,8 +32,12 @@ export interface ViewportOptions {
   apply?: (matrix: Matrix) => void;
   /** True when the person asked for less motion; read on every animation. */
   reduced: () => boolean;
-  /** Plain wheel pans (the editor); otherwise only Ctrl/⌘ + wheel or a pinch zooms. */
-  wheelPans?: boolean;
+  /**
+   * What a plain wheel does. `"pan"` moves the plan and hands the wheel to the page once
+   * the plan can go no further (the map); `"hold"` never lets the page scroll (the
+   * editor). Without it only Ctrl/⌘ + wheel or a pinch does anything.
+   */
+  wheel?: "pan" | "hold";
   /** Whether a press may start panning; by default any press does. */
   canPan?: (event: PointerEvent) => boolean;
   /** Open every floor whole, even in a tall panel (the editor). */
@@ -56,8 +60,13 @@ const easeOut = (t: number) => 1 - (1 - t) ** 4;
 const EASE_START_SPEED = 4;
 
 const PAN_THRESHOLD = 4;
-/** Screen pixels of empty paper allowed around the plan at rest. */
-const SLACK = 32;
+/**
+ * The plan moves freely: any part of it can be brought to the middle of the panel. At
+ * rest at least this many screen pixels of it stay in view, so it is never lost.
+ */
+const KEEP_IN_VIEW = 120;
+/** A wheel step this long is a mouse notch, not a trackpad: it glides instead of jumping. */
+const WHEEL_NOTCH = 40;
 const FIT_PADDING = 24;
 
 interface Tween {
@@ -208,12 +217,9 @@ export class PlanViewport {
     const half = ((axis === "x" ? this.width : this.height) - inset) / 2 / k;
     // The panel's centre sits this far below the centre of its visible part.
     const shift = inset / 2 / k;
-    const slack = SLACK / k;
-    if (size / 2 + slack <= half) {
-      const middle = start + size / 2 + shift;
-      return { min: middle, max: middle };
-    }
-    return { min: start + half - slack + shift, max: start + size - half + slack + shift };
+    // A short plan, or a low panel, keeps at least half of the smaller one in view.
+    const keep = Math.min(KEEP_IN_VIEW / k, size / 2, half);
+    return { min: start + keep - half + shift, max: start + size - keep + half + shift };
   }
 
   /** Something now covers the bottom `pixels` of the panel; the view settles around it. */
@@ -226,6 +232,31 @@ export class PlanViewport {
   private clampAxis(value: number, k: number, axis: "x" | "y") {
     const { min, max } = this.limits(k, axis);
     return clamp(value, min, max);
+  }
+
+  /** Whether a wheel step would still move the plan, or it already rests at that edge. */
+  private canMove(dx: number, dy: number): boolean {
+    const base = this.tween?.to ?? this.current;
+    const next = this.clampView({ ...base, cx: base.cx + dx / base.k, cy: base.cy + dy / base.k });
+    return Math.abs(next.cx - base.cx) * base.k > 0.5 || Math.abs(next.cy - base.cy) * base.k > 0.5;
+  }
+
+  /** The part of the plan the panel shows now, in plan units (the overview's frame). */
+  get visible(): Rect {
+    const { cx, cy, k } = this.current;
+    return {
+      x: cx - this.width / 2 / k,
+      y: cy - this.height / 2 / k,
+      w: this.width / k,
+      h: this.height / k,
+    };
+  }
+
+  /** Put a plan point in the middle of the panel at the current scale. */
+  lookAt(x: number, y: number, animate = true) {
+    const target = { k: this.current.k, cx: x, cy: y };
+    if (animate) this.animateTo(target, 240);
+    else this.set(target);
   }
 
   /** Past the limits, follow with resistance (during a drag only). */
@@ -487,14 +518,25 @@ export class PlanViewport {
         event.preventDefault();
         const p = local(event);
         this.zoomBy(Math.exp(-event.deltaY * scale * 0.0025), p.x, p.y, false);
-      } else if (this.options.wheelPans) {
+      } else if (this.options.wheel) {
+        const dx = event.deltaX * scale;
+        const dy = event.deltaY * scale;
+        if (this.options.wheel === "pan" && !this.canMove(dx, dy)) return;
         event.preventDefault();
+        if (dx === 0 && Math.abs(dy) >= WHEEL_NOTCH) {
+          // Notches add up: each one moves the target the running glide is heading for.
+          // Shift + wheel goes sideways, as everywhere else.
+          if (event.shiftKey) this.panBy(-dy, 0, true);
+          else this.panBy(0, -dy, true);
+          return;
+        }
+        this.stop();
         const base = this.current;
         this.render(
           this.resist({
             ...base,
-            cx: base.cx + (event.deltaX * scale) / base.k,
-            cy: base.cy + (event.deltaY * scale) / base.k,
+            cx: base.cx + dx / base.k,
+            cy: base.cy + dy / base.k,
           }),
         );
       } else {

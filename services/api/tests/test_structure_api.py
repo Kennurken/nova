@@ -710,6 +710,39 @@ async def test_everyone_reads_the_directory(
     assert (await get(client, h, f"/structure/rooms?building_id={uuid.uuid4()}")).json() == []
 
 
+@pytest.mark.parametrize("who", ["student_a1", "teacher_x", "curator_a", "admin"])
+async def test_room_occupancy_is_whole_and_anonymous(
+    client: httpx.AsyncClient, world: World, who: str
+) -> None:
+    c = world.a
+    h = await world.h(client, getattr(c, who))
+    rows = (await get(client, h, f"/structure/rooms/occupancy?term_id={c.term}")).json()
+    slot = {
+        "room_id": str(c.room_101),
+        "starts_at": "09:00",
+        "ends_at": "10:30",
+        "week_parity": "all",
+    }
+    # Two groups have a lecture in 101 on Monday: one row, the same for every role, and
+    # nothing about the group, the subject or the teacher.
+    assert rows == [
+        {**slot, "lesson_type": "lab", "weekday": 3},
+        {**slot, "lesson_type": "lecture", "weekday": 1},
+    ]
+    url = f"/structure/rooms/occupancy?term_id={c.term}&building_id"
+    assert (await get(client, h, f"{url}={c.building}")).json() == rows
+    assert (await get(client, h, f"{url}={uuid.uuid4()}")).json() == []
+
+
+async def test_room_occupancy_of_another_university_is_empty(
+    client: httpx.AsyncClient, world: World
+) -> None:
+    assert world.b is not None
+    h = await world.h(client, world.a.admin)
+    other = await get(client, h, f"/structure/rooms/occupancy?term_id={world.b.term}")
+    assert other.json() == []
+
+
 # --- 5: pagination --------------------------------------------------------------------
 
 

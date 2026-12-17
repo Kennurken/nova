@@ -114,6 +114,8 @@ GROUPS: Final = {
     "SE-25-2": ("c.dzhaksylykova", 26),
     "SE-25-3": ("c.dzhaksylykova", 25),
 }
+# course -> the September it was admitted in
+ADMISSION_YEARS: Final = {"SE-23": 2024, "SE-24": 2025, "SE-25": 2026}
 COURSES: Final = {
     "SE-23": ("SE-23-1", "SE-23-2"),
     "SE-24": ("SE-24-1", "SE-24-2", "SE-24-3"),
@@ -388,7 +390,12 @@ def sheets() -> Sheets:
         "departments": [dict(d) for d in DEPARTMENTS],
         "staff": staff,
         "groups": [
-            {"code": group, "department_code": "SE", "curator_login": curator}
+            {
+                "code": group,
+                "department_code": "SE",
+                "curator_login": curator,
+                "admission_year": str(ADMISSION_YEARS[group[:5]]),
+            }
             for group, (curator, _) in GROUPS.items()
         ],
         "subjects": [

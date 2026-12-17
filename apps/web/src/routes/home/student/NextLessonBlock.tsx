@@ -3,7 +3,14 @@ import { Link } from "@tanstack/react-router";
 import { useLayoutEffect, useRef } from "react";
 import { useLocale } from "../../../lib/i18n";
 import { animate } from "../../../lib/motion";
-import { floorOf, lessonsOn, minutesOf, roomNow } from "../../../lib/roomStatus";
+import {
+  floorOf,
+  lessonsOn,
+  minutesOf,
+  roomClasses,
+  roomNow,
+  type RoomClass,
+} from "../../../lib/roomStatus";
 import { formatDayMonth } from "../../../lib/weeks";
 import { buttonClass } from "../../../ui/Button";
 import { RoomPlate } from "../../../ui/RoomPlate";
@@ -25,6 +32,8 @@ interface Loaded {
   term: TermOut | undefined;
   lessons: LessonOut[];
   rooms: RoomOut[];
+  /** Everyone's classes: the floor's other rooms are taken by other groups. */
+  classes: RoomClass[];
 }
 
 /** Way along the corridor from the stairs to the door of room `index` of `count`. */
@@ -121,7 +130,7 @@ function Ready({ data, today }: { data: Loaded; today: ReturnType<typeof useToda
 
   // The picture shows the floor at the time of the lesson: now if it is today, its start otherwise.
   const at = next.offset === 0 ? today.nowMinutes : minutesOf(lesson.starts_at);
-  const todays = lessonsOn(data.lessons, data.term, next.date);
+  const todays = lessonsOn(data.classes, data.term, next.date);
   const statusOf = (roomId: string) => roomNow(roomId, todays, at);
   const here = room ? statusOf(room.id) : null;
 
@@ -219,8 +228,13 @@ export function NextLessonBlock({ index, className }: { index: number; className
         api.structure.listRooms(),
       ]);
       const term = currentTerm(terms);
-      const lessons = term ? await api.structure.listLessons({ term_id: term.id }) : [];
-      return { term, lessons, rooms };
+      const [lessons, slots] = term
+        ? await Promise.all([
+            api.structure.listLessons({ term_id: term.id }),
+            api.structure.listRoomOccupancy({ term_id: term.id }),
+          ])
+        : [[], []];
+      return { term, lessons, rooms, classes: roomClasses(slots, lessons) };
     },
     [today.iso],
   );

@@ -100,11 +100,14 @@ class StudyGroup(UuidPkMixin, TenantMixin, TimestampMixin, Base):
         UniqueConstraint("university_id", "id", name="uq_study_groups_tenant_id"),
         _same_university("study_groups", "department_id", "departments", ondelete="RESTRICT"),
         _same_university("study_groups", "curator_id", "users", ondelete="RESTRICT"),
+        CheckConstraint("admission_year BETWEEN 1990 AND 2100", name="admission_year"),
     )
 
     code: Mapped[str] = mapped_column(String(CODE_MAX))
     department_id: Mapped[uuid.UUID] = mapped_column(index=True)
     curator_id: Mapped[uuid.UUID | None] = mapped_column(index=True)
+    # The year of the September the group started in; NULL: not known. See courses.py.
+    admission_year: Mapped[int | None] = mapped_column(SmallInteger)
 
 
 class GroupMember(UuidPkMixin, TenantMixin, TimestampMixin, Base):

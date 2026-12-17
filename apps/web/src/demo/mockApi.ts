@@ -9,7 +9,7 @@
  * strings held in memory, same spirit as everything else here being fictional data.
  */
 
-import type { FloorPlanIn } from "@nova/api-client";
+import type { FloorPlanIn, RoomSlotOut } from "@nova/api-client";
 import { isAtLeast, type UniversityRole } from "@nova/types";
 import {
   DEMO_ACCOUNTS,
@@ -42,6 +42,7 @@ import {
   rooms,
   saveGrade,
   studentById,
+  studyPlace,
   termWithWeek,
   verifyChain,
   type Group,
@@ -382,6 +383,27 @@ const ROUTES: Record<string, Handler> = {
       .map(({ id, building_id, name }) => ({ id, building_id, name }));
   },
 
+  // Whole university for every role, without saying whose class it is, like the API.
+  "GET /structure/rooms/occupancy": (_body, headers, url) => {
+    bearerLogin(headers);
+    const q = url.searchParams;
+    const slots = new Map<string, RoomSlotOut>();
+    for (const l of LESSONS) {
+      if (!l.room || l.term.id !== q.get("term_id")) continue;
+      if (q.get("building_id") && q.get("building_id") !== l.room.building_id) continue;
+      const slot: RoomSlotOut = {
+        room_id: l.room.id,
+        lesson_type: l.lesson_type,
+        weekday: l.weekday,
+        starts_at: l.starts_at,
+        ends_at: l.ends_at,
+        week_parity: l.week_parity,
+      };
+      slots.set(Object.values(slot).join("|"), slot);
+    }
+    return [...slots.values()];
+  },
+
   // Floor plans (FE8, U5): the B6 contract in docs/plans/U5.md, kept in memory.
   "GET /structure/floor-plans": (_body, headers, url) => {
     bearerLogin(headers);
@@ -420,6 +442,16 @@ const ROUTES: Record<string, Handler> = {
     }
     const chain = await verifyChain();
     return { ...chain, unlogged_grades: 0 };
+  },
+
+  "GET /students/me": (_body, headers) => {
+    const actor = bearerLogin(headers);
+    if (actor.role !== "student" && actor.role !== "group_leader") {
+      throw new MockError(403, "forbidden", "Students only");
+    }
+    const place = studyPlace(ownGroup(actor)?.id ?? "");
+    if (!place) throw new MockError(404, "no_group", "The student is not in a group yet");
+    return place;
   },
 
   "GET /students": (_body, headers, url) => {
@@ -570,11 +602,12 @@ const DYNAMIC_ROUTES: readonly DynamicRoute[] = [
     const actor = bearerLogin(headers);
     const group = visibleGroups(actor).find((g) => g.id === params["id"]) ?? notFound();
     const logins = rosterGroups(actor).some((g) => g.id === group.id) || actor.role === "teacher";
-    return STUDENTS.filter((s) => s.group_id === group.id).map((s) => ({
-      id: s.id,
-      full_name: s.full_name,
-      login: logins ? s.login : null,
-    }));
+    const locale = localeOf(headers);
+    return STUDENTS.filter((s) => s.group_id === group.id)
+      .sort((a, b) =>
+        personName(a.full_name, locale).localeCompare(personName(b.full_name, locale), locale),
+      )
+      .map((s) => ({ id: s.id, full_name: s.full_name, login: logins ? s.login : null }));
   }),
 
   route("GET", "/structure/subjects/:id", (params, _body, headers) => {

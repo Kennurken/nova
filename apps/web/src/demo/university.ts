@@ -51,6 +51,13 @@ export interface Group {
   curator: PersonRef | null;
 }
 
+/** A department or a faculty. */
+interface Unit {
+  id: string;
+  code: string;
+  name: string;
+}
+
 export interface Subject {
   id: string;
   code: string;
@@ -96,7 +103,9 @@ interface Fixture {
   terms: Term[];
   staff: Staff[];
   rooms: Room[];
-  groups: Group[];
+  faculties: Unit[];
+  departments: (Unit & { faculty_id: string })[];
+  groups: (Group & { admission_year: number })[];
   subjects: Subject[];
   students: Student[];
   lessons: Lesson[];
@@ -110,7 +119,12 @@ const data = raw as unknown as Fixture;
 export const UNIVERSITY = data.university;
 export const TERMS: readonly Term[] = data.terms;
 export const STAFF: readonly Staff[] = data.staff;
-export const GROUPS: readonly Group[] = data.groups;
+export const GROUPS: readonly Group[] = data.groups.map(({ id, code, department_id, curator }) => ({
+  id,
+  code,
+  department_id,
+  curator,
+}));
 export const SUBJECTS: readonly Subject[] = data.subjects;
 export const STUDENTS: readonly Student[] = data.students;
 export const LESSONS: readonly Lesson[] = data.lessons;
@@ -130,6 +144,29 @@ export function groupById(id: string): Group | undefined {
 
 export function groupByCode(code: string): Group | undefined {
   return GROUPS.find((g) => g.code === code);
+}
+
+/** The course of a group on a date, as `app/structure/courses.py` counts it. */
+export function courseOn(admissionYear: number, iso: string): number | null {
+  const [year = 0, month = 0] = iso.split("-").map(Number);
+  const course = (month >= 9 ? year : year - 1) - admissionYear + 1;
+  return course >= 1 && course <= 7 ? course : null;
+}
+
+/** Where a group belongs, the answer of `GET /students/me`. */
+export function studyPlace(groupId: string) {
+  const group = data.groups.find((g) => g.id === groupId);
+  const department = data.departments.find((d) => d.id === group?.department_id);
+  const faculty = data.faculties.find((f) => f.id === department?.faculty_id);
+  if (!group || !department || !faculty) return undefined;
+  return {
+    group_id: group.id,
+    group_code: group.code,
+    course: courseOn(group.admission_year, todayIso()),
+    department: { code: department.code, name: department.name },
+    faculty: { code: faculty.code, name: faculty.name },
+    curator_name: group.curator?.full_name ?? null,
+  };
 }
 
 export function studentById(id: string): Student | undefined {

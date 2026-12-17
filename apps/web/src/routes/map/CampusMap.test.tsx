@@ -1,4 +1,4 @@
-import { screen } from "@testing-library/react";
+import { fireEvent, screen } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { renderWithProviders } from "../../test/render";
@@ -10,6 +10,7 @@ const { structureApi, navigate, search, me } = vi.hoisted(() => ({
     listRooms: vi.fn(),
     listTerms: vi.fn(),
     listLessons: vi.fn(),
+    listRoomOccupancy: vi.fn(),
     listFloorPlans: vi.fn(),
   },
   navigate: vi.fn(),
@@ -53,6 +54,12 @@ beforeEach(() => {
       week: { number: 15, parity: "odd" },
     },
   ]);
+  const slot = { weekday: 1, starts_at: "10:00", ends_at: "11:20", week_parity: "all" };
+  structureApi.listRoomOccupancy.mockResolvedValue([
+    { ...slot, room_id: "r201", lesson_type: "practice" },
+    // Another group's lecture: not in this person's lessons, but the room is taken.
+    { ...slot, room_id: "r202", lesson_type: "lecture" },
+  ]);
   structureApi.listLessons.mockResolvedValue([
     {
       id: "l1",
@@ -85,6 +92,28 @@ describe("CampusMap", () => {
       screen.getByRole("button", { name: /^Аудитория, 201, Занята до 11:20/, pressed: true }),
     ).toBeTruthy();
     expect(screen.queryByRole("button", { name: /Аудитория, 101/ })).toBeNull();
+  });
+
+  it("shows a room taken by another group as busy, without saying whose class it is", async () => {
+    search.current = { room: "r202" };
+    renderWithProviders(<CampusMap />);
+    expect(await screen.findByText("Другая группа")).toBeTruthy();
+    expect(
+      screen.getByRole("button", { name: /^Аудитория, 202, Занята до 11:20/, pressed: true }),
+    ).toBeTruthy();
+    expect(screen.queryByText("Алгоритмы")).toBeNull();
+  });
+
+  it("shows the rooms at another time of the day, and goes back to now", async () => {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    search.current = { room: "r201" };
+    renderWithProviders(<CampusMap />);
+    fireEvent.change(await screen.findByRole("slider", { name: "Время дня на плане" }), {
+      target: { value: String(15 * 60) },
+    });
+    expect(screen.getByRole("button", { name: "Аудитория, 201, Свободна" })).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: /к сейчас/ }));
+    expect(screen.getByRole("button", { name: /^Аудитория, 201, Занята до 11:20/ })).toBeTruthy();
   });
 
   it("finds a room by number and selects it", async () => {

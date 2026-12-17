@@ -1,9 +1,8 @@
-import type { LessonOut, RoomOut } from "@nova/api-client";
+import type { RoomOut } from "@nova/api-client";
 import {
   useEffect,
   useLayoutEffect,
   useRef,
-  useSyncExternalStore,
   type PointerEvent as ReactPointerEvent,
   type ReactNode,
 } from "react";
@@ -11,33 +10,17 @@ import { cx } from "../../lib/cx";
 import { useLocale } from "../../lib/i18n";
 import { animate, prefersReducedMotion } from "../../lib/motion";
 import { project } from "../../lib/plan/viewport";
-import { minutesOf, type RoomNow } from "../../lib/roomStatus";
+import { minutesOf, type RoomClass, type RoomNow } from "../../lib/roomStatus";
+import { useNarrow } from "../../lib/useNarrow";
 import { StatusChip } from "../../ui/StatusChip";
 import "./plan.css";
-
-const NARROW = "(max-width: 899.98px)";
-
-function subscribeNarrow(onChange: () => void) {
-  const query = typeof window.matchMedia === "function" ? window.matchMedia(NARROW) : null;
-  query?.addEventListener("change", onChange);
-  return () => query?.removeEventListener("change", onChange);
-}
-
-/** Below the `stack` breakpoint the card is a sheet at the bottom of the screen. */
-export function useNarrow(): boolean {
-  return useSyncExternalStore(
-    subscribeNarrow,
-    () => (typeof window.matchMedia === "function" ? window.matchMedia(NARROW).matches : false),
-    () => false,
-  );
-}
 
 export interface RoomDetailsProps {
   room: RoomOut;
   where: string;
-  now: RoomNow;
+  now: RoomNow<RoomClass>;
   /** The room's classes today, in order. */
-  lessons: readonly LessonOut[];
+  classes: readonly RoomClass[];
   /** Minutes since midnight, for "now" and "past". */
   minute: number;
   headingId: string;
@@ -53,7 +36,7 @@ export function RoomDetails({
   room,
   where,
   now,
-  lessons,
+  classes,
   minute,
   headingId,
   close,
@@ -95,16 +78,17 @@ export function RoomDetails({
       </div>
       <div className="grid gap-8">
         <h3 className="text-small font-semibold text-sub">{t("map.today")}</h3>
-        {lessons.length === 0 ? (
+        {classes.length === 0 ? (
           <p className="text-small text-sub">{t("map.noClassesToday")}</p>
         ) : (
           <ol className="grid gap-4">
-            {lessons.map((lesson) => {
-              const current = lesson.id === now.current?.id;
+            {classes.map((lesson) => {
+              const current = lesson === now.current;
+              const mine = lesson.lessons[0];
               const past = minutesOf(lesson.ends_at) <= minute;
               return (
                 <li
-                  key={lesson.id}
+                  key={`${lesson.starts_at}-${lesson.week_parity}-${lesson.lesson_type}`}
                   aria-current={current ? "time" : undefined}
                   className={cx(
                     "grid grid-cols-[auto_minmax(0,1fr)] gap-12 rounded-md px-10 py-8",
@@ -120,10 +104,14 @@ export function RoomDetails({
                   </span>
                   <span className="grid min-w-0 content-start gap-2">
                     <span className="text-body font-semibold break-words text-ink">
-                      {lesson.subject.name}
+                      {mine ? mine.subject.name : t(`lessonType.${lesson.lesson_type}`)}
                     </span>
                     <span className="flex flex-wrap items-center gap-x-8 gap-y-2 text-small text-sub">
-                      <span>{lesson.group.code}</span>
+                      <span>
+                        {mine
+                          ? lesson.lessons.map((l) => l.group.code).join(", ")
+                          : t("map.otherGroup")}
+                      </span>
                       {current ? (
                         <span className="rounded-sm bg-signal px-6 py-2 text-micro font-bold text-on-signal">
                           {t("map.nowBadge")}

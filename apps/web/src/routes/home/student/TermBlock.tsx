@@ -4,6 +4,7 @@ import { useLayoutEffect, useRef } from "react";
 import { useLocale } from "../../../lib/i18n";
 import { animate } from "../../../lib/motion";
 import { buttonClass } from "../../../ui/Button";
+import { mean } from "../../grades/gradeStats";
 import { CountUp } from "../CountUp";
 import { HomeBlock } from "../HomeBlock";
 import { currentTerm } from "../HomeHero";
@@ -22,9 +23,8 @@ export interface TermNumbers {
 /** Real numbers from this term's grades: nothing here is estimated. */
 export function termNumbers(grades: readonly GradeOut[]): TermNumbers | null {
   if (grades.length === 0) return null;
-  const total = grades.reduce((sum, g) => sum + g.points, 0);
   return {
-    average: total / grades.length,
+    average: mean(grades.map((g) => g.points)) ?? 0,
     graded: grades.filter((g) => g.kind === "class").length,
     midterm1: grades.find((g) => g.kind === "midterm1")?.points ?? null,
   };

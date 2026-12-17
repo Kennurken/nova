@@ -1,4 +1,5 @@
 import { screen, within } from "@testing-library/react";
+import { ApiError } from "@nova/api-client";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { renderWithProviders } from "../../../test/render";
@@ -13,17 +14,19 @@ const { api } = vi.hoisted(() => ({
     structure: {
       listTerms: vi.fn(),
       listLessons: vi.fn(),
+      listRoomOccupancy: vi.fn().mockResolvedValue([]),
       listRooms: vi.fn(),
       listSubjects: vi.fn(),
     },
     grades: { list: vi.fn(), history: vi.fn() },
+    students: { me: vi.fn() },
   },
 }));
 vi.mock("../../../lib/authStore", () => ({
   authApi: {},
   structureApi: api.structure,
   gradesApi: api.grades,
-  studentsApi: {},
+  studentsApi: api.students,
   getSnapshot: () => ({ status: "signed-in" }),
   subscribe: () => () => undefined,
 }));
@@ -112,6 +115,14 @@ beforeEach(() => {
   resetHomeEntrance();
   vi.useFakeTimers({ shouldAdvanceTime: true });
   vi.setSystemTime(new Date(2026, 11, 7, 10, 30)); // Monday 10:30, 10:00 lesson is on
+  api.students.me.mockResolvedValue({
+    group_id: "g1",
+    group_code: "SE-24-1",
+    course: 2,
+    department: { code: "SE", name: "Кафедра программной инженерии" },
+    faculty: { code: "IT", name: "Факультет информационных технологий" },
+    curator_name: "Касымова Сауле Нурлановна",
+  });
   api.structure.listTerms.mockResolvedValue([term]);
   api.structure.listRooms.mockResolvedValue(rooms);
   api.structure.listSubjects.mockResolvedValue([{ id: "s1", code: "ALG", name: "Алгоритмы" }]);
@@ -146,6 +157,45 @@ describe("StudentHome", () => {
     const link = within(hero).getByRole("link", { name: "Открыть на карте" });
     expect(link.getAttribute("href")).toBe("/map?room=r102");
     expect(within(hero).getByRole("img", { name: /План 1 этажа/ })).toBeTruthy();
+  });
+
+  const studyBlock = async () =>
+    (await screen.findByRole("heading", { name: "Моя учёба" })).closest("section") as HTMLElement;
+
+  it("says where the student studies", async () => {
+    renderWithProviders(<StudentHome />);
+    const block = await studyBlock();
+    expect(await within(block).findByText("Касымова Сауле Нурлановна")).toBeTruthy();
+    const facts = within(block)
+      .getAllByRole("definition")
+      .map((node) => node.textContent);
+    expect(facts).toEqual([
+      "2",
+      "SE-24-1",
+      "Касымова Сауле Нурлановна",
+      "Кафедра программной инженерии",
+      "Факультет информационных технологий",
+    ]);
+  });
+
+  it("leaves out the course and the curator while the university has not set them", async () => {
+    const place = await api.students.me();
+    api.students.me.mockResolvedValue({ ...place, course: null, curator_name: null });
+    renderWithProviders(<StudentHome />);
+    const block = await studyBlock();
+    expect(await within(block).findByText("SE-24-1")).toBeTruthy();
+    expect(within(block).queryByText("Курс")).toBeNull();
+    expect(within(block).queryByText("Куратор")).toBeNull();
+  });
+
+  it("tells a student without a group what to expect, and an outage apart from it", async () => {
+    api.students.me.mockRejectedValueOnce(new ApiError(404, "no group", "no_group"));
+    const { unmount } = renderWithProviders(<StudentHome />);
+    expect(await screen.findByText("Вас ещё не добавили в группу")).toBeTruthy();
+    unmount();
+    api.students.me.mockRejectedValueOnce(new ApiError(500, "down"));
+    renderWithProviders(<StudentHome />);
+    expect(await screen.findByText("Не удалось загрузить блок")).toBeTruthy();
   });
 
   it("lists recent grades newest first, marks a low score and a correction", async () => {

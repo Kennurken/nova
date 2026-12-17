@@ -38,9 +38,12 @@ class Permission(StrEnum):
     GRADES_CHAIN_VERIFY = "grades:verify_chain"
     # Student search and card (DEMO-B4): rows scoped by app/structure/scope.py.
     STUDENTS_SEARCH = "students:search"
+    # A student's own place of study (DF4): group, course, department, faculty, curator.
+    STUDY_PLACE_READ = "study_place:read"
 
 
 _EVERYONE: Final = frozenset(UNIVERSITY_ROLES)
+_STUDENTS: Final[frozenset[UniversityRole]] = frozenset({"student", "group_leader"})
 _ADMIN: Final[frozenset[UniversityRole]] = frozenset({"university_admin"})
 
 GRANTS: Final[dict[Permission, frozenset[UniversityRole]]] = {
@@ -62,6 +65,7 @@ GRANTS: Final[dict[Permission, frozenset[UniversityRole]]] = {
     Permission.STUDENTS_SEARCH: frozenset(
         {"curator", "dean_office", "rectorate", "university_admin"}
     ),
+    Permission.STUDY_PLACE_READ: _STUDENTS,
 }
 
 # Marker attribute on dependencies produced by `permit`, read by the route coverage test.

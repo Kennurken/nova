@@ -32,6 +32,7 @@ from app.auth.service import normalize_login
 from app.db.base import Base
 from app.db.models import Building
 from app.errors import ApiError
+from app.structure.courses import ADMISSION_YEARS
 from app.structure.imports.spec import (
     SHEETS,
     SHEETS_BY_NAME,
@@ -68,6 +69,7 @@ ENGINE_ERROR_CODES: Final = frozenset(
         "invalid_code",
         "invalid_login",
         "invalid_role",
+        "invalid_year",
         "invalid_weekday",
         "invalid_time",
         "invalid_time_range",
@@ -190,6 +192,14 @@ def parse_weekday(value: str) -> int | None:
         return None
     weekday = int(text_value)
     return weekday if 1 <= weekday <= 7 else None
+
+
+def parse_year(value: str) -> int | None:
+    text_value = squash(value)
+    if not (text_value.isascii() and text_value.isdigit()):
+        return None
+    year = int(text_value)
+    return year if year in ADMISSION_YEARS else None
 
 
 def parse_week_parity(value: str) -> str | None:
@@ -403,6 +413,9 @@ class _Cells:
 
     def date(self, column: str) -> date | None:
         return self._parsed(column, parse_date, "invalid_date")
+
+    def year(self, column: str) -> int | None:
+        return self._parsed(column, parse_year, "invalid_year")
 
 
 class _Planner:
@@ -620,6 +633,7 @@ class _Planner:
             lambda role: role == "curator",
             "not_a_curator",
         )
+        admission_year = cells.year("admission_year")
         if code is None or not self._first(cells, code, "code"):
             return
         existing = self.snap.groups.get(code)
@@ -635,12 +649,15 @@ class _Planner:
                 code=code,
                 department_id=department_id,
                 curator_id=curator,
+                admission_year=admission_year,
             )
             self._settle("groups", True, False)
             return
         values: dict[str, Any] = {"department_id": department_id}
         if curator is not None:  # empty: keep the current curator
             values["curator_id"] = curator
+        if admission_year is not None:  # empty: keep the known year
+            values["admission_year"] = admission_year
         self._settle("groups", False, self._update("groups", existing, values))
 
     def _account(

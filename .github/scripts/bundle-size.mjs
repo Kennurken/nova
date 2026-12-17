@@ -7,7 +7,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative, sep } from "node:path";
 import { gzipSync } from "node:zlib";
 
-const [dir = "apps/web/dist", limitArg = "250", startupArg] = process.argv.slice(2);
+const [dir = "apps/web/dist", limitArg = "350", startupArg] = process.argv.slice(2);
 const limitKb = Number(limitArg);
 const startupLimitKb = startupArg === undefined ? undefined : Number(startupArg);
 

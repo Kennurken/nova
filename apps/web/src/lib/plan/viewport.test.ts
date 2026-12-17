@@ -36,23 +36,53 @@ describe("PlanViewport", () => {
     expect(viewport.view.k).toBe(viewport.maxScale);
     viewport.zoomBy(0.0001, 500, 250, false);
     expect(viewport.view.k).toBe(viewport.minScale);
-    // Smaller than the panel: the plan stays in the middle however far it is pushed.
+    viewport.fit(false);
     viewport.panBy(5000, 5000);
-    expect(viewport.view.cx).toBe(200);
-    expect(viewport.view.cy).toBe(100);
+    // Pushed far right and down, 120 px of the plan's near corner are still in the panel.
+    const m = viewport.toMatrix();
+    expect(m.x).toBeCloseTo(1000 - 120);
+    expect(m.y).toBeCloseTo(500 - 120);
   });
 
-  it("brings a room to the middle, at least as close as now", () => {
+  it("moves a plan that fits whole: nothing pulls it back to the middle", () => {
+    const { viewport } = setup();
+    viewport.panBy(150, -90);
+    const m = viewport.toMatrix();
+    expect(m.x + 200 * m.k).toBeCloseTo(500 + 150);
+    expect(m.y + 100 * m.k).toBeCloseTo(250 - 90);
+  });
+
+  it("pans with a plain wheel, and gives the wheel to the page at the edge", () => {
+    const viewport = new PlanViewport({ reduced: () => true, wheel: "pan" });
+    viewport.setSize(1000, 500);
+    viewport.setContent({ x: 0, y: 0, w: 400, h: 200 });
+    const element = document.createElement("div");
+    const detach = viewport.attach(element);
+    const wheel = (init: WheelEventInit) => {
+      const event = new WheelEvent("wheel", { cancelable: true, ...init });
+      element.dispatchEvent(event);
+      return event.defaultPrevented;
+    };
+    const before = viewport.view;
+    expect(wheel({ deltaX: 12, deltaY: 8 })).toBe(true);
+    expect(viewport.view.cx).toBeCloseTo(before.cx + 12 / before.k);
+    expect(viewport.view.cy).toBeCloseTo(before.cy + 8 / before.k);
+    expect(viewport.view.k).toBe(before.k);
+    expect(wheel({ deltaY: 100 })).toBe(true);
+    viewport.panBy(0, -5000);
+    expect(wheel({ deltaY: 100 })).toBe(false);
+    expect(wheel({ deltaY: -100 })).toBe(true);
+    detach();
+  });
+
+  it("brings a room to the middle, even one at the plan's edge", () => {
     const { viewport } = setup();
     viewport.centerOn({ x: 300, y: 20, w: 90, h: 70 }, false);
     const m = viewport.toMatrix();
     const k = viewport.view.k;
     expect(k).toBeGreaterThan(viewport.fitScale);
-    // A room at the plan's edge cannot reach the middle, but it is wholly on screen.
-    expect(m.x + 300 * k).toBeGreaterThanOrEqual(0);
-    expect(m.x + 390 * k).toBeLessThanOrEqual(1000);
-    expect(m.y + 20 * k).toBeGreaterThanOrEqual(0);
-    expect(m.y + 90 * k).toBeLessThanOrEqual(500);
+    expect(m.x + 345 * k).toBeCloseTo(500);
+    expect(m.y + 55 * k).toBeCloseTo(250);
   });
 
   it("projects a flick and resists past an edge", () => {

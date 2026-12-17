@@ -2,7 +2,7 @@ import type { RoomOut } from "@nova/api-client";
 import type { KeyboardEvent, ReactNode } from "react";
 import { cx } from "../../lib/cx";
 import { useLocale } from "../../lib/i18n";
-import type { RoomNow } from "../../lib/roomStatus";
+import type { RoomClass, RoomNow } from "../../lib/roomStatus";
 
 const ROOM_W = 180;
 const ROOM_H = 150;
@@ -19,7 +19,7 @@ const STATUS_FILL = {
 export interface FloorPlanProps {
   title: string;
   rooms: readonly RoomOut[];
-  statusOf: (roomId: string) => RoomNow;
+  statusOf: (roomId: string) => RoomNow<RoomClass>;
   selectedId: string | null;
   /** Without it the plan is a picture (`role="img"`): rooms are not buttons. */
   onSelect?: (roomId: string) => void;
@@ -167,9 +167,9 @@ export function FloorPlan({
             >
               {room.name}
             </text>
-            {now.current ? (
+            {now.current?.lessons[0] ? (
               <text x={x + 20} y={y + (top ? 88 : 96)} className="fill-sub text-[15px]">
-                {now.current.group.code}
+                {now.current.lessons[0].group.code}
               </text>
             ) : null}
           </g>

@@ -1,6 +1,7 @@
 import { createLazyRoute, useNavigate, useRouter } from "@tanstack/react-router";
 import { useRef } from "react";
 import type { Role } from "@nova/types";
+import { isStudent } from "../../lib/roles";
 import { useAuth } from "../../lib/useAuth";
 import { Students } from "./Students";
 
@@ -24,6 +25,7 @@ function StudentsRoute() {
   return (
     <Students
       initialGroup={group}
+      classmatesOf={me && isStudent(me.role) ? me.id : undefined}
       canSearch={me ? SEARCH_ROLES.has(me.role) : false}
       student={student}
       onGroupChange={(next) => {

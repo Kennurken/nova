@@ -106,7 +106,12 @@ def full_file() -> Sheets:
             {"login": "r.oxley", "full_name": "Rufus Oxley", "role": "rectorate"},
         ],
         "groups": [
-            {"code": "CS-21", "department_code": "CS", "curator_login": "c.mirelle"},
+            {
+                "code": "CS-21",
+                "department_code": "CS",
+                "curator_login": "c.mirelle",
+                "admission_year": "2025",
+            },
             {"code": "CS-22", "department_code": "CS"},
         ],
         "subjects": [{"code": "PROG", "name": "Programming of Dreams", "department_code": "CS"}],
@@ -497,7 +502,7 @@ async def test_empty_optional_cells_never_clear(
     await run_apply(u, parsed_file(full_file()), actor)
 
     blank = full_file()
-    blank["groups"][0]["curator_login"] = ""
+    blank["groups"][0].update(curator_login="", admission_year="")
     blank["lessons"][0].update(building="", room="")
     applied = await run_apply(u, parsed_file(blank), actor)
 
@@ -510,6 +515,8 @@ async def test_empty_optional_cells_never_clear(
         )
         == "c.mirelle"
     )
+    year = "SELECT admission_year FROM study_groups WHERE code = 'CS-21'"
+    assert await scalar(u, year) == 2025
     assert (
         await scalar(
             u,
@@ -602,6 +609,10 @@ ERROR_CASES: list[tuple[str, dict[str, str], str, str]] = [
      "curator_login", "not_a_curator"),
     ("groups", {"code": "CS-22", "department_code": "CS", "curator_login": "t.base"},
      "curator_login", "not_a_curator"),
+    ("groups", {"code": "CS-22", "department_code": "CS", "admission_year": "1989"},
+     "admission_year", "invalid_year"),
+    ("groups", {"code": "CS-22", "department_code": "CS", "admission_year": "21st"},
+     "admission_year", "invalid_year"),
     ("subjects", {"code": "ALG", "name": "Algebra", "department_code": "NOPE"},
      "department_code", "unknown_department"),
     ("students", {"login": "s.new", **STUDENT, "group_code": "NOPE"}, "group_code",

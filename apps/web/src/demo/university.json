@@ -1,5 +1,5 @@
 {
-  "format": 2,
+  "format": 3,
   "university": { "slug": "demo", "name": "Nova University" },
   "grades_until": "2026-11-27",
   "grade_rules": {
@@ -286,11 +286,51 @@
       "building_name": "Лабораторный корпус"
     }
   ],
+  "faculties": [
+    {
+      "id": "09a7e24f-e1e3-5ca1-99b1-2cb6df91f27d",
+      "code": "IT",
+      "name": "Факультет информационных технологий"
+    }
+  ],
+  "departments": [
+    {
+      "id": "0ae00fab-662a-525e-8642-449d7af84646",
+      "code": "SE",
+      "name": "Кафедра программной инженерии",
+      "faculty_id": "09a7e24f-e1e3-5ca1-99b1-2cb6df91f27d"
+    },
+    {
+      "id": "0ac93bce-2566-5b6e-9693-c9158cefd184",
+      "code": "CS",
+      "name": "Кафедра компьютерных наук",
+      "faculty_id": "09a7e24f-e1e3-5ca1-99b1-2cb6df91f27d"
+    },
+    {
+      "id": "5b6a99eb-d4d5-5130-aed0-6532fabe5a4b",
+      "code": "MATH",
+      "name": "Кафедра математики",
+      "faculty_id": "09a7e24f-e1e3-5ca1-99b1-2cb6df91f27d"
+    },
+    {
+      "id": "ca55466f-19d3-5572-be6f-6cb3357202d8",
+      "code": "LANG",
+      "name": "Кафедра языков",
+      "faculty_id": "09a7e24f-e1e3-5ca1-99b1-2cb6df91f27d"
+    },
+    {
+      "id": "4ff74e7c-07b7-5c0f-b398-b216d09edf77",
+      "code": "HUM",
+      "name": "Кафедра социально-гуманитарных дисциплин",
+      "faculty_id": "09a7e24f-e1e3-5ca1-99b1-2cb6df91f27d"
+    }
+  ],
   "groups": [
     {
       "id": "b2025ae9-a2da-5353-b124-ecdd31bfed5a",
       "code": "SE-23-1",
       "department_id": "0ae00fab-662a-525e-8642-449d7af84646",
+      "admission_year": 2024,
       "curator": {
         "id": "c0533719-fef8-5f13-989d-ab56f4e2d6c3",
         "full_name": "Волков Сергей Павлович"
@@ -300,6 +340,7 @@
       "id": "2ef7d337-458f-573a-b6b9-0792feda6d39",
       "code": "SE-23-2",
       "department_id": "0ae00fab-662a-525e-8642-449d7af84646",
+      "admission_year": 2024,
       "curator": {
         "id": "c0533719-fef8-5f13-989d-ab56f4e2d6c3",
         "full_name": "Волков Сергей Павлович"
@@ -309,6 +350,7 @@
       "id": "b5eb706f-6632-54bf-8539-dae40e4c4b45",
       "code": "SE-24-1",
       "department_id": "0ae00fab-662a-525e-8642-449d7af84646",
+      "admission_year": 2025,
       "curator": {
         "id": "0f21a7e6-7360-53fe-b20e-b8788b7710d4",
         "full_name": "Касымова Сауле Нурлановна"
@@ -318,6 +360,7 @@
       "id": "1cca1fd0-3fad-5275-825e-cc89fde087dc",
       "code": "SE-24-2",
       "department_id": "0ae00fab-662a-525e-8642-449d7af84646",
+      "admission_year": 2025,
       "curator": {
         "id": "0f21a7e6-7360-53fe-b20e-b8788b7710d4",
         "full_name": "Касымова Сауле Нурлановна"
@@ -327,6 +370,7 @@
       "id": "4ee43369-68b8-53c9-b83c-cfac1767b566",
       "code": "SE-24-3",
       "department_id": "0ae00fab-662a-525e-8642-449d7af84646",
+      "admission_year": 2025,
       "curator": {
         "id": "0f21a7e6-7360-53fe-b20e-b8788b7710d4",
         "full_name": "Касымова Сауле Нурлановна"
@@ -336,6 +380,7 @@
       "id": "1a3b94ad-f490-52e4-97a5-c1ad6fea4309",
       "code": "SE-25-1",
       "department_id": "0ae00fab-662a-525e-8642-449d7af84646",
+      "admission_year": 2026,
       "curator": {
         "id": "fcec5520-87f1-5a4d-a717-2303c88fd5cc",
         "full_name": "Джаксылыкова Айнур Маратовна"
@@ -345,6 +390,7 @@
       "id": "820c4dad-feb9-5b29-ba32-775b8315b172",
       "code": "SE-25-2",
       "department_id": "0ae00fab-662a-525e-8642-449d7af84646",
+      "admission_year": 2026,
       "curator": {
         "id": "fcec5520-87f1-5a4d-a717-2303c88fd5cc",
         "full_name": "Джаксылыкова Айнур Маратовна"
@@ -354,6 +400,7 @@
       "id": "041ee829-56e8-5615-800a-625298a00b62",
       "code": "SE-25-3",
       "department_id": "0ae00fab-662a-525e-8642-449d7af84646",
+      "admission_year": 2026,
       "curator": {
         "id": "fcec5520-87f1-5a4d-a717-2303c88fd5cc",
         "full_name": "Джаксылыкова Айнур Маратовна"

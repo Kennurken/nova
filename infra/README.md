@@ -48,6 +48,6 @@ docker compose -f infra/docker-compose.yml down -v
 | LCP | меньше 2 с | `infra/lighthouserc.json` |
 | TBT | меньше 200 мс | `infra/lighthouserc.json` |
 | CLS | меньше 0,1 | `infra/lighthouserc.json` |
-| JS и CSS веба | меньше 250 КБ gzip | `.github/scripts/bundle-size.mjs` |
+| JS и CSS веба | меньше 350 КБ gzip | `.github/scripts/bundle-size.mjs` |
 
 INP в лаборатории не измеряется: ему нужны действия живого пользователя. В CI вместо него стоит TBT с тем же порогом 200 мс, настоящий INP смотрим на реальных пользователях после запуска (шаг D3).

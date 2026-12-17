@@ -3,6 +3,8 @@ import type { KeyboardEvent, ReactNode } from "react";
 import { useLocale } from "../../lib/i18n";
 import { boundsOf, isPlace, numberSize } from "../../lib/plan/geometry";
 import type { RoomNow } from "../../lib/roomStatus";
+import { PlanGlyph, doorOf, furniturePath, glyphOf } from "./PlanArt";
+import type { RoomUse } from "./roomUse";
 import "./plan.css";
 
 /** One gradient for the lit plate, referenced by `url(#nova-plan-plate)` in plan.css. */
@@ -13,22 +15,39 @@ export function PlanDefs() {
         <stop offset="0" className="nova-plan-stop-a" />
         <stop offset="1" className="nova-plan-stop-b" />
       </linearGradient>
-      <pattern id="nova-plan-dots" width="10" height="10" patternUnits="userSpaceOnUse">
-        <circle cx="5" cy="5" r="0.55" fill="var(--plan-dot)" />
+      <pattern id="nova-plan-dots" width="20" height="20" patternUnits="userSpaceOnUse">
+        <circle cx="10" cy="10" r="0.9" fill="var(--plan-dot)" />
       </pattern>
     </defs>
   );
 }
 
-/** The floor slab under the shapes: a sheet with a 1 m dot grid and the outer walls. */
+/** How far the ground's dots reach around the plan, decimetres: past any panel's edge. */
+const GROUND = 4000;
+
+/** The ground the building stands on. It moves with the plan, so a drag is felt anywhere. */
+export function PlanGround() {
+  return (
+    <rect
+      x={-GROUND}
+      y={-GROUND}
+      width={GROUND * 2}
+      height={GROUND * 2}
+      fill="url(#nova-plan-dots)"
+      aria-hidden="true"
+    />
+  );
+}
+
+/** The floor slab under the shapes: its thickness, and the walls showing between rooms. */
 export function PlanSlab({ shapes }: { shapes: readonly PlanShape[] }) {
   const walls = boundsOf(shapes.filter((s) => s.kind !== "label"));
   if (!walls) return null;
+  const slab = { x: walls.x - 3, y: walls.y - 3, width: walls.w + 6, height: walls.h + 6, rx: 5 };
   return (
     <g aria-hidden="true">
-      <rect {...walls} className="plan-sheet" />
-      <rect {...walls} fill="url(#nova-plan-dots)" />
-      <rect {...walls} className="plan-slab" vectorEffect="non-scaling-stroke" />
+      <rect {...slab} y={slab.y + 6} className="plan-depth" />
+      <rect {...slab} className="plan-slab" />
     </g>
   );
 }
@@ -38,92 +57,45 @@ export interface PlaceInfo {
   /** The number on the door ("204"), or null for a place not linked to a room. */
   number: string | null;
   now: RoomNow | null;
+  /** What is taught there, for the furniture and the icon. */
+  use?: RoomUse | null;
 }
 
-/** Architectural marks for the floor around the rooms: steps, a lift shaft, a door gap. */
-function Symbol({ shape }: { shape: PlanShape }) {
-  const { x, y, w, h, kind } = shape;
-  if (kind === "stairs") {
-    const vertical = h >= w;
-    const steps = Math.max(3, Math.floor(((vertical ? h : w) * 0.62) / 5));
-    return (
-      <g className="plan-symbol" aria-hidden="true">
-        {Array.from({ length: steps }, (_, i) => {
-          // Steps fill the top three quarters; the bottom keeps the caption clear.
-          const t = 0.08 + (0.62 * (i + 1)) / (steps + 1);
-          return vertical ? (
-            <line
-              key={i}
-              x1={x + w * 0.12}
-              x2={x + w * 0.88}
-              y1={y + h * t}
-              y2={y + h * t}
-              vectorEffect="non-scaling-stroke"
-            />
-          ) : (
-            <line
-              key={i}
-              y1={y + h * 0.12}
-              y2={y + h * 0.88}
-              x1={x + w * t}
-              x2={x + w * t}
-              vectorEffect="non-scaling-stroke"
-            />
-          );
-        })}
-      </g>
-    );
-  }
-  if (kind === "elevator") {
-    const inset = Math.min(w, h) * 0.18;
-    const bottom = h * 0.3;
-    return (
-      <g className="plan-symbol" aria-hidden="true">
-        <rect
-          x={x + inset}
-          y={y + inset}
-          width={w - inset * 2}
-          height={h - inset - bottom}
-          vectorEffect="non-scaling-stroke"
-        />
-        <line
-          x1={x + inset}
-          y1={y + inset}
-          x2={x + w - inset}
-          y2={y + h - bottom}
-          vectorEffect="non-scaling-stroke"
-        />
-        <line
-          x1={x + w - inset}
-          y1={y + inset}
-          x2={x + inset}
-          y2={y + h - bottom}
-          vectorEffect="non-scaling-stroke"
-        />
-      </g>
-    );
-  }
-  return null;
-}
+/** Half of the wall between two rooms, decimetres. */
+const WALL = 1.25;
+const inner = (shape: PlanShape) => ({
+  x: shape.x + WALL,
+  y: shape.y + WALL,
+  width: Math.max(shape.w - WALL * 2, 0.5),
+  height: Math.max(shape.h - WALL * 2, 0.5),
+});
 
-/** Name of a non-room shape, drawn in its middle: "Лестница", or a label's own words. */
-function Caption({ shape, text }: { shape: PlanShape; text: string }) {
-  const size = Math.max(4, Math.min(7, shape.h * 0.28, (shape.w * 1.6) / Math.max(text.length, 1)));
-  const cy =
-    shape.kind === "stairs" || shape.kind === "elevator"
-      ? shape.y + shape.h - size * 0.9
-      : shape.y + shape.h / 2 + size * 0.35;
+/** Stairs, a lift, toilets, the entrance: a glyph with its name under it. */
+function Service({ shape, text }: { shape: PlanShape; text: string }) {
+  const glyph = glyphOf(shape.kind, null);
+  const size = Math.min(20, shape.w * 0.5, shape.h * 0.4);
+  const words = Math.max(
+    3.5,
+    Math.min(6.5, shape.h * 0.2, (shape.w * 1.6) / Math.max(text.length, 1)),
+  );
+  const cx = shape.x + shape.w / 2;
+  const cy = shape.y + shape.h / 2;
   return (
-    <text
-      x={shape.x + shape.w / 2}
-      y={cy}
-      textAnchor="middle"
-      fontSize={size}
-      className={shape.kind === "label" ? "plan-number" : "plan-caption plan-detail"}
-      aria-hidden="true"
-    >
-      {text}
-    </text>
+    <>
+      {glyph ? (
+        <PlanGlyph name={glyph} cx={cx} cy={cy - words * 0.8} size={size} className="plan-glyph" />
+      ) : null}
+      <text
+        x={cx}
+        y={glyph ? cy + size / 2 + words * 0.8 : cy + words * 0.35}
+        textAnchor="middle"
+        fontSize={words}
+        className={shape.kind === "label" ? "plan-number" : "plan-caption plan-detail"}
+        aria-hidden="true"
+      >
+        {text}
+      </text>
+    </>
   );
 }
 
@@ -167,16 +139,13 @@ export function PlanShapes({
           return (
             <g key={shape.id} data-shape={shape.id}>
               <rect
-                x={shape.x}
-                y={shape.y}
-                width={shape.w}
-                height={shape.h}
+                {...(shape.kind === "corridor" || shape.kind === "entrance"
+                  ? { x: shape.x, y: shape.y, width: shape.w, height: shape.h }
+                  : { ...inner(shape), rx: 2 })}
                 className="plan-shape"
                 data-kind={shape.kind}
-                vectorEffect="non-scaling-stroke"
               />
-              <Symbol shape={shape} />
-              {shape.kind === "corridor" || !text ? null : <Caption shape={shape} text={text} />}
+              {shape.kind === "corridor" || !text ? null : <Service shape={shape} text={text} />}
               {decorate?.(shape)}
             </g>
           );
@@ -186,21 +155,39 @@ export function PlanShapes({
         const status = info.now?.status;
         const selected = shape.room_id !== null && shape.room_id === selectedRoomId;
         const number = info.number ?? "";
-        const size = numberSize(shape, number || "000");
-        const pad = Math.min(6, shape.w * 0.08);
-        const stripe = Math.max(2, Math.min(3, shape.h * 0.05));
+        const size = numberSize(shape, number || "000") * 0.86;
+        const pad = Math.min(8, shape.w * 0.09);
         const caption = shape.kind === "hall" ? (shape.label ?? t("plan.kind.hall")) : shape.label;
         const statusText = info.now
           ? `${t(`status.${info.now.status}`)}${info.now.until ? ` ${t("status.until", { time: info.now.until })}` : ""}`
           : null;
+        const use = shape.kind === "hall" ? "lecture" : (info.use ?? null);
+        const glyph = glyphOf(shape.kind, use);
+        const chip = Math.min(9, shape.w * 0.11, shape.h * 0.14);
+        const door = doorOf(shape, shapes);
         // Status words fit the room's width: long Kazakh phrases get smaller, never spill out.
         const room = shape.w - pad * 2;
         const small = Math.max(
           2.5,
-          Math.min(8, size * 0.4, room / Math.max((statusText ?? "").length * 0.56, 1)),
+          Math.min(7, size * 0.4, room / Math.max((statusText ?? "").length * 0.56, 1)),
         );
         const plateW = Math.min(shape.w - pad * 2, number.length * size * 0.66 + size * 0.7);
         const plateH = size * 1.28;
+        const numberY = shape.y + pad * 0.9;
+        const statusY = numberY + plateH + small * 1.35;
+        const captionSize = Math.max(
+          2.5,
+          Math.min(6, room / Math.max((caption ?? "").length * 0.56, 1)),
+        );
+        const furnitureY = statusY + (caption ? captionSize * 1.4 : 0) + 6;
+        const furniture = use
+          ? furniturePath(use, {
+              x: shape.x + pad,
+              y: furnitureY,
+              w: shape.w * 0.78 - pad - 5,
+              h: shape.y + shape.h - 6 - furnitureY,
+            })
+          : "";
         const interactive = Boolean(onSelect && shape.room_id);
         // The name says every word drawn on the room in the same order (WCAG 2.5.3, so
         // "click 104" works by voice), after the kind for an unnamed room.
@@ -238,41 +225,48 @@ export function PlanShapes({
               : { "aria-hidden": !decorate })}
           >
             <rect
-              x={shape.x}
-              y={shape.y}
-              width={shape.w}
-              height={shape.h}
+              {...inner(shape)}
+              rx={2}
               className="plan-shape plan-place"
               data-status={status}
               data-selected={selected || undefined}
               vectorEffect="non-scaling-stroke"
             />
-            {status ? (
-              <rect
-                x={shape.x}
-                y={shape.y}
-                width={shape.w}
-                height={stripe}
-                className="plan-stripe"
-                data-status={status}
-              />
+            {furniture ? (
+              <path d={furniture} className="plan-furniture plan-detail" aria-hidden="true" />
+            ) : null}
+            {door ? (
+              <g aria-hidden="true">
+                <path d={door.gap} className="plan-door-gap" />
+                <path d={door.leaf} className="plan-door" />
+              </g>
+            ) : null}
+            {glyph ? (
+              <g className="plan-chip" data-status={status} aria-hidden="true">
+                <circle cx={shape.x + shape.w - pad - chip} cy={shape.y + pad + chip} r={chip} />
+                <PlanGlyph
+                  name={glyph}
+                  cx={shape.x + shape.w - pad - chip}
+                  cy={shape.y + pad + chip}
+                  size={chip * 1.2}
+                  className="plan-chip-glyph"
+                />
+              </g>
             ) : null}
             {selected && number ? (
               <g key={`lit-${shape.room_id}`}>
                 <rect
-                  x={shape.x}
-                  y={shape.y}
-                  width={shape.w}
-                  height={shape.h}
+                  {...inner(shape)}
+                  rx={2}
                   className="plan-ring"
                   vectorEffect="non-scaling-stroke"
                 />
                 <rect
                   x={shape.x + pad - size * 0.3}
-                  y={shape.y + stripe + pad * 0.6}
+                  y={numberY}
                   width={plateW}
                   height={plateH}
-                  rx={Math.min(2, size * 0.12)}
+                  rx={size * 0.2}
                   className="plan-plate"
                 />
               </g>
@@ -280,7 +274,7 @@ export function PlanShapes({
             {number ? (
               <text
                 x={shape.x + pad + (selected ? size * 0.05 : 0)}
-                y={shape.y + stripe + pad * 0.6 + size * 1.0}
+                y={numberY + size}
                 fontSize={size}
                 className={selected ? "plan-number plan-plate-number" : "plan-number"}
                 aria-hidden="true"
@@ -291,7 +285,7 @@ export function PlanShapes({
             {statusText ? (
               <text
                 x={shape.x + pad}
-                y={shape.y + stripe + pad * 0.6 + plateH + small * 1.3}
+                y={statusY}
                 fontSize={small}
                 className="plan-status plan-detail"
                 aria-hidden="true"
@@ -304,8 +298,8 @@ export function PlanShapes({
             {caption ? (
               <text
                 x={shape.x + pad}
-                y={shape.y + shape.h - pad}
-                fontSize={Math.max(2.5, Math.min(6, room / Math.max(caption.length * 0.56, 1)))}
+                y={statusText ? statusY + captionSize * 1.4 : statusY}
+                fontSize={captionSize}
                 className="plan-caption plan-detail"
                 aria-hidden="true"
               >

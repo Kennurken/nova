@@ -100,6 +100,19 @@ export interface RoomOut {
 }
 
 /**
+ * A room taken by the timetable at some time of the week. Unlike `LessonOut` it covers the
+ * whole university for every role, so it does not say whose class it is.
+ */
+export interface RoomSlotOut {
+  room_id: string;
+  lesson_type: LessonType;
+  weekday: number;
+  starts_at: string;
+  ends_at: string;
+  week_parity: "all" | "odd" | "even";
+}
+
+/**
  * What a shape on a floor plan stands for (U5/B6). `room` and `hall` are places with a
  * door plate and may point at a room of the directory; the rest is the floor around them.
  */
@@ -201,6 +214,9 @@ export function createStructureApi(client: ApiClient) {
       client.get<BuildingOut[]>("/structure/buildings", { query: query(params) }),
     listRooms: (params: { building_id?: string; limit?: number; offset?: number } = {}) =>
       client.get<RoomOut[]>("/structure/rooms", { query: query(params) }),
+    /** When rooms are taken in a term, by anyone's class. */
+    listRoomOccupancy: (params: { term_id: string; building_id?: string }) =>
+      client.get<RoomSlotOut[]>("/structure/rooms/occupancy", { query: query(params) }),
     /** Every stored floor plan of a building (B6); floors without one are simply absent. */
     listFloorPlans: (buildingId: string) =>
       client.get<FloorPlanOut[]>("/structure/floor-plans", {

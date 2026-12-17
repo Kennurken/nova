@@ -13,7 +13,8 @@ import { useLocale } from "../../lib/i18n";
 import { animate, prefersReducedMotion } from "../../lib/motion";
 import { contentBounds } from "../../lib/plan/geometry";
 import { PlanViewport } from "../../lib/plan/viewport";
-import { PlanDefs, PlanShapes, PlanSlab, type PlaceInfo } from "./PlanShapes";
+import { PlanOverview } from "./PlanOverview";
+import { PlanDefs, PlanGround, PlanShapes, PlanSlab, type PlaceInfo } from "./PlanShapes";
 
 /** Below this many pixels per decimetre the small words on rooms are hidden. */
 const DETAIL_SCALE = 1.15;
@@ -68,7 +69,9 @@ export function MapCanvas({
   const svgRef = useRef<SVGSVGElement>(null);
   const viewRef = useRef<SVGGElement>(null);
   const floorRef = useRef<SVGGElement>(null);
-  const [viewport] = useState(() => new PlanViewport({ reduced: prefersReducedMotion }));
+  const [viewport] = useState(
+    () => new PlanViewport({ reduced: prefersReducedMotion, wheel: "pan" }),
+  );
   const zoom = useSyncExternalStore(
     (onChange) => viewport.subscribe(onChange),
     () => Math.round(viewport.zoom * 100),
@@ -175,6 +178,10 @@ export function MapCanvas({
     >
       <div
         ref={frameRef}
+        onDoubleClick={(event) => {
+          const box = event.currentTarget.getBoundingClientRect();
+          viewport.zoomBy(1.8, event.clientX - box.left, event.clientY - box.top);
+        }}
         tabIndex={0}
         role="region"
         aria-label={title}
@@ -185,6 +192,7 @@ export function MapCanvas({
         <svg ref={svgRef} className="nova-plan block size-full" data-detail="near">
           <PlanDefs />
           <g ref={viewRef}>
+            <PlanGround />
             <g ref={floorRef} key={floorKey}>
               <PlanSlab shapes={plan.shapes} />
               <PlanShapes
@@ -202,6 +210,7 @@ export function MapCanvas({
       <p id="nova-map-hint" className="sr-only">
         {t("map.canvasHint")}
       </p>
+      <PlanOverview viewport={viewport} plan={plan} place={place} />
       <div className="nova-glass absolute right-12 bottom-12 flex flex-col overflow-hidden rounded-lg inset-ring inset-ring-line">
         <ZoomButton label={t("map.zoomIn")} onClick={() => viewport.zoomBy(1.4)}>
           +

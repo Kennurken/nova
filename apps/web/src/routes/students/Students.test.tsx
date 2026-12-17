@@ -293,6 +293,20 @@ describe("Students: roster only (no students:search)", () => {
     expect(studentsApi.get).not.toHaveBeenCalled();
   });
 
+  it("shows a student their own group as classmates, without a group picker", async () => {
+    structureApi.listMembers.mockResolvedValue([
+      { id: "me", full_name: "Ахметова Асель", login: null },
+      { id: "s9", full_name: "Сапарова Дана", login: null },
+    ]);
+    renderWithProviders(<Students canSearch={false} classmatesOf="me" />);
+    expect(await screen.findByRole("heading", { level: 1, name: "Однокурсники" })).toBeTruthy();
+    const me = (await screen.findByText("это вы")).closest("li");
+    expect(me?.textContent).toContain("Ахметова Асель");
+    expect(screen.getByText(/^Группа SE-24-1\./)).toBeTruthy();
+    expect(screen.queryByRole("group", { name: "Группа" })).toBeNull();
+    expect(screen.getByLabelText("Имя однокурсника")).toBeTruthy();
+  });
+
   it("keeps rows without a visible login as plain text", async () => {
     structureApi.listMembers.mockResolvedValue([
       { id: "s9", full_name: "Сапарова Дана", login: null },

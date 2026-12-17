@@ -28,6 +28,12 @@ describe("createStudentsApi", () => {
     });
   });
 
+  it("reads the signed-in student's place of study", async () => {
+    const { students, lastCall } = setup({});
+    await students.me();
+    expect(lastCall()).toEqual({ url: "https://api.test/students/me", method: "GET" });
+  });
+
   it("reads one student's card", async () => {
     const { students, lastCall } = setup({});
     await students.get("student1");

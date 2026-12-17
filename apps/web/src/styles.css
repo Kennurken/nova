@@ -357,3 +357,19 @@
     }
   }
 }
+
+/* Letters made of dots (ui/ParticleStage.tsx): the second and third stops of their colour. */
+.nova-particles {
+  --particle-mid: #1a6ab3;
+  --particle-end: #0b7a8f;
+}
+:root[data-theme="dark"] .nova-particles {
+  --particle-mid: #64b3ea;
+  --particle-end: #4fc3d9;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .nova-particles {
+    --particle-mid: #64b3ea;
+    --particle-end: #4fc3d9;
+  }
+}

@@ -158,6 +158,7 @@ def test_optional_column_may_be_absent() -> None:
         "code": "CS-21",
         "department_code": "FIT-CS",
         "curator_login": "",
+        "admission_year": "",
     }
 
 

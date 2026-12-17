@@ -44,35 +44,34 @@ class FakeRedis:
 
 
 class FakeCounter:
-    """The stream counter's Redis commands with Redis 7 semantics: INCR/DECR on a missing
-    key start at 0 and leave it without a TTL; `EXPIRE GT` treats no TTL as infinite."""
+    """The two counter scripts run as Redis 7 would run them: INCR/DECR on a missing key
+    start at 0 and leave it without a TTL; `EXPIRE GT` treats no TTL as infinite. The
+    scripts themselves run against real Redis in tests/test_live_grades.py."""
 
     def __init__(self) -> None:
         self.values: dict[str, int] = {}
         self.ttls: dict[str, int] = {}
 
-    async def incr(self, key: str) -> int:
-        self.values[key] = self.values.get(key, 0) + 1
+    async def eval(self, script: str, numkeys: int, key: str, *args: int) -> int:
+        assert numkeys == 1
+        if script == live.OPEN_SCRIPT:
+            ttl, limit = args
+            count = self._add(key, 1)
+            if count > limit:
+                self._add(key, -1)
+                return 0
+            if key not in self.ttls or ttl > self.ttls[key]:  # NX, then GT
+                self.ttls[key] = ttl
+            return count
+        assert script == live.CLOSE_SCRIPT
+        count = self._add(key, -1)
+        if count <= 0:
+            self.expire_now(key)
+        return count
+
+    def _add(self, key: str, step: int) -> int:
+        self.values[key] = self.values.get(key, 0) + step
         return self.values[key]
-
-    async def decr(self, key: str) -> int:
-        self.values[key] = self.values.get(key, 0) - 1
-        return self.values[key]
-
-    async def delete(self, key: str) -> int:
-        self.ttls.pop(key, None)
-        return 1 if self.values.pop(key, None) is not None else 0
-
-    async def expire(self, key: str, ttl: int, nx: bool = False, gt: bool = False) -> bool:
-        if key not in self.values:
-            return False
-        current = self.ttls.get(key)
-        if nx and current is not None:
-            return False
-        if gt and (current is None or ttl <= current):
-            return False
-        self.ttls[key] = ttl
-        return True
 
     def expire_now(self, key: str) -> None:
         self.values.pop(key, None)
@@ -109,6 +108,8 @@ async def test_closing_on_an_expired_counter_leaves_no_negative_key() -> None:
     redis.expire_now(key)  # the counter faded while the stream was still open
     await live.close_stream(redis, me)  # type: ignore[arg-type]
     assert key not in redis.values
+    await live.close_stream(redis, uuid.uuid4())  # type: ignore[arg-type]  # never opened
+    assert redis.values == {}
     await live.open_stream(redis, me, 60)  # type: ignore[arg-type]
     await live.close_stream(redis, me)  # type: ignore[arg-type]  # back to zero: gone
     assert key not in redis.values

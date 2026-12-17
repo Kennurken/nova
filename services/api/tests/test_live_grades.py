@@ -133,6 +133,13 @@ async def test_the_stream_counter_ttl_survives_refusals_and_stale_keys(database:
         await redis.delete(key)  # the counter faded while streams were open
         await live.close_stream(redis, me)
         assert await redis.exists(key) == 0  # no -1 left behind without a TTL
+
+        await live.open_stream(redis, me, 60)
+        await live.open_stream(redis, me, 60)
+        await live.close_stream(redis, me)
+        assert await redis.get(key) == b"1"  # still one open: the key stays
+        await live.close_stream(redis, me)
+        assert await redis.exists(key) == 0  # back to zero: gone
     finally:
         await redis.delete(key)
         await redis.aclose()

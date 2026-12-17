@@ -19,7 +19,7 @@ import logging
 import time
 import uuid
 from collections.abc import AsyncIterator, Awaitable, Callable
-from typing import Final
+from typing import Final, cast
 
 from redis.asyncio import Redis
 from redis.exceptions import RedisError
@@ -93,6 +93,33 @@ def frame(event: str, data: str) -> str:
     return f"event: {event}\ndata: {data}\n\n"
 
 
+# The stream counter changes in one script each, so no command of another request runs
+# between its steps (a DEL after a parallel INCR would let a stream past the limit).
+# KEYS[1] the counter; ARGV[1] its TTL; ARGV[2] the limit. Returns the count with this
+# stream, or 0 when it is refused. Redis treats a key without a TTL as never expiring,
+# so `GT` alone would never set one on the fresh key INCR just made: `NX` sets the
+# first, `GT` only extends it, and a refusal leaves the TTL alone.
+OPEN_SCRIPT: Final = """
+local count = redis.call('INCR', KEYS[1])
+if count > tonumber(ARGV[2]) then
+  redis.call('DECR', KEYS[1])
+  return 0
+end
+redis.call('EXPIRE', KEYS[1], ARGV[1], 'NX')
+redis.call('EXPIRE', KEYS[1], ARGV[1], 'GT')
+return count
+"""
+# KEYS[1] the counter. DECR on an expired key would create it at -1 with no TTL, a key
+# that never fades: at zero or below it is deleted.
+CLOSE_SCRIPT: Final = """
+local count = redis.call('DECR', KEYS[1])
+if count <= 0 then
+  redis.call('DEL', KEYS[1])
+end
+return count
+"""
+
+
 async def open_stream(redis: Redis, account_id: uuid.UUID, ttl_seconds: int) -> None:
     """Count a new stream of `account_id`, or refuse it past `MAX_STREAMS`.
 
@@ -100,24 +127,14 @@ async def open_stream(redis: Redis, account_id: uuid.UUID, ttl_seconds: int) -> 
     the last accepted stream. Its TTL only grows: a refusal leaves it alone, and an
     accepted stream with a short token cannot cut the life of a longer one.
     """
-    key = _streams_key(account_id)
-    count = await redis.incr(key)
-    if count > MAX_STREAMS:
-        await redis.decr(key)
+    reply = redis.eval(OPEN_SCRIPT, 1, _streams_key(account_id), ttl_seconds + 60, MAX_STREAMS)
+    if int(await cast(Awaitable[int], reply)) == 0:
         raise too_many()
-    ttl = ttl_seconds + 60
-    # Redis treats a key without a TTL as never expiring, so `GT` alone would never set
-    # one on the fresh key INCR just made: `NX` sets the first, `GT` only extends it.
-    await redis.expire(key, ttl, nx=True)
-    await redis.expire(key, ttl, gt=True)
 
 
 async def close_stream(redis: Redis, account_id: uuid.UUID) -> None:
-    key = _streams_key(account_id)
     try:
-        if await redis.decr(key) <= 0:
-            # DECR on an expired key creates it at -1 with no TTL: it would never fade.
-            await redis.delete(key)
+        await cast(Awaitable[int], redis.eval(CLOSE_SCRIPT, 1, _streams_key(account_id)))
     except RedisError:
         log.warning("live stream counter not decremented", exc_info=True)
 

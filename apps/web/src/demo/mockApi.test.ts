@@ -668,3 +668,80 @@ describe("student profiles (DF5)", () => {
     expect((await send("PUT", "/students/me/photo", token, svg)).status).toBe(422);
   });
 });
+
+describe("rating (DF6)", () => {
+  interface Row {
+    student_id: string;
+    full_name: string | null;
+    place: number | null;
+    average: number | null;
+    podium: boolean;
+    attention: boolean;
+    hidden: boolean;
+  }
+
+  async function setup() {
+    const { GROUPS, TERMS, personId } = await import("./university");
+    const id = (code: string) =>
+      required(
+        GROUPS.find((g) => g.code === code),
+        code,
+      ).id;
+    const term = required(
+      TERMS.find((t) => t.code === "2026-FALL"),
+      "the term",
+    ).id;
+    const rating = async (login: string, code: string) => {
+      const token = await signIn(login);
+      return send("GET", `/ratings/groups/${id(code)}?term_id=${term}`, token);
+    };
+    return { term, rating, personId };
+  }
+
+  it("gives the staff every place, equal averages sharing one", async () => {
+    const { rating } = await setup();
+    const body: { entries: Row[] } = (await rating("c.kassymova", "SE-24-1")).body;
+    const rows = body.entries;
+    expect(rows).toHaveLength(25);
+    expect(rows.every((row) => !row.hidden && row.place !== null)).toBe(true);
+    rows.forEach((row) => {
+      const better = rows.filter((other) => (other.average ?? 0) > (row.average ?? 0)).length;
+      expect(row.place).toBe(better + 1);
+      expect(row.attention).toBe((row.average ?? 0) < 50);
+    });
+  });
+
+  it("gives a classmate the podium and their own row, nothing about the rest", async () => {
+    const { rating, personId } = await setup();
+    const body: { entries: Row[] } = (await rating("st.se241.01", "SE-24-1")).body;
+    const rows = body.entries;
+    const me = personId("st.se241.01");
+    const shown = rows.filter((row) => !row.hidden);
+    expect(shown.every((row) => row.podium || row.student_id === me)).toBe(true);
+    expect(shown.some((row) => row.student_id === me)).toBe(true);
+    for (const row of rows.filter((r) => r.hidden)) {
+      expect([row.place, row.average, row.podium, row.attention]).toEqual([
+        null,
+        null,
+        false,
+        false,
+      ]);
+    }
+    expect((await rating("st.se241.01", "SE-23-1")).status).toBe(404);
+  });
+
+  it("names the department's best to those who work with it and opens the profile", async () => {
+    const { term } = await setup();
+    const path = `/ratings/departments?term_id=${term}`;
+    const teacher = await signIn("t.kim");
+    const best: { department: { code: string }; student_id: string }[] = (
+      await send("GET", path, teacher)
+    ).body;
+    expect(best.map((row) => row.department.code)).toEqual(["SE"]);
+    const top = required(best[0], "the best student").student_id;
+    expect((await send("GET", `/students/${top}/profile`, teacher)).status).toBe(200);
+    for (const login of ["st.se241.01", "c.kassymova"]) {
+      expect((await send("GET", path, await signIn(login))).status, login).toBe(403);
+    }
+  });
+});

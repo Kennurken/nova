@@ -22,6 +22,7 @@ import { FloorPlanError, createFloorPlanStore } from "./floorPlans";
 import { uuidFor } from "./ids";
 import { createProfileStore } from "./profiles";
 import { localeOf, localizeBody, personName } from "./localize";
+import { LOW_AVERAGE, MIN_GRADES, asClassmate, departmentBest, groupRating } from "./rating";
 import {
   GROUPS,
   LESSONS,
@@ -446,6 +447,25 @@ const ROUTES: Record<string, Handler> = {
     return { ...chain, unlogged_grades: 0 };
   },
 
+  "GET /ratings/departments": (_body, headers, url) => {
+    const actor = bearerLogin(headers);
+    if (!seesDepartmentBest(actor)) throw new MockError(403, "forbidden", "Not for this role");
+    const term = TERMS.find((t) => t.id === url.searchParams.get("term_id")) ?? notFound();
+    return myDepartments(actor)
+      .flatMap((id) => departmentBest(id, term.id))
+      .map(({ student, average }) => {
+        const place = studyPlace(student.group_id) ?? notFound();
+        return {
+          department: place.department,
+          student_id: student.id,
+          full_name: student.full_name,
+          group_code: place.group_code,
+          average,
+          photo: profiles.read(student.id, false).photo,
+        };
+      });
+  },
+
   "GET /students/me": (_body, headers) => {
     const actor = bearerLogin(headers);
     if (actor.role !== "student" && actor.role !== "group_leader") {
@@ -539,6 +559,27 @@ function visibleLessons(actor: AccountState): Lesson[] {
   return LESSONS.filter((l) => groups.has(l.group.id));
 }
 
+/** `rating:department_best` in `app/auth/permissions.py`. */
+function seesDepartmentBest(actor: AccountState): boolean {
+  return actor.role === "teacher" || STAFF_WIDE.has(actor.role);
+}
+
+function myDepartments(actor: AccountState): string[] {
+  return [...new Set(visibleGroups(actor).map((g) => g.department_id))];
+}
+
+/** The home page names this student as a department's best, so the profile opens (DF6). */
+function namedAsBest(actor: AccountState, studentId: string): boolean {
+  return (
+    seesDepartmentBest(actor) &&
+    myDepartments(actor).some((id) =>
+      TERMS.some((term) =>
+        departmentBest(id, term.id).some(({ student }) => student.id === studentId),
+      ),
+    )
+  );
+}
+
 function canVerifyChain(actor: AccountState): boolean {
   return actor.role === "rectorate" || actor.role === "university_admin";
 }
@@ -606,6 +647,7 @@ type DynamicHandler = (
   params: Record<string, string>,
   body: Record<string, unknown>,
   headers: Headers,
+  url: URL,
 ) => unknown;
 
 interface DynamicRoute {
@@ -658,6 +700,26 @@ const DYNAMIC_ROUTES: readonly DynamicRoute[] = [
       .map((s) => ({ id: s.id, full_name: s.full_name, login: logins ? s.login : null }));
   }),
 
+  route("GET", "/ratings/groups/:id", (params, _body, headers, url) => {
+    const actor = bearerLogin(headers);
+    const group = visibleGroups(actor).find((g) => g.id === params["id"]) ?? notFound();
+    const term = TERMS.find((t) => t.id === url.searchParams.get("term_id")) ?? notFound();
+    const rating = groupRating(group.id, term.id);
+    const self = actor.role === "student" || actor.role === "group_leader";
+    const rows = self ? asClassmate(rating, personId(actor.login)) : rating;
+    return {
+      group_id: group.id,
+      group_code: group.code,
+      term_id: term.id,
+      min_grades: MIN_GRADES,
+      attention_below: LOW_AVERAGE,
+      entries: rows.map((row) => ({
+        ...row,
+        photo: row.podium ? profiles.read(row.student_id, false).photo : null,
+      })),
+    };
+  }),
+
   route("GET", "/structure/subjects/:id", (params, _body, headers) => {
     bearerLogin(headers);
     return SUBJECTS.find((s) => s.id === params["id"]) ?? notFound();
@@ -691,7 +753,9 @@ const DYNAMIC_ROUTES: readonly DynamicRoute[] = [
     const student = studentById(params["id"] ?? "");
     const own = student?.id === personId(actor.login);
     const groups = new Set(visibleGroups(actor).map((g) => g.id));
-    if (!student || !(own || groups.has(student.group_id))) notFound();
+    if (!student || !(own || groups.has(student.group_id) || namedAsBest(actor, student.id))) {
+      notFound();
+    }
     return profileOut(student.id, student.group_id, own);
   }),
 
@@ -833,7 +897,7 @@ export async function demoFetch(input: RequestInfo | URL, init?: RequestInit): P
   const call: (() => Promise<unknown> | unknown) | null = staticHandler
     ? () => staticHandler(body, headers, url)
     : dynamic
-      ? () => dynamic.handler(dynamic.params, body, headers)
+      ? () => dynamic.handler(dynamic.params, body, headers, url)
       : null;
   if (!call) {
     return new Response(JSON.stringify({ message: "Not found", code: "not_found" }), {

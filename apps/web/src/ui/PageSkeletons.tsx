@@ -243,6 +243,28 @@ export function ProfileSkeleton() {
   );
 }
 
+/** The rating: three steps of the podium, then the cards. */
+export function RatingSkeleton() {
+  return (
+    <Loading className="grid max-w-content gap-28">
+      <div className="grid max-w-[44rem] grid-cols-3 items-end gap-x-6 stack:gap-x-12">
+        {[
+          "h-[180px] stack:h-[220px]",
+          "h-[230px] stack:h-[290px]",
+          "h-[156px] stack:h-[184px]",
+        ].map((height) => (
+          <Skeleton key={height} className={cx("rounded-lg", height)} />
+        ))}
+      </div>
+      <div className="grid gap-8 lg:grid-cols-2 lg:gap-x-12">
+        {[0, 1, 2, 3, 4, 5].map((i) => (
+          <Skeleton key={i} className="h-[56px] rounded-md" />
+        ))}
+      </div>
+    </Loading>
+  );
+}
+
 /** A screen still loading its code: its title at once, the body as a skeleton. */
 export function PendingPage({ titleKey, children }: { titleKey: MessageKey; children: ReactNode }) {
   const t = useT();

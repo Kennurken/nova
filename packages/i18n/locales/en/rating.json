@@ -1,0 +1,29 @@
+{
+  "rating": {
+    "title": "Rating",
+    "lede": "A place follows the average of the term and needs at least {min} grades.",
+    "ledeStudent": "You see the first three places and your own. Teachers, the curator and the dean's office see everyone's results.",
+    "podium": "Top places",
+    "place": "Place {place}",
+    "rest": "Everyone else",
+    "yours": "Your place",
+    "yoursOf": "{place} of {total}",
+    "attention": "Attention",
+    "attentionCount": "Average below {limit}: {count}",
+    "attentionYours": "Your average is below {limit}. You, your teachers, the curator and the dean's office see this mark.",
+    "waiting": "Fewer than {min} grades",
+    "waitingYours": "Your place appears once you have at least {min} grades this term.",
+    "openJournal": "Open the journal",
+    "emptyTitle": "No rating yet",
+    "emptyText": "It appears when at least one student of the group has {min} grades in the term.",
+    "noTermTitle": "No academic terms",
+    "loadError": "Could not load the rating",
+    "best": {
+      "title": "Best students by department",
+      "titleOne": "Best student of the department",
+      "open": "Group ratings",
+      "emptyTitle": "Nobody here yet",
+      "emptyText": "A student appears here after enough grades this term."
+    }
+  }
+}

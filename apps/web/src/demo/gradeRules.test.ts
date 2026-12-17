@@ -15,6 +15,7 @@ describe("demo grade rules", () => {
     expect(hashParts("a")).toBe(444641715);
     expect(hashParts("st.se241.01", "ALG", "practice", "2026-10-06")).toBe(1591177230);
     expect(level("st.se241.01")).toBe(56);
+    expect(level("st.se241.15")).toBe(37);
     expect(points("st.se241.01", "ALG", "practice", "2026-10-06")).toBe(47);
   });
 

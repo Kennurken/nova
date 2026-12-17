@@ -90,6 +90,13 @@ def test_explicit_grants() -> None:
         "rectorate",
         "university_admin",
     ]
+    assert holders(Permission.RATING_READ) == list(UNIVERSITY_ROLES)
+    assert holders(Permission.DEPARTMENT_BEST_READ) == [
+        "teacher",
+        "dean_office",
+        "rectorate",
+        "university_admin",
+    ]
     assert not allowed("platform_admin", Permission.DIRECTORY_READ)
     assert not allowed("", Permission.DIRECTORY_READ)
 

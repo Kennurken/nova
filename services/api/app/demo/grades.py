@@ -29,6 +29,7 @@ GRADED_TYPES: Final = frozenset({"practice", "lab"})
 MIDTERM1_WEEK: Final = 8
 MIDTERM2_WEEK: Final = 15
 GRADED_SHARE: Final = 75  # percent of students graded in one class
+STRUGGLING_SHARE: Final = 8  # percent of students with a low level
 
 
 _MASK: Final = 0xFFFFFFFF
@@ -48,7 +49,10 @@ def _number(*parts: object) -> int:
 
 
 def level(login: str) -> int:
-    """The student's usual points, 50 to 95."""
+    """The student's usual points: 50 to 95, and 35 to 44 for the few who fall behind
+    (the rating marks an average below 50)."""
+    if _number("struggling", login) % 100 < STRUGGLING_SHARE:
+        return 35 + _number("level", login) % 10
     return 50 + _number("level", login) % 46
 
 

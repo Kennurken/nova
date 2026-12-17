@@ -42,7 +42,7 @@ const { state, data, retry } = useHomeLoad((api) => api.structure.listLessons({ 
 const { iso, nowMinutes } = useToday(); // browser-local date and minutes, as schedule and map see it
 ```
 
-`api` is `{ auth, structure, grades, students }`. `state` goes straight into `HomeBlock`; pass `"empty"`
+`api` is `{ auth, structure, grades, students, ratings }`. `state` goes straight into `HomeBlock`; pass `"empty"`
 yourself when `ready` data is an empty list. One hook per block: blocks load in parallel and fail alone.
 
 ## Motion

@@ -116,7 +116,7 @@ export function RoomsBlock() {
   const empty = data && data.busy + data.soon + data.free === 0;
   return (
     <HomeBlock
-      index={3}
+      index={4}
       title={t("homeAdmin.rooms.title")}
       {...(empty
         ? {}
@@ -139,7 +139,6 @@ export function RoomsBlock() {
           </Link>
         ),
       }}
-      className="lg:col-span-5"
     >
       {data ? <OccupancyView data={data} /> : null}
     </HomeBlock>

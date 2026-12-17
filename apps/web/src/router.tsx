@@ -12,6 +12,7 @@ import { Home } from "./routes/home/Home";
 import { NotFound } from "./routes/NotFound";
 import { RootError, RouteError } from "./routes/RouteError";
 import { isStudent } from "./lib/roles";
+import { validateRatingSearch } from "./routes/rating/links";
 import { validateScheduleSearch } from "./routes/schedule/links";
 import { SignIn } from "./routes/sign-in/SignIn";
 import { validateStudentsSearch } from "./routes/students/links";
@@ -22,6 +23,7 @@ import {
   PendingPage,
   PlanSkeleton,
   ProfileSkeleton,
+  RatingSkeleton,
   RosterSkeleton,
   TableSkeleton,
   WeekSkeleton,
@@ -104,6 +106,18 @@ const profileRoute = createRoute({
   pendingComponent: () => <ProfileSkeleton />,
 }).lazy(withReload(() => import("./routes/profile/profile.lazy").then((module) => module.Route)));
 
+/** The rating of a group (DF6): the podium and the rest, a student sees their own place. */
+const ratingRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: "/rating",
+  validateSearch: validateRatingSearch,
+  pendingComponent: () => (
+    <PendingPage titleKey="rating.title">
+      <RatingSkeleton />
+    </PendingPage>
+  ),
+}).lazy(withReload(() => import("./routes/rating/rating.lazy").then((module) => module.Route)));
+
 const scheduleRoute = createRoute({
   getParentRoute: () => appRoute,
   path: "/schedule",
@@ -150,6 +164,7 @@ const routeTree = rootRoute.addChildren([
     gradesRoute,
     studentsRoute,
     profileRoute,
+    ratingRoute,
     scheduleRoute,
     mapRoute,
     mapEditRoute,

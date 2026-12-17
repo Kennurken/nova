@@ -11,6 +11,7 @@ const api = vi.hoisted(() => ({
     listLessons: vi.fn(),
     listMembers: vi.fn(),
   },
+  ratingsApi: { departments: vi.fn() },
   gradesApi: { list: vi.fn() },
 }));
 vi.mock("../../../lib/authStore", () => ({
@@ -18,6 +19,7 @@ vi.mock("../../../lib/authStore", () => ({
   gradesApi: api.gradesApi,
   authApi: {},
   studentsApi: {},
+  ratingsApi: api.ratingsApi,
   getSnapshot: () => ({ status: "signed-in" }),
   subscribe: () => () => {},
 }));
@@ -80,6 +82,16 @@ function setup(lessons: unknown[]) {
     { id: "s1", full_name: "Студент Один", login: null },
     { id: "s2", full_name: "Студент Два", login: null },
   ]);
+  api.ratingsApi.departments.mockResolvedValue([
+    {
+      department: { code: "SE", name: "Кафедра программной инженерии" },
+      student_id: "s9",
+      full_name: "Студент Девять",
+      group_code: "SE-23-1",
+      average: 94.3,
+      photo: null,
+    },
+  ]);
 }
 
 async function block(title: string): Promise<HTMLElement> {
@@ -114,6 +126,11 @@ describe("TeacherHome", () => {
     const timeline = await block("Сегодня по часам");
     expect(await within(timeline).findAllByText("Алгоритмы")).toHaveLength(2);
     expect(within(timeline).getByText("сейчас")).toBeTruthy();
+
+    const best = await block("Лучший студент кафедры");
+    expect(await within(best).findByRole("link", { name: "Студент Девять" })).toBeTruthy();
+    expect(best.textContent).toContain("94,3");
+    expect(api.ratingsApi.departments).toHaveBeenCalledWith("t1");
 
     const stats = await block("Моя нагрузка");
     expect(await within(stats).findByText("Студентов")).toBeTruthy();

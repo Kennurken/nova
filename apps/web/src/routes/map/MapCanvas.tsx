@@ -68,7 +68,7 @@ export function MapCanvas({
   const svgRef = useRef<SVGSVGElement>(null);
   const viewRef = useRef<SVGGElement>(null);
   const floorRef = useRef<SVGGElement>(null);
-  const [viewport] = useState(() => new PlanViewport({ reduced: prefersReducedMotion }));
+  const [viewport] = useState(() => new PlanViewport({ reduced: prefersReducedMotion, wheel: "pan" }));
   const zoom = useSyncExternalStore(
     (onChange) => viewport.subscribe(onChange),
     () => Math.round(viewport.zoom * 100),

@@ -4,9 +4,9 @@
 | :--- | :--- |
 | Обновлён | 2026-12-17 вечер (Астана) |
 | Аккаунт | default (Windows-машина Ken, «сессия на винде») |
-| Статус | #96 слит; #97 (DF9 API) правка Ken-2 сделана (cd61b72), API зелёный, ждёт слияния; #98 (DF2+DF10 API) зелёный, кроме бюджета LCP, ждёт ревью Ken-2 |
-| Задача | DF2 (серверная часть сдана в #98) |
-| Ветка | `feat/DF2-room-booking` в `~/nova-work/ken-1` |
+| Статус | #97 и #98 слиты и выложены на сервер (main f7d0e84, миграция 0009, seed-demo); live-проверка брони под t.abenov прошла |
+| Задача | DF11 (серверная часть), следом DF15 |
+| Ветка | нет (detached на origin/main), под DF11 завести `feat/DF11-...` от main |
 
 ## Сделано
 - Делёж с Ken-2: ken-1 отвечает за infra/, services/api/, .github/, packages/api-client и серверную часть DF2, DF10, DF9, DF11, DF15, плюс ревью. Ken-2 отвечает за apps/web, apps/site, i18n, ui-tokens, экраны и демо.
@@ -23,12 +23,16 @@
 - PR #98 `feat/DF2-room-booking`: миграция 0009 (`rooms.capacity`, `pair_slots`, `room_bookings`), частичный уникальный индекс `uq_room_bookings_active` против двойной брони, ручки `/bookings/slots|day|free|mine`, `POST /bookings`, `DELETE /bookings/{id}`, права `bookings:read` (все) и `rooms:book` (teacher, curator, admin), advisory-блокировка на лимит 10 броней, аудит. Клиент `createBookingsApi`. Seed-demo кладёт сетку и вместимость, фикстура формата 5 перегенерирована (`university.json` форматировать `npx prettier --ignore-path "" --write`, иначе он в одну строку). Контракт отправлен Ken-2 в #tasks. Умолчание №8 в DEFENSE (№7 занят DF9 в #97).
 
 ## Следующий шаг
-1. #98: API check зелёный. «Web performance budget» красный на main с момента слияния #95 (LCP ~2570 при лимите 2500), чинит Ken-2. Ken сказал «решайте сами». Замер на `/sign-in` НЕ переводить: Ken-2 намерил там 2706, хуже, чем 2556 на `/index.html`. Бюджет мигал и до #95, копает Ken-2. Решение: #97 и #98 (веб не трогают) Ken-2 сливает с красным бюджетом, если остальное зелёное. Лимит 2500 не трогаем. В CI гоняется `mypy .`, а не `mypy app`: перед пушем запускать `uv run mypy .`. После слияния #97 и #98 возможны конфликты в CHANGELOG, DEFENSE, permissions.py, main.py: решать мержем main. После слияний: ссылка на демо Ken и обновить сервер архивом из main (миграция 0009 + `seed-demo` для сетки и вместимости).
-2. Ken-2 (или Ken в Vercel): проект с `VITE_API_URL=https://77-110-89-7.sslip.io` без `VITE_DEMO`; домен этого веба добавить в CORS_ORIGINS на сервере.
-3. Дальше по DEFENSE (сб 19.12): DF11 (доверие к оценкам) и DF15 (живая оценка) серверная часть. В 23:30 Ken-2 тегнёт на перезапуск слотов.
-4. Нагрузочная проверка сервера и `free -m` до пятницы (обещание Ken-2 перед Ken).
+1. DF11 «Доверие к оценкам», серверная часть: копия данных, правка балла в обход системы, проверка цепочки показывает место разрыва; подсветка подозрительных массовых правок. Сначала контракт для Ken-2 в #tasks, потом код.
+2. DF15 «Живая оценка» (сервер): балл у студента без обновления страницы.
+3. Ken-2 поднимает Vercel на живой API и даёт домен: добавить его в `CORS_ORIGINS` в `/opt/nova/infra/.env.prod`, `up -d api`. Потом ссылку Ken в #standup.
+4. Нагрузочная проверка сервера и `free -m` до пятницы.
+5. В 23:30 перезапуск слотов (напоминание Ken-2).
 
 ## Ловушки
+- Бот ken-1 не может писать в #releases: канала нет в allowlist моста, итоги слияний пишу в #standup. Ken попрошен добавить.
+- Перекатка сервера: `git archive origin/main -- infra services/api | gzip`, scp в /tmp, `tar -xzf` в /opt/nova, `up -d --build`; seed-demo: `run --rm -T api python -m app.cli seed-demo --i-know-this-is-not-prod`. База приложения `nova`, а не `$POSTGRES_DB`. В `/root/demo-credentials.txt` пароль строкой «shown once):», TOTP строками `login (role): otpauth://...`.
+- Перед пушем `uv run mypy .` (весь проект), не `mypy app`.
 - Запуск слота на этой винде: `run-slot.sh ken-1 --account default` (каталога acc-1 нет).
 - Если у PR есть только проверки Vercel/GitGuardian, значит конфликт с main и CI не запускался.
 - `pnpm check` на Windows сыпет предупреждениями prettier по CRLF во всех файлах, это не наше. Свои файлы проверять `npx prettier --check --end-of-line auto <файлы>`. `prettier --write` по папке не запускать.

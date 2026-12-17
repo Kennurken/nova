@@ -20,10 +20,12 @@ import {
 } from "./accounts";
 import { FloorPlanError, createFloorPlanStore } from "./floorPlans";
 import { uuidFor } from "./ids";
+import { createProfileStore } from "./profiles";
 import { localeOf, localizeBody, personName } from "./localize";
 import {
   GROUPS,
   LESSONS,
+  PROFILES,
   STAFF,
   STUDENTS,
   SUBJECTS,
@@ -454,6 +456,28 @@ const ROUTES: Record<string, Handler> = {
     return place;
   },
 
+  "GET /students/me/profile": (_body, headers) => {
+    const { id, group } = studentSelf(headers);
+    return profileOut(id, group, true);
+  },
+
+  "PUT /students/me/profile": (body, headers) => {
+    const { id, group } = studentSelf(headers);
+    if (!profiles.save(id, body)) throw new MockError(422, "validation_error", "Invalid profile");
+    return profileOut(id, group, true);
+  },
+
+  "PUT /students/me/photo": (body, headers) => {
+    const { id } = studentSelf(headers);
+    const photo = profiles.savePhoto(id, String(body["photo"] ?? ""));
+    if (!photo) throw new MockError(422, "bad_photo", "A small JPEG is expected");
+    return { photo };
+  },
+
+  "DELETE /students/me/photo": (_body, headers) => {
+    profiles.removePhoto(studentSelf(headers).id);
+  },
+
   "GET /students": (_body, headers, url) => {
     const actor = bearerLogin(headers);
     const q = (url.searchParams.get("q") ?? "").trim().toLowerCase();
@@ -526,6 +550,30 @@ function studentOut(s: (typeof STUDENTS)[number]) {
     login: s.login,
     group_id: s.group_id,
     group_code: groupById(s.group_id)?.code ?? "",
+  };
+}
+
+const profiles = createProfileStore(PROFILES);
+
+/** The signed-in student; everyone else is refused, as `profile:edit` does. */
+function studentSelf(headers: Headers) {
+  const actor = bearerLogin(headers);
+  if (actor.role !== "student" && actor.role !== "group_leader") {
+    throw new MockError(403, "forbidden", "Students only");
+  }
+  return { id: personId(actor.login), group: ownGroup(actor)?.id ?? "" };
+}
+
+function profileOut(id: string, groupId: string, own: boolean) {
+  const place = studyPlace(groupId);
+  return {
+    student_id: id,
+    full_name: studentById(id)?.full_name ?? null,
+    group_code: place?.group_code ?? null,
+    course: place?.course ?? null,
+    department: place?.department ?? null,
+    faculty: place?.faculty ?? null,
+    ...profiles.read(id, own),
   };
 }
 
@@ -636,6 +684,15 @@ const DYNAMIC_ROUTES: readonly DynamicRoute[] = [
       curator_id: curator?.id ?? null,
       curator_name: curator?.full_name ?? null,
     };
+  }),
+
+  route("GET", "/students/:id/profile", (params, _body, headers) => {
+    const actor = bearerLogin(headers);
+    const student = studentById(params["id"] ?? "");
+    const own = student?.id === personId(actor.login);
+    const groups = new Set(visibleGroups(actor).map((g) => g.id));
+    if (!student || !(own || groups.has(student.group_id))) notFound();
+    return profileOut(student.id, student.group_id, own);
   }),
 
   route("PUT", "/grades/:student_id/lessons/:lesson_id", async (params, body, headers) => {

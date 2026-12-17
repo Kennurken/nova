@@ -1,4 +1,4 @@
-import { createLazyRoute, useNavigate, useRouter } from "@tanstack/react-router";
+import { createLazyRoute, Link, useNavigate, useRouter } from "@tanstack/react-router";
 import { useRef } from "react";
 import type { Role } from "@nova/types";
 import { isStudent } from "../../lib/roles";
@@ -28,6 +28,15 @@ function StudentsRoute() {
       classmatesOf={me && isStudent(me.role) ? me.id : undefined}
       canSearch={me ? SEARCH_ROLES.has(me.role) : false}
       student={student}
+      profileLink={(studentId, name) => (
+        <Link
+          to="/students/$studentId"
+          params={{ studentId }}
+          className="inline-flex min-h-[32px] items-center font-medium text-signal underline-offset-4 hover:underline touch:min-h-tap"
+        >
+          {name}
+        </Link>
+      )}
       onGroupChange={(next) => {
         if (next === group) return;
         void navigate({

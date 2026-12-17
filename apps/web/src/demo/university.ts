@@ -14,6 +14,7 @@
  * screens show a real chain. State resets on reload.
  */
 
+import type { ContactsOut, ProjectOut } from "@nova/api-client";
 import type { UniversityRole } from "@nova/types";
 import { minutesOf } from "../lib/roomStatus";
 import { addDaysIso, educationWeek, todayIso } from "../lib/weeks";
@@ -97,6 +98,14 @@ export interface Lesson {
 export type GradeKind = "class" | "midterm1" | "midterm2" | "exam";
 export type MilestoneKind = Exclude<GradeKind, "class">;
 
+/** A filled-in profile (DF5); a contact the student has not given is left out. */
+export interface SeededProfile {
+  student_id: string;
+  about: string;
+  contacts: Partial<ContactsOut>;
+  projects: ProjectOut[];
+}
+
 interface Fixture {
   university: { slug: string; name: string };
   grades_until: string;
@@ -109,6 +118,7 @@ interface Fixture {
   subjects: Subject[];
   students: Student[];
   lessons: Lesson[];
+  profiles: SeededProfile[];
   grade_rules: GradeRuleSettings;
   /** Per term id, up to `grades_until`: what `planGrades` must give (drift check). */
   grades_check: Record<string, { class: number; milestones: number; points: number }>;
@@ -125,6 +135,7 @@ export const GROUPS: readonly Group[] = data.groups.map(({ id, code, department_
   department_id,
   curator,
 }));
+export const PROFILES: readonly SeededProfile[] = data.profiles;
 export const SUBJECTS: readonly Subject[] = data.subjects;
 export const STUDENTS: readonly Student[] = data.students;
 export const LESSONS: readonly Lesson[] = data.lessons;

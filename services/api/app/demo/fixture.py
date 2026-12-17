@@ -8,6 +8,7 @@ Ids are UUIDv5 of a natural key, so every export is byte-for-byte the same; they
 not the ids a database run gets (those are random). Objects follow the API answers
 (`GroupOut`, `SubjectOut`, `LessonOut`, `MemberOut`, ...).
 
+Format 4 (DF5) adds the filled-in student profiles, as their owners see them.
 Format 3 (DF4) adds faculties, departments and the groups' year of admission.
 
 Since format 2 (DEMO-P2) there are no grades in it: they are tens of thousands, too many for
@@ -25,7 +26,7 @@ from typing import Any, Final
 
 from app.demo import data, grades
 
-FORMAT_VERSION: Final = 3
+FORMAT_VERSION: Final = 4
 # Fixed namespace: the same natural key always gives the same id.
 NAMESPACE: Final = uuid.UUID("6f0c2a1e-5d4b-4c3a-9e8f-7a6b5c4d3e2f")
 
@@ -171,6 +172,10 @@ def build() -> dict[str, Any]:
         "subjects": subjects,
         "students": students,
         "lessons": lessons,
+        "profiles": [
+            {"student_id": _id("user", login), **profile}
+            for login, profile in data.PROFILES.items()
+        ],
     }
     built["grades_check"] = grades_check(built, grades.GRADES_UNTIL)
     return built

@@ -17,7 +17,7 @@ lab every other week (odd or even by group) in the lab building.
 """
 
 from dataclasses import dataclass
-from typing import Final
+from typing import Any, Final
 
 SLUG: Final = "demo"
 NAME: Final = "Nova University"
@@ -235,6 +235,59 @@ def students() -> list[tuple[str, str, str]]:
             rows.append((student_login(group, number), _student_name(index), group))
             index += 1
     return rows
+
+
+# Filled-in profiles (DF5) of a few students of SE-24-1, as `PUT /students/me/profile` takes
+# them. The rest are empty, like in any real group. `octocat` is GitHub's own sample account;
+# no handle here may belong to a real person.
+PROFILES: Final[dict[str, dict[str, Any]]] = {
+    "st.se241.01": {
+        "about": "Делаю веб-приложения и люблю порядок в базах данных. Ищу команду на хакатон.",
+        "contacts": {
+            "github": {"value": "octocat", "public": True},
+            "telegram": {"value": "nova_demo_student", "public": False},
+        },
+        "projects": [
+            {
+                "title": "Где автобус",
+                "about": "Карта автобусов города: показывает, когда придёт следующий.",
+                "url": None,
+            },
+            {
+                "title": "Конспекты группы",
+                "about": "Общий поиск по конспектам. Делали втроём за один семестр.",
+                "url": None,
+            },
+        ],
+    },
+    "st.se241.02": {
+        "about": "Пишу на Python и объясняю алгоритмы одногруппникам перед рубежным контролем.",
+        "contacts": {},
+        "projects": [
+            {
+                "title": "Бот-напоминалка",
+                "about": "Пишет про дедлайны за день до сдачи.",
+                "url": None,
+            }
+        ],
+    },
+    "st.se241.04": {
+        "about": "Компьютерные сети и железо. Собрал дома сервер из старого ноутбука.",
+        "contacts": {},
+        "projects": [],
+    },
+    "st.se241.07": {
+        "about": "Рисую интерфейсы и проверяю их на живых людях.",
+        "contacts": {},
+        "projects": [
+            {
+                "title": "Меню столовой",
+                "about": "Прототип: что сегодня на обед и большая ли очередь.",
+                "url": None,
+            }
+        ],
+    },
+}
 
 
 def logins() -> set[str]:

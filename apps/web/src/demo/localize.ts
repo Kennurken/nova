@@ -80,6 +80,43 @@ export const NAMES: Readonly<Record<string, { kk: string; en: string }>> = {
   // Buildings
   "Главный корпус": { kk: "Бас корпус", en: "Main building" },
   "Лабораторный корпус": { kk: "Зертханалық корпус", en: "Laboratory building" },
+  // Student profiles
+  "Делаю веб-приложения и люблю порядок в базах данных. Ищу команду на хакатон.": {
+    kk: "Веб-қосымшалар жасаймын, деректер қорындағы тәртіпті ұнатамын. Хакатонға команда іздеймін.",
+    en: "I build web apps and like tidy databases. Looking for a hackathon team.",
+  },
+  "Где автобус": { kk: "Автобус қайда", en: "Where is the bus" },
+  "Карта автобусов города: показывает, когда придёт следующий.": {
+    kk: "Қала автобустарының картасы: келесісі қашан келетінін көрсетеді.",
+    en: "A map of city buses that shows when the next one comes.",
+  },
+  "Конспекты группы": { kk: "Топ конспектілері", en: "Group notes" },
+  "Общий поиск по конспектам. Делали втроём за один семестр.": {
+    kk: "Конспектілер бойынша ортақ іздеу. Үшеуміз бір семестрде жасадық.",
+    en: "Shared search over lecture notes. Three of us built it in one term.",
+  },
+  "Пишу на Python и объясняю алгоритмы одногруппникам перед рубежным контролем.": {
+    kk: "Python тілінде жазамын, межелік бақылау алдында топтастарыма алгоритмдерді түсіндіремін.",
+    en: "I write Python and explain algorithms to my group before midterms.",
+  },
+  "Бот-напоминалка": { kk: "Еске салғыш бот", en: "Reminder bot" },
+  "Пишет про дедлайны за день до сдачи.": {
+    kk: "Дедлайн туралы бір күн бұрын жазады.",
+    en: "Writes about deadlines the day before they are due.",
+  },
+  "Компьютерные сети и железо. Собрал дома сервер из старого ноутбука.": {
+    kk: "Компьютерлік желілер мен техника. Үйде ескі ноутбуктан сервер құрастырдым.",
+    en: "Networks and hardware. Built a home server out of an old laptop.",
+  },
+  "Рисую интерфейсы и проверяю их на живых людях.": {
+    kk: "Интерфейстер салып, оларды нақты адамдармен тексеремін.",
+    en: "I draw interfaces and test them with real people.",
+  },
+  "Меню столовой": { kk: "Асхана мәзірі", en: "Canteen menu" },
+  "Прототип: что сегодня на обед и большая ли очередь.": {
+    kk: "Прототип: бүгін түскі асқа не бар және кезек ұзын ба.",
+    en: "A prototype: what is for lunch today and how long the queue is.",
+  },
 };
 
 // Russian and Kazakh Cyrillic → Latin, close to how Kazakhstan passports spell names
@@ -171,7 +208,8 @@ export function placeName(name: string, locale: DemoLocale): string {
 }
 
 const PERSON_KEYS = new Set(["full_name", "curator_name", "actor_name"]);
-const NAME_KEYS = new Set(["name", "building_name"]);
+// `about` and `title` are the demo profiles (DF5); text a visitor types is not in the table.
+const NAME_KEYS = new Set(["name", "building_name", "about", "title"]);
 
 /** A copy of a mock API answer with every name in the requested language. */
 export function localizeBody<T>(value: T, locale: DemoLocale): T {

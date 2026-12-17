@@ -1,5 +1,6 @@
 import { screen, within } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
+import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useLocale } from "../../lib/i18n";
 import { renderWithProviders } from "../../test/render";
@@ -305,6 +306,21 @@ describe("Students: roster only (no students:search)", () => {
     expect(screen.getByText(/^Группа SE-24-1\./)).toBeTruthy();
     expect(screen.queryByRole("group", { name: "Группа" })).toBeNull();
     expect(screen.getByLabelText("Имя однокурсника")).toBeTruthy();
+  });
+
+  it("links names to profiles in a roster and in the open card", async () => {
+    const profileLink = (id: string, name: ReactNode) => <a href={`/students/${id}`}>{name}</a>;
+    const { unmount } = renderWithProviders(
+      <Students canSearch={false} profileLink={profileLink} />,
+    );
+    const links = await screen.findAllByRole("link");
+    expect(links[0]?.getAttribute("href")).toEqual("/students/s1");
+    unmount();
+    mockCard();
+    renderWithProviders(<Students student="s1" profileLink={profileLink} />);
+    expect(
+      (await screen.findByRole("link", { name: "Открыть профиль" })).getAttribute("href"),
+    ).toEqual("/students/s1");
   });
 
   it("keeps rows without a visible login as plain text", async () => {

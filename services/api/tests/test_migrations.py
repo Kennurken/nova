@@ -52,6 +52,7 @@ ALL_TABLES = {
     "grades",
     "grade_events",
     "pilot_requests",
+    "student_profiles",
 }
 
 

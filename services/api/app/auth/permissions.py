@@ -40,10 +40,13 @@ class Permission(StrEnum):
     STUDENTS_SEARCH = "students:search"
     # A student's own place of study (DF4): group, course, department, faculty, curator.
     STUDY_PLACE_READ = "study_place:read"
+    # Student profiles (DF5): reading is scoped by row, editing is one's own only.
+    PROFILES_READ = "profiles:read"
+    PROFILE_EDIT = "profile:edit"
 
 
 _EVERYONE: Final = frozenset(UNIVERSITY_ROLES)
-_STUDENTS: Final[frozenset[UniversityRole]] = frozenset({"student", "group_leader"})
+STUDENTS: Final[frozenset[UniversityRole]] = frozenset({"student", "group_leader"})
 _ADMIN: Final[frozenset[UniversityRole]] = frozenset({"university_admin"})
 
 GRANTS: Final[dict[Permission, frozenset[UniversityRole]]] = {
@@ -65,7 +68,9 @@ GRANTS: Final[dict[Permission, frozenset[UniversityRole]]] = {
     Permission.STUDENTS_SEARCH: frozenset(
         {"curator", "dean_office", "rectorate", "university_admin"}
     ),
-    Permission.STUDY_PLACE_READ: _STUDENTS,
+    Permission.STUDY_PLACE_READ: STUDENTS,
+    Permission.PROFILES_READ: _EVERYONE,
+    Permission.PROFILE_EDIT: STUDENTS,
 }
 
 # Marker attribute on dependencies produced by `permit`, read by the route coverage test.

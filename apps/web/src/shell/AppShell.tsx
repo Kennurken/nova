@@ -197,7 +197,7 @@ export function AppShell() {
           </div>
           <NavList variant="drawer" onNavigate={close} />
           <div className="mt-auto grid gap-12 border-t border-rail-line pt-12">
-            <AccountCard />
+            <AccountCard onNavigate={close} />
             <RailLanguageSwitch />
             <ThemeSelect />
             <DemoPilotLink onNavigate={close} />

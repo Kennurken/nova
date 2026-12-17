@@ -102,6 +102,15 @@ async def test_seed_demo_is_idempotent_and_signs_in(
     assert me["university"]["slug"] == data.SLUG
     assert me["university"]["name"] == data.NAME
 
+    profile = (await client.get("/students/me/profile", headers=bearer(student_tokens))).json()
+    assert profile["about"] == data.PROFILES[student_login]["about"]
+    # What the student has saved survives the next run of the seed.
+    edited = {"about": "Мой текст"}
+    await client.put("/students/me/profile", json=edited, headers=bearer(student_tokens))
+    await seed_demo()
+    profile = (await client.get("/students/me/profile", headers=bearer(student_tokens))).json()
+    assert profile["about"] == "Мой текст"
+
 
 async def test_seed_demo_refuses_production(
     monkeypatch: pytest.MonkeyPatch, reset_app_singletons: None, database: object

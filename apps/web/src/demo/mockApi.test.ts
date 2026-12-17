@@ -57,6 +57,17 @@ async function put(path: string, body: unknown, token: string): Promise<Response
   });
 }
 
+async function send(method: string, path: string, token: string, body?: unknown) {
+  const { demoFetch } = await import("./mockApi");
+  const response = await demoFetch(`https://nova.demo${path}`, {
+    method,
+    headers: { authorization: `Bearer ${token}` },
+    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+  });
+  const text = await response.text();
+  return { status: response.status, body: (text ? JSON.parse(text) : null) as never };
+}
+
 /** Signs a demo account all the way in (TOTP included when the role needs it) and returns its access token. */
 async function signIn(login: string): Promise<string> {
   const step1 = await json(
@@ -592,5 +603,68 @@ describe("demoFetch floor plans (FE8, U5)", () => {
       ],
     };
     expect((await put(`/structure/floor-plans/${building}/1`, twice, admin)).status).toBe(422);
+  });
+});
+
+describe("student profiles (DF5)", () => {
+  interface Seen {
+    student_id: string;
+    group_code: string | null;
+    about: string;
+    contacts: Record<string, { value: string; public: boolean } | null>;
+    photo: string | null;
+  }
+
+  it("shows a hidden contact to its owner only", async () => {
+    const own = await send("GET", "/students/me/profile", await signIn("st.se241.01"));
+    const mine: Seen = own.body;
+    expect(mine.contacts["telegram"]).toEqual({ value: "nova_demo_student", public: false });
+
+    for (const login of ["st.se241.02", "c.kassymova", "demo.admin"]) {
+      const seen = await send("GET", `/students/${mine.student_id}/profile`, await signIn(login));
+      expect(seen.status, login).toBe(200);
+      const profile: Seen = seen.body;
+      expect(profile.contacts["github"]?.value).toBe("octocat");
+      expect(profile.contacts["telegram"]).toBeNull();
+    }
+  });
+
+  it("hides profiles of other groups from students and lets only students edit", async () => {
+    const { STUDENTS, GROUPS } = await import("./university");
+    const other = required(
+      STUDENTS.find((s) => GROUPS.find((g) => g.id === s.group_id)?.code === "SE-23-1"),
+      "a student of another group",
+    );
+    const token = await signIn("st.se241.01");
+    expect((await send("GET", `/students/${other.id}/profile`, token)).status).toBe(404);
+    const teacher = await signIn("t.abenov");
+    expect((await send("PUT", "/students/me/profile", teacher, {})).status).toBe(403);
+  });
+
+  it("stores what the API would store and refuses what it would refuse", async () => {
+    const token = await signIn("st.se241.02");
+    const saved = await send("PUT", "/students/me/profile", token, {
+      about: " Привет ",
+      contacts: { whatsapp: { value: "8 700 123 45 67", public: true } },
+      projects: [{ title: "Бот", url: "example.com" }],
+    });
+    expect(saved.body).toMatchObject({
+      about: "Привет",
+      contacts: { whatsapp: { value: "77001234567", public: true }, github: null },
+      projects: [{ title: "Бот", about: "", url: "https://example.com" }],
+    });
+    for (const bad of [
+      { contacts: { github: { value: "javascript:alert(1)" } } },
+      { projects: [{ title: "" }] },
+      { projects: Array(7).fill({ title: "x" }) },
+      { about: "x".repeat(501) },
+    ]) {
+      expect((await send("PUT", "/students/me/profile", token, bad)).status).toBe(422);
+    }
+    const photo = "data:image/jpeg;base64,/9j/";
+    expect((await send("PUT", "/students/me/photo", token, { photo })).status).toBe(200);
+    expect((await send("DELETE", "/students/me/photo", token)).status).toBe(204);
+    const svg = { photo: "data:image/svg+xml;base64,PHN2Zz4=" };
+    expect((await send("PUT", "/students/me/photo", token, svg)).status).toBe(422);
   });
 });

@@ -9,6 +9,7 @@ import pytest
 
 from app import cli
 from app.api.grades import GradeOut
+from app.api.profiles import ContactsOut, ProfileIn
 from app.api.structure import GroupOut, LessonOut, SubjectOut
 from app.api.students import StudentOut
 from app.demo import data, fixture
@@ -35,6 +36,20 @@ def test_objects_have_the_shape_of_the_api_answers(built: dict[str, Any]) -> Non
     groups = {g["id"]: g["code"] for g in built["groups"]}
     for student in built["students"]:
         StudentOut.model_validate(student | {"group_code": groups[student["group_id"]]})
+
+
+def test_profiles_are_what_the_api_would_store(built: dict[str, Any]) -> None:
+    students = {s["id"] for s in built["students"]}
+    assert len(built["profiles"]) == len(data.PROFILES)
+    for profile in built["profiles"]:
+        assert profile["student_id"] in students
+        body = {key: value for key, value in profile.items() if key != "student_id"}
+        # Already in the stored form: validation changes nothing.
+        stored = ProfileIn.model_validate(body).model_dump(exclude_none=False)
+        assert stored["about"] == profile["about"]
+        assert stored["projects"] == profile["projects"]
+        assert {k: v for k, v in stored["contacts"].items() if v} == profile["contacts"]
+        ContactsOut.model_validate(profile["contacts"])
 
 
 def test_it_is_the_university_seed_demo_creates(built: dict[str, Any]) -> None:

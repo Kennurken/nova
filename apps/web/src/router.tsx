@@ -21,6 +21,7 @@ import {
   EditorSkeleton,
   PendingPage,
   PlanSkeleton,
+  ProfileSkeleton,
   RosterSkeleton,
   TableSkeleton,
   WeekSkeleton,
@@ -96,6 +97,13 @@ const studentsRoute = createRoute({
   ),
 }).lazy(withReload(() => import("./routes/students/students.lazy").then((module) => module.Route)));
 
+/** A student's profile (DF5): one's own with editing, or somebody's from my groups. */
+const profileRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: "/students/$studentId",
+  pendingComponent: () => <ProfileSkeleton />,
+}).lazy(withReload(() => import("./routes/profile/profile.lazy").then((module) => module.Route)));
+
 const scheduleRoute = createRoute({
   getParentRoute: () => appRoute,
   path: "/schedule",
@@ -141,6 +149,7 @@ const routeTree = rootRoute.addChildren([
     homeRoute,
     gradesRoute,
     studentsRoute,
+    profileRoute,
     scheduleRoute,
     mapRoute,
     mapEditRoute,

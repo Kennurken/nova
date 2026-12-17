@@ -1,0 +1,137 @@
+"""Live grades (DF15): a student sees a new grade without reloading the page.
+
+A grade write registers a callback on its session (`after_commit`); the tenant session
+runs it only once the transaction has committed, so a grade that rolled back is never
+announced. The callback publishes the grade to the student's Redis channel, and
+`GET /grades/live` relays that channel to the student as server-sent events.
+
+Redis pub/sub instead of an in-process queue: it works with several API processes.
+Delivery is best effort: if Redis is down the grade is still saved, the student sees it
+on the next load, and the write does not fail.
+
+A stream ends after the access token's lifetime: the client reconnects with a fresh
+token, so a revoked session cannot keep listening.
+"""
+
+import asyncio
+import logging
+import time
+import uuid
+from collections.abc import AsyncIterator, Awaitable, Callable
+from typing import Final
+
+from redis.asyncio import Redis
+from redis.exceptions import RedisError
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.errors import ApiError
+from app.settings import get_settings
+
+log = logging.getLogger(__name__)
+
+PING_SECONDS: Final = 20.0
+MAX_STREAMS: Final = 3  # open streams per person: a few tabs, not a flood
+_AFTER_COMMIT: Final = "nova_after_commit"
+
+TOO_MANY = ApiError(429, "too_many_streams", "Too many open live streams")
+
+Callback = Callable[[], Awaitable[None]]
+
+
+def client() -> Redis:
+    """A connection of its own: a stream waits up to `PING_SECONDS` for a message, longer
+    than the short socket timeout of the attempt limiter's client."""
+    return Redis.from_url(get_settings().redis_url, socket_connect_timeout=2)
+
+
+def channel(university_id: uuid.UUID, student_id: uuid.UUID) -> str:
+    return f"nova:live:grades:{university_id}:{student_id}"
+
+
+def _streams_key(account_id: uuid.UUID) -> str:
+    return f"nova:live:streams:{account_id}"
+
+
+def after_commit(session: AsyncSession, callback: Callback) -> None:
+    """Run `callback` after `session`'s transaction commits (see `run_after_commit`)."""
+    session.info.setdefault(_AFTER_COMMIT, []).append(callback)
+
+
+async def run_after_commit(session: AsyncSession) -> None:
+    """Call once the transaction has committed. Callbacks never fail the request."""
+    callbacks: list[Callback] = session.info.pop(_AFTER_COMMIT, [])
+    for callback in callbacks:
+        try:
+            await callback()
+        except Exception:  # the data is committed; delivery is best effort
+            log.warning("after-commit callback failed", exc_info=True)
+
+
+def discard_after_commit(session: AsyncSession) -> None:
+    """The transaction rolled back: nothing it registered may run."""
+    session.info.pop(_AFTER_COMMIT, None)
+
+
+async def publish(university_id: uuid.UUID, student_id: uuid.UUID, data: str) -> None:
+    redis = client()
+    try:
+        await redis.publish(channel(university_id, student_id), data)
+    except RedisError:
+        log.warning("live grade not published", exc_info=True)
+    finally:
+        await redis.aclose()
+
+
+def frame(event: str, data: str) -> str:
+    """One server-sent event. `data` is one line of JSON, so it needs no splitting."""
+    return f"event: {event}\ndata: {data}\n\n"
+
+
+async def open_stream(redis: Redis, account_id: uuid.UUID, ttl_seconds: int) -> None:
+    """Count a new stream of `account_id`, or refuse it past `MAX_STREAMS`."""
+    key = _streams_key(account_id)
+    count = await redis.incr(key)
+    # A crashed process never decrements: the counter fades after one stream lifetime.
+    await redis.expire(key, ttl_seconds + 60)
+    if count > MAX_STREAMS:
+        await redis.decr(key)
+        raise TOO_MANY
+
+
+async def close_stream(redis: Redis, account_id: uuid.UUID) -> None:
+    try:
+        await redis.decr(_streams_key(account_id))
+    except RedisError:
+        log.warning("live stream counter not decremented", exc_info=True)
+
+
+async def events(
+    redis: Redis,
+    name: str,
+    lifetime: float,
+    ping: float = PING_SECONDS,
+) -> AsyncIterator[str]:
+    """Server-sent event frames from Redis channel `name` until `lifetime` seconds pass.
+
+    It subscribes before the first frame (": connected"), so a grade published after the
+    client sees that frame is never missed.
+    """
+    pubsub = redis.pubsub()
+    await pubsub.subscribe(name)
+    try:
+        yield ": connected\n\n"
+        deadline = time.monotonic() + lifetime
+        next_ping = time.monotonic() + ping
+        while (now := time.monotonic()) < deadline:
+            wait = max(0.0, min(next_ping, deadline) - now)
+            message = await pubsub.get_message(ignore_subscribe_messages=True, timeout=wait)
+            if message is not None and message.get("type") == "message":
+                data = message["data"]
+                yield frame("grade", data.decode() if isinstance(data, bytes) else str(data))
+            if time.monotonic() >= next_ping:
+                yield ": ping\n\n"
+                next_ping = time.monotonic() + ping
+            await asyncio.sleep(0)
+    finally:
+        await pubsub.unsubscribe(name)
+        await pubsub.aclose()  # type: ignore[no-untyped-call]  # untyped in redis-py

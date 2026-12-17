@@ -57,6 +57,8 @@ export interface ApiClient {
   put<T>(path: string, body?: unknown, options?: Omit<RequestOptions, "body">): Promise<T>;
   patch<T>(path: string, body?: unknown, options?: Omit<RequestOptions, "body">): Promise<T>;
   delete<T>(path: string, options?: Omit<RequestOptions, "body">): Promise<T>;
+  /** GET a long-lived response (server-sent events) and hand over its unread body. */
+  stream(path: string, options?: Omit<RequestOptions, "body">): Promise<ReadableStream<Uint8Array>>;
 }
 
 function buildUrl(baseUrl: string, path: string, query: RequestOptions["query"]): string {
@@ -103,12 +105,13 @@ function errorFrom(status: number, statusText: string, body: unknown): ApiError 
 export function createApiClient(options: ApiClientOptions): ApiClient {
   const doFetch = options.fetch ?? globalThis.fetch.bind(globalThis);
 
-  async function request<T>(
+  async function send(
     method: string,
     path: string,
-    { query, body, signal, headers }: RequestOptions = {},
-  ): Promise<T> {
-    const requestHeaders: Record<string, string> = { Accept: "application/json", ...headers };
+    { query, body, signal, headers }: RequestOptions,
+    accept: string,
+  ): Promise<Response> {
+    const requestHeaders: Record<string, string> = { Accept: accept, ...headers };
     const token = await options.getAccessToken?.();
     if (token) requestHeaders["Authorization"] = `Bearer ${token}`;
     const locale = options.getLocale?.();
@@ -121,17 +124,31 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
     }
     if (signal) init.signal = signal;
 
-    let response: Response;
     try {
-      response = await doFetch(buildUrl(options.baseUrl, path, query), init);
+      return await doFetch(buildUrl(options.baseUrl, path, query), init);
     } catch (cause) {
       if (cause instanceof Error && cause.name === "AbortError") throw cause;
       throw new ApiError(0, "Network request failed", "network_error", cause);
     }
+  }
 
+  async function request<T>(method: string, path: string, opts: RequestOptions = {}): Promise<T> {
+    const response = await send(method, path, opts, "application/json");
     const payload = await readBody(response);
     if (!response.ok) throw errorFrom(response.status, response.statusText, payload);
     return payload as T;
+  }
+
+  async function stream(
+    path: string,
+    opts: Omit<RequestOptions, "body"> = {},
+  ): Promise<ReadableStream<Uint8Array>> {
+    const response = await send("GET", path, opts, "text/event-stream");
+    if (!response.ok) {
+      throw errorFrom(response.status, response.statusText, await readBody(response));
+    }
+    if (!response.body) throw new ApiError(0, "The response has no body", "network_error");
+    return response.body;
   }
 
   return {
@@ -141,6 +158,7 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
     put: (path, body, opts) => request("PUT", path, { ...opts, body }),
     patch: (path, body, opts) => request("PATCH", path, { ...opts, body }),
     delete: (path, opts) => request("DELETE", path, opts),
+    stream,
   };
 }
 
@@ -150,6 +168,7 @@ export * from "./contacts.js";
 export * from "./forecast.js";
 export * from "./grades.js";
 export * from "./leads.js";
+export * from "./live.js";
 export * from "./profiles.js";
 export * from "./ratings.js";
 export * from "./structure.js";

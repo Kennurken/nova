@@ -19,6 +19,7 @@ from app.auth.realm import realm_for, transaction
 from app.auth.roles import PLATFORM_ADMIN, UniversityRole, is_at_least
 from app.db.session import bind_tenant, get_sessionmaker
 from app.errors import ApiError
+from app.grades import live
 from app.security.tokens import PrincipalKind, decode_access_token
 
 _bearer = HTTPBearer(auto_error=False, description="Access token from /auth/login")
@@ -100,8 +101,14 @@ async def get_tenant_session(
     """Session scoped to the caller's university; commits if the request succeeds."""
     async with get_sessionmaker()() as session:
         bind_tenant(session, university_id)
-        async with session.begin():
-            yield session
+        try:
+            async with session.begin():
+                yield session
+        except BaseException:
+            live.discard_after_commit(session)
+            raise
+        # Committed: now announce what it changed (DF15), never before.
+        await live.run_after_commit(session)
 
 
 # scope="function": the dependency exits (and commits) right after the endpoint returns

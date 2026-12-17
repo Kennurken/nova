@@ -762,5 +762,38 @@
     "play": "Play the animation",
     "grades": "Grades",
     "group": "Group"
+  },
+  "booking": {
+    "title": "Booking",
+    "dayLabel": "Day",
+    "today": "Today",
+    "tomorrow": "Tomorrow",
+    "otherDay": "Another day",
+    "pair": "Pair {number}",
+    "free": "Free",
+    "lesson": "Class",
+    "taken": "Taken",
+    "by": "Booked by {name}",
+    "mine": "Your booking",
+    "book": "Book",
+    "bookPair": "Book pair {number}, {time}",
+    "cancel": "Cancel",
+    "cancelPair": "Cancel the booking of pair {number}",
+    "purpose": "Purpose",
+    "purposeHint": "Optional. For example, office hours or a department meeting",
+    "over": "Over",
+    "done": "Room {room} is yours: {date}, {time}",
+    "cancelled": "Booking cancelled",
+    "loadFailed": "Couldn't load the room's day",
+    "noGrid": "The pair grid isn't set yet",
+    "lede": "Take a free pair up to 30 days ahead",
+    "error": {
+      "slot_taken": "Someone already took this pair, pick another",
+      "too_many_bookings": "You already hold 10 upcoming bookings: cancel one to book another",
+      "date_past": "This pair is already over",
+      "date_too_far": "Rooms can be booked at most 30 days ahead",
+      "booking_past": "The pair is over, the booking stays in the history",
+      "generic": "That didn't work, try again"
+    }
   }
 }

@@ -10,6 +10,10 @@ describe("demo names in three languages", () => {
       ...raw.faculties.map((f) => f.name),
       ...raw.departments.map((d) => d.name),
       ...raw.rooms.map((r) => r.building_name),
+      ...raw.profiles.flatMap((p) => [
+        p.about,
+        ...p.projects.flatMap((project) => [project.title, project.about]),
+      ]),
     ];
     const missing = [...new Set(names)].filter((name) => !NAMES[name]?.kk || !NAMES[name]?.en);
     expect(missing).toEqual([]);

@@ -1,4 +1,5 @@
 import { isLocale, type Locale } from "@nova/i18n";
+import { palettes, type Theme } from "@nova/ui-tokens";
 
 /** localStorage keys. The inline script in index.html reads the same keys before first paint. */
 export const THEME_KEY = "nova.theme";
@@ -87,4 +88,20 @@ export function readLastJournal(accountId: string): LastJournal | null {
 
 export function writeLastJournal(accountId: string, journal: LastJournal): void {
   write(journalKey(accountId), JSON.stringify(journal));
+}
+
+/** True when Nova runs from the home screen, in its own window without an address bar. */
+export function isStandalone(): boolean {
+  const iosStandalone = (navigator as Navigator & { standalone?: boolean }).standalone === true;
+  return iosStandalone || window.matchMedia?.("(display-mode: standalone)").matches === true;
+}
+
+/**
+ * Colour of the browser chrome (`theme-color`). In a tab it blends with the page
+ * background; installed on a phone it paints the status bar, which sits over the
+ * dark top bar and the iOS status strip, so it takes the rail colour there.
+ * index.html repeats this rule before first paint.
+ */
+export function chromeColor(theme: Theme, standalone: boolean): string {
+  return standalone ? palettes[theme].rail : palettes[theme].paper;
 }

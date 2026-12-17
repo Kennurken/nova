@@ -1,4 +1,4 @@
-import { palettes, type Theme } from "@nova/ui-tokens";
+import type { Theme } from "@nova/ui-tokens";
 import {
   createContext,
   useCallback,
@@ -8,7 +8,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { applyTheme, readTheme, type ThemePreference } from "./prefs";
+import { applyTheme, chromeColor, isStandalone, readTheme, type ThemePreference } from "./prefs";
 
 interface ThemeContextValue {
   /** What the user picked: a theme or "system". */
@@ -41,7 +41,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   const system = useSystemTheme();
   const resolved = theme === "system" ? system : theme;
 
-  // Browser chrome (mobile address bar) matches the page background.
+  // Browser chrome: the mobile address bar, or the status bar when installed.
   useEffect(() => {
     let meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
     if (!meta) {
@@ -49,7 +49,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       meta.name = "theme-color";
       document.head.append(meta);
     }
-    meta.content = palettes[resolved].paper;
+    meta.content = chromeColor(resolved, isStandalone());
   }, [resolved]);
 
   const setTheme = useCallback((next: ThemePreference) => {

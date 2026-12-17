@@ -9,6 +9,7 @@ vi.mock("../../lib/authStore", () => ({
   structureApi: {},
   gradesApi: {},
   studentsApi: {},
+  ratingsApi: {},
 }));
 
 const wrapper = ({ children }: { children: ReactNode }) => (

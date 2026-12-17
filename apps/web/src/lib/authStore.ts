@@ -5,6 +5,7 @@ import {
   createStructureApi,
   createLeadsApi,
   createProfilesApi,
+  createRatingsApi,
   createStudentsApi,
   type Me,
   type SignInStep,
@@ -90,6 +91,7 @@ export const gradesApi = createGradesApi(apiClient);
 export const structureApi = createStructureApi(apiClient);
 export const studentsApi = createStudentsApi(apiClient);
 export const profilesApi = createProfilesApi(apiClient);
+export const ratingsApi = createRatingsApi(apiClient);
 export const leadsApi = createLeadsApi(apiClient);
 export const isDemo = isDemoMode;
 

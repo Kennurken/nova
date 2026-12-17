@@ -30,6 +30,7 @@ vi.mock("../../../lib/authStore", () => ({
   structureApi,
   gradesApi,
   studentsApi,
+  ratingsApi: {},
   getSnapshot: () => ({ status: "signed-in", me: null }),
   subscribe: () => () => undefined,
 }));

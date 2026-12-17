@@ -81,6 +81,7 @@ API не стартует, если `DATABASE_URL` указывает на су�
 - `GET /structure/faculties|departments|buildings|rooms` — справочники, все роли вуза.
 - `GET /structure/terms`, `/terms/{id}` — учебные периоды, все роли вуза; `?date=YYYY-MM-DD` добавляет номер и чётность учебной недели этой даты (неделя 1 — с понедельника недели, где начало периода).
 - `GET /structure/groups`, `/groups/{id}`, `/groups/{id}/members`, `/structure/subjects`, `/structure/lessons` — только свои строки; `/structure/lessons?term_id=` — расписание одного периода.
+- `GET /students/me` — место учёбы вошедшего студента; без группы отвечает `404 no_group`.
 - `PUT /structure/groups/{id}/curator` — деканат своего факультета и выше; `DELETE /structure/lessons/{id}` — админ вуза.
 - `GET /admin/imports/template` — пустой шаблон XLSX. Образец с вымышленными данными: `tests/data/structure_sample.xlsx`.
 - `POST /admin/imports/preview`, затем `POST /admin/imports/apply?sha256=<из предпросмотра>` — файл идёт телом запроса (`Content-Type` XLSX или `text/csv`; для CSV `?sheet=<лист>`). `GET /admin/imports` — журнал.

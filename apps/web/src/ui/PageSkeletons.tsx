@@ -227,6 +227,22 @@ export function RosterSkeleton() {
   );
 }
 
+/** A student's profile: the plate with the name, then the text and the contacts. */
+export function ProfileSkeleton() {
+  return (
+    <Loading className="grid max-w-content gap-24">
+      <div className="flex items-start gap-16 stack:gap-24">
+        <Skeleton className="size-[72px] rounded-lg stack:size-[112px]" />
+        <div className="grid flex-1 gap-10">
+          <Skeleton className="h-[32px] w-2/3" />
+          <Skeleton className="h-16 w-1/3" />
+        </div>
+      </div>
+      <Skeleton className="h-[8rem] w-full rounded-lg" />
+    </Loading>
+  );
+}
+
 /** A screen still loading its code: its title at once, the body as a skeleton. */
 export function PendingPage({ titleKey, children }: { titleKey: MessageKey; children: ReactNode }) {
   const t = useT();

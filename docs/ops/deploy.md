@@ -21,8 +21,8 @@
 
 | Что | Зачем |
 | :--- | :--- |
-| Сервер с Ubuntu 24.04, 2 vCPU, 4 ГБ RAM, 20 ГБ диска, публичный IPv4 | хватит на демо-вуз с запасом |
-| Домен или поддомен для API, например `api.<домен>`, с A-записью на IP сервера | Caddy выпускает сертификат только для имени, которое указывает на сервер |
+| VPS с Ubuntu 24.04 или 22.04, от 1 ГБ RAM, 20 ГБ диска, публичный IPv4. Выбран PS.kz Basic-1 (1 ядро, 1 ГБ, 3 750 ₸ в месяц, решение Ken 2026-12-17) | compose рассчитан на 1 ГБ плюс 2 ГБ swap. На 2 ГБ можно поднять `shared_buffers` |
+| Имя для API: поддомен своего домена (`api.<домен>`, A-запись на IP) или бесплатное `<IP с дефисами>.sslip.io` | Caddy выпускает сертификат только для имени, которое указывает на сервер. Без https сайт с Vercel до API не достучится |
 | Доступ по SSH-ключу (не паролем) | выкладка |
 | Почта для Let's Encrypt | письма об истечении сертификата |
 | Переменные проекта Vercel | `VITE_API_URL` веба |
@@ -34,6 +34,12 @@
 На сервере:
 
 ```bash
+# Swap 2 ГБ: на 1 ГБ памяти без него сборка образа или всплеск в Postgres убивают процесс
+sudo fallocate -l 2G /swapfile && sudo chmod 600 /swapfile
+sudo mkswap /swapfile && sudo swapon /swapfile
+echo '/swapfile none swap sw 0 0' | sudo tee -a /etc/fstab
+echo 'vm.swappiness=10' | sudo tee /etc/sysctl.d/99-swap.conf && sudo sysctl --system
+
 # Docker и Compose
 curl -fsSL https://get.docker.com | sh
 sudo usermod -aG docker "$USER"   # перелогиниться
@@ -79,6 +85,18 @@ docker compose -f infra/docker-compose.prod.yml --env-file infra/.env.prod up -d
 
 - Форма заявки на пилот (`POST /public/pilot-requests`) на сервере открыта, но без подтверждения почты и капчи ([SECURITY_MODEL.md](../SECURITY_MODEL.md#публичная-заявка-на-пилот-demo-b5)). Для защиты хватает лимита по IP. Перед настоящим вузом сначала нужны LND-075 и LND-076.
 - Данные только вымышленные (`ENVIRONMENT=demo`). Реальные данные вуза сюда не грузить: для них нужны сервер в РК и записи в [COMPLIANCE.md](../COMPLIANCE.md).
+
+## Память на 1 ГБ
+
+| Сервис | Лимит | Обычно |
+| :--- | :--- | :--- |
+| Postgres (`shared_buffers=96MB`, `max_connections=40`) | 256 МБ | ~150 МБ |
+| Redis (`maxmemory 64mb`, при нехватке первыми уходят ключи, которые скоро истекут) | 96 МБ | ~10 МБ |
+| API, один процесс uvicorn | 384 МБ | ~200 МБ |
+| Caddy | 96 МБ | ~30 МБ |
+| `migrate`, только при запуске | 256 МБ | 0 |
+
+Вместе с Ubuntu выходит около 550 МБ. Образ API собирается на самом сервере: Python ставит готовые колёса без компиляции, и сборка со swap укладывается в память. Проверка после выкладки: `free -m` и `docker stats --no-stream`. Если swap заметно растёт под обычной нагрузкой, это сигнал перейти на тариф с 2 ГБ.
 
 ## Обновление
 

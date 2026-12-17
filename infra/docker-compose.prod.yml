@@ -9,6 +9,9 @@
 # (app/db/bootstrap.py, idempotent) and applies Alembic migrations as the owner role.
 # The API starts only after it succeeds and connects as the application role, which cannot
 # bypass row-level security. Full walk-through: docs/ops/deploy.md.
+#
+# Sized for a 1 GB server (PS.kz Basic-1) with 2 GB swap: the memory limits below add up to
+# about 830 MB worst case, ~550 MB in practice. On a bigger box raise shared_buffers first.
 name: nova-prod
 
 x-api-image: &api-build
@@ -25,6 +28,20 @@ services:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: ${POSTGRES_SUPERUSER_PASSWORD:?}
       POSTGRES_DB: postgres
+    # Small-server settings: the API pool needs at most 15 connections, migrate a few more.
+    command:
+      - postgres
+      - -c
+      - shared_buffers=96MB
+      - -c
+      - effective_cache_size=256MB
+      - -c
+      - work_mem=4MB
+      - -c
+      - maintenance_work_mem=32MB
+      - -c
+      - max_connections=40
+    mem_limit: 256m
     volumes:
       - postgres-data:/var/lib/postgresql/data
     networks: [internal]
@@ -43,7 +60,12 @@ services:
     command:
       - sh
       - -c
-      - exec redis-server --requirepass "$$REDISCLI_AUTH" --save 60 1 --loglevel warning
+      # Only rate-limit counters live here and all of them expire, so under pressure the
+      # nearest-to-expiry keys go first instead of writes failing.
+      - >-
+        exec redis-server --requirepass "$$REDISCLI_AUTH" --save 60 1 --loglevel warning
+        --maxmemory 64mb --maxmemory-policy volatile-ttl
+    mem_limit: 96m
     volumes:
       - redis-data:/data
     networks: [internal]
@@ -60,6 +82,7 @@ services:
       - sh
       - -c
       - python -m app.db.bootstrap && alembic upgrade head
+    mem_limit: 256m
     environment:
       DB_ADMIN_URL: postgresql://postgres:${POSTGRES_SUPERUSER_PASSWORD}@postgres:5432/postgres
       DB_NAME: nova
@@ -89,6 +112,8 @@ services:
       # fixed address below. Without it every request looks like Caddy and one shared
       # sign-in limit would lock everybody out.
       FORWARDED_ALLOW_IPS: 172.30.0.10
+    # One uvicorn process (the image's CMD): ~200 MB with the Argon2 warm-up.
+    mem_limit: 384m
     networks: [internal]
     depends_on:
       migrate:
@@ -103,6 +128,7 @@ services:
     environment:
       API_DOMAIN: ${API_DOMAIN:?}
       ACME_EMAIL: ${ACME_EMAIL:?}
+    mem_limit: 96m
     ports:
       - "80:80"
       - "443:443"

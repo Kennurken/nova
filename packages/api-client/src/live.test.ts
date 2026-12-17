@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import type { GradeOut } from "./grades.js";
 import { ApiError, createApiClient, type ApiClient } from "./index.js";
-import { readServerEvents, watchLiveGrades } from "./live.js";
+import { pause, readServerEvents, watchLiveGrades } from "./live.js";
 
 function body(...chunks: string[]): ReadableStream<Uint8Array> {
   const encoder = new TextEncoder();
@@ -42,6 +42,68 @@ describe("readServerEvents", () => {
     expect(await all(body("event: grade\r\ndata: a\r\ndata: b\r\n\r\n"))).toEqual([
       { event: "grade", data: "a\nb" },
     ]);
+  });
+
+  it("keeps the last event when the body ends without a blank line", async () => {
+    expect(await all(body("data: first\n\n", 'event: grade\ndata: {"id":"g2"}'))).toEqual([
+      { event: "message", data: "first" },
+      { event: "grade", data: '{"id":"g2"}' },
+    ]);
+    expect(await all(body("data: x\n\n", ": ping"))).toEqual([{ event: "message", data: "x" }]);
+  });
+});
+
+describe("pause", () => {
+  function spied() {
+    const controller = new AbortController();
+    const add = vi.spyOn(controller.signal, "addEventListener");
+    const remove = vi.spyOn(controller.signal, "removeEventListener");
+    return { controller, add, remove };
+  }
+
+  it("removes its abort listener when the time runs out", async () => {
+    vi.useFakeTimers();
+    try {
+      const { controller, add, remove } = spied();
+      for (let i = 0; i < 3; i++) {
+        const waiting = pause(1_000, controller.signal);
+        await vi.advanceTimersByTimeAsync(1_000);
+        await waiting;
+      }
+      expect(add).toHaveBeenCalledTimes(3);
+      expect(remove).toHaveBeenCalledTimes(3);
+      expect(remove.mock.calls.map((c) => c[1])).toEqual(add.mock.calls.map((c) => c[1]));
+      expect(vi.getTimerCount()).toBe(0);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("clears its timer and listener when aborted", async () => {
+    vi.useFakeTimers();
+    try {
+      const { controller, add, remove } = spied();
+      const waiting = pause(60_000, controller.signal);
+      controller.abort();
+      await waiting;
+      expect(remove).toHaveBeenCalledWith("abort", add.mock.calls[0]?.[1]);
+      expect(vi.getTimerCount()).toBe(0);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("resolves at once for a signal already aborted", async () => {
+    vi.useFakeTimers();
+    try {
+      const { controller, add } = spied();
+      controller.abort();
+      await pause(60_000, controller.signal); // would hang under fake timers otherwise
+      expect(add).not.toHaveBeenCalled();
+      expect(vi.getTimerCount()).toBe(0);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
 

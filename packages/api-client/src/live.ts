@@ -7,6 +7,17 @@ export interface ServerEvent {
   data: string;
 }
 
+/** One event block (the lines before a blank line), or `null` when it carries no data. */
+function parseEvent(block: string): ServerEvent | null {
+  let event = "message";
+  const data: string[] = [];
+  for (const line of block.split("\n")) {
+    if (line.startsWith("event:")) event = line.slice(6).trim();
+    else if (line.startsWith("data:")) data.push(line.slice(5).replace(/^ /, ""));
+  }
+  return data.length > 0 ? { event, data: data.join("\n") } : null;
+}
+
 /**
  * Server-sent events from a response body, as they arrive. Comments (`: ping`) are skipped.
  * `fetch` instead of `EventSource`: the access token goes in the `Authorization` header,
@@ -21,19 +32,21 @@ export async function* readServerEvents(
   try {
     for (;;) {
       const { value, done } = await reader.read();
-      if (done) return;
-      buffer += decoder.decode(value, { stream: true }).replace(/\r\n?/g, "\n");
+      buffer += (done ? decoder.decode() : decoder.decode(value, { stream: true })).replace(
+        /\r\n?/g,
+        "\n",
+      );
       let end: number;
       while ((end = buffer.indexOf("\n\n")) !== -1) {
-        const block = buffer.slice(0, end);
+        const message = parseEvent(buffer.slice(0, end));
         buffer = buffer.slice(end + 2);
-        let event = "message";
-        const data: string[] = [];
-        for (const line of block.split("\n")) {
-          if (line.startsWith("event:")) event = line.slice(6).trim();
-          else if (line.startsWith("data:")) data.push(line.slice(5).replace(/^ /, ""));
-        }
-        if (data.length > 0) yield { event, data: data.join("\n") };
+        if (message) yield message;
+      }
+      if (done) {
+        // The body ended without the closing blank line: the last event is still whole.
+        const message = parseEvent(buffer);
+        if (message) yield message;
+        return;
       }
     }
   } finally {
@@ -49,17 +62,20 @@ export interface LiveGradesOptions {
 
 const MAX_RETRY_MS = 30_000;
 
-function pause(ms: number, signal?: AbortSignal): Promise<void> {
+/** Wait `ms`, or less if `signal` aborts. Leaves no listener or timer behind either way. */
+export function pause(ms: number, signal?: AbortSignal): Promise<void> {
   return new Promise((resolve) => {
-    const timer = setTimeout(resolve, ms);
-    signal?.addEventListener(
-      "abort",
-      () => {
-        clearTimeout(timer);
-        resolve();
-      },
-      { once: true },
-    );
+    if (signal?.aborted) {
+      resolve();
+      return;
+    }
+    const done = () => {
+      clearTimeout(timer);
+      signal?.removeEventListener("abort", done);
+      resolve();
+    };
+    const timer = setTimeout(done, ms);
+    signal?.addEventListener("abort", done, { once: true });
   });
 }
 

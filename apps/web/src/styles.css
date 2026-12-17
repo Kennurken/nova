@@ -2,7 +2,7 @@
 /* Colours, type sizes, radii, spacing, breakpoints: all from the token package. */
 @import "@nova/ui-tokens/tokens.css";
 
-/* Safe areas of a phone screen (notch, status bar, home indicator); 0 in a browser tab. */
+/* Safe areas of a phone screen (notch, status bar, home indicator); mostly 0 in a browser tab. */
 :root {
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-right: env(safe-area-inset-right, 0px);
@@ -100,7 +100,8 @@
    * under a see-through status bar with white text. The body keeps content out of
    * the notch, the home indicator and the side cut-outs; the fixed strip below
    * gives the status bar a dark rail background on every screen, light or dark.
-   * In a browser tab all insets are 0 and nothing changes.
+   * In a browser tab the insets are 0, except in landscape Safari, where the side
+   * insets keep content clear of the notch too.
    */
   body {
     min-height: 100dvh;

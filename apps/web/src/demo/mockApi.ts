@@ -18,6 +18,7 @@ import {
   secretFor,
   type DemoAccount,
 } from "./accounts";
+import { BookingError, canBook as canBookRole, createBookings } from "./bookings";
 import { FloorPlanError, createFloorPlanStore } from "./floorPlans";
 import { uuidFor } from "./ids";
 import { createProfileStore } from "./profiles";
@@ -26,6 +27,7 @@ import { LOW_AVERAGE, MIN_GRADES, asClassmate, departmentBest, groupRating } fro
 import {
   GROUPS,
   LESSONS,
+  PAIR_SLOTS,
   PROFILES,
   STAFF,
   STUDENTS,
@@ -157,6 +159,34 @@ class MockError extends Error {
   ) {
     super(message);
   }
+}
+
+const bookings = createBookings({
+  slots: PAIR_SLOTS,
+  rooms: rooms(),
+  lessons: LESSONS,
+  terms: TERMS,
+});
+
+/** Runs a booking call as `actor`, turning the module's errors into API errors. */
+function asBooker<T>(
+  actor: AccountState,
+  run: (me: { id: string; role: UniversityRole; fullName: string }) => T,
+): T {
+  try {
+    return run({ id: personId(actor.login), role: actor.role, fullName: actor.fullName });
+  } catch (error) {
+    if (error instanceof BookingError) throw new MockError(error.status, error.code, error.message);
+    throw error;
+  }
+}
+
+function dateParam(url: URL): string {
+  const date = url.searchParams.get("date") ?? "";
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+    throw new MockError(422, "validation_error", "date must be YYYY-MM-DD");
+  }
+  return date;
 }
 
 function requiresTotp(role: UniversityRole): boolean {
@@ -383,8 +413,65 @@ const ROUTES: Record<string, Handler> = {
     const building = url.searchParams.get("building_id");
     return rooms()
       .filter((room) => !building || room.building_id === building)
-      .map(({ id, building_id, name }) => ({ id, building_id, name }));
+      .map(({ id, building_id, name, capacity }) => ({
+        id,
+        building_id,
+        name,
+        capacity: capacity ?? null,
+      }));
   },
+
+  // DF2, DF10: the pair grid, a day's occupancy, free rooms by seats, one's own bookings.
+  "GET /bookings/slots": (_body, headers) => {
+    bearerLogin(headers);
+    return bookings.slots();
+  },
+
+  "GET /bookings/day": (_body, headers, url) =>
+    asBooker(bearerLogin(headers), (me) =>
+      bookings.day(me, dateParam(url), url.searchParams.get("building_id") ?? undefined),
+    ),
+
+  "GET /bookings/free": (_body, headers, url) => {
+    bearerLogin(headers);
+    const slot = Number(url.searchParams.get("slot"));
+    const seats = Number(url.searchParams.get("seats"));
+    if (!Number.isInteger(slot) || !Number.isInteger(seats) || seats < 1) {
+      throw new MockError(422, "validation_error", "slot and seats must be whole numbers");
+    }
+    try {
+      return bookings.free(
+        dateParam(url),
+        slot,
+        seats,
+        url.searchParams.get("building_id") ?? undefined,
+      );
+    } catch (error) {
+      if (error instanceof BookingError)
+        throw new MockError(error.status, error.code, error.message);
+      throw error;
+    }
+  },
+
+  "GET /bookings/mine": (_body, headers) =>
+    asBooker(bearerLogin(headers), (me) => {
+      if (!canBookRole(me.role)) throw new MockError(403, "forbidden", "Forbidden");
+      return bookings.mine(me, new Date());
+    }),
+
+  "POST /bookings": (body, headers) =>
+    asBooker(bearerLogin(headers), (me) =>
+      bookings.book(
+        me,
+        {
+          room_id: String(body["room_id"] ?? ""),
+          date: String(body["date"] ?? ""),
+          slot: Number(body["slot"]),
+          purpose: typeof body["purpose"] === "string" ? body["purpose"] : "",
+        },
+        new Date(),
+      ),
+    ),
 
   // Whole university for every role, without saying whose class it is, like the API.
   "GET /structure/rooms/occupancy": (_body, headers, url) => {
@@ -663,6 +750,10 @@ function route(method: string, path: string, handler: DynamicHandler): DynamicRo
 const MILESTONES: ReadonlySet<string> = new Set<MilestoneKind>(["midterm1", "midterm2", "exam"]);
 
 const DYNAMIC_ROUTES: readonly DynamicRoute[] = [
+  route("DELETE", "/bookings/:id", (params, _body, headers) => {
+    asBooker(bearerLogin(headers), (me) => bookings.cancel(me, params["id"] ?? "", new Date()));
+    return undefined;
+  }),
   route("PUT", "/structure/floor-plans/:building_id/:floor", (params, body, headers) => {
     const actor = bearerLogin(headers);
     if (actor.role !== "university_admin") {

@@ -9,6 +9,7 @@ from collections.abc import Sequence
 
 import sqlalchemy as sa
 from alembic import op
+from sqlalchemy.schema import SchemaItem
 
 from app.db.tenancy import disable_tenant_rls, enable_tenant_rls
 from app.settings import get_settings
@@ -21,7 +22,7 @@ depends_on: str | Sequence[str] | None = None
 APP_ROLE = get_settings().db_app_role
 
 
-def _tenant_columns(table: str) -> list[sa.SchemaItem]:
+def _tenant_columns(table: str) -> list[SchemaItem]:
     return [
         sa.Column("id", sa.Uuid(), server_default=sa.text("gen_random_uuid()"), nullable=False),
         sa.Column(

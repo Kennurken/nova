@@ -88,7 +88,7 @@ export function RoomBooking({ roomId, roomName, buildingId, canBook, initial }: 
   useEffect(() => {
     if (!day || scrolled.current || tapped) return;
     scrolled.current = true;
-    formRef.current?.scrollIntoView({ block: "nearest" });
+    formRef.current?.scrollIntoView?.({ block: "nearest" });
   }, [day, tapped]);
 
   /** Another day: the half-filled form and its error belong to the old one. */

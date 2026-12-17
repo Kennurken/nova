@@ -6,7 +6,7 @@ import { CampusMap } from "./CampusMap";
 
 const { structureApi, bookingsApi, toast, navigate, search, me } = vi.hoisted(() => ({
   toast: vi.fn(),
-  bookingsApi: { day: vi.fn(), book: vi.fn(), cancel: vi.fn() },
+  bookingsApi: { day: vi.fn(), book: vi.fn(), cancel: vi.fn(), slots: vi.fn(), free: vi.fn() },
   structureApi: {
     listBuildings: vi.fn(),
     listRooms: vi.fn(),
@@ -47,6 +47,7 @@ beforeEach(() => {
   structureApi.listRooms.mockResolvedValue(rooms);
   structureApi.listFloorPlans.mockResolvedValue([]);
   bookingsApi.day.mockImplementation((date: string) => Promise.resolve(dayOf(date, null)));
+  bookingsApi.slots.mockResolvedValue(SLOTS);
   structureApi.listTerms.mockResolvedValue([
     {
       id: "t1",
@@ -267,5 +268,65 @@ describe("CampusMap", () => {
     await user.click(await screen.findByRole("button", { name: "Завтра" }));
     expect(await screen.findByText("Занято")).toBeTruthy();
     expect(screen.queryByRole("button", { name: /Забронировать/ })).toBeNull();
+  });
+
+  it("finds a free room by seats and opens it with the pair ready to book (DF10)", async () => {
+    me.current = { kind: "user", role: "teacher" };
+    bookingsApi.free.mockResolvedValue([
+      { room_id: "r201", building_id: MAIN, name: "201", capacity: 30 },
+    ]);
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    renderWithProviders(<CampusMap />);
+    const open = await screen.findByRole("button", { name: "Подобрать аудиторию" });
+    expect(open.getAttribute("aria-expanded")).toBe("false");
+    await user.click(open);
+    expect(open.getAttribute("aria-expanded")).toBe("true");
+    await user.type(screen.getByLabelText(/Сколько человек/), "25");
+    const pair = await screen.findByRole("combobox", { name: /Пара/ });
+    // At 10:30 the first pair is still on, so it is the one offered.
+    expect((pair as HTMLSelectElement).value).toBe("1");
+    await user.selectOptions(pair, "2");
+    await user.click(screen.getByRole("button", { name: "Найти" }));
+    expect(bookingsApi.free).toHaveBeenCalledWith({ date: "2026-12-07", slot: 2, seats: 25 });
+    const room = await screen.findByRole("button", { name: "Открыть аудиторию 201, мест: 30" });
+    search.current = { room: "r201" };
+    await user.click(room);
+    expect(navigate).toHaveBeenLastCalledWith({
+      to: "/map",
+      search: { room: "r201" },
+      replace: true,
+    });
+    // The room opens on that day with the second pair's form already there.
+    expect(await screen.findByLabelText(/Зачем/)).toBeTruthy();
+    expect(
+      screen
+        .getByRole("button", { name: "Забронировать 2 пару, 17:00–18:20" })
+        .getAttribute("type"),
+    ).toBe("submit");
+  });
+
+  it("asks for a head count before searching, and says when nothing fits", async () => {
+    me.current = { kind: "user", role: "curator" };
+    bookingsApi.free.mockResolvedValue([]);
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    renderWithProviders(<CampusMap />);
+    await user.click(await screen.findByRole("button", { name: "Подобрать аудиторию" }));
+    await screen.findByRole("combobox", { name: /Пара/ });
+    await user.click(screen.getByRole("button", { name: "Найти" }));
+    expect(await screen.findByText("Укажите от 1 до 2000 человек")).toBeTruthy();
+    expect(bookingsApi.free).not.toHaveBeenCalled();
+    await user.type(screen.getByLabelText(/Сколько человек/), "300");
+    await user.click(screen.getByRole("button", { name: "Найти" }));
+    expect(
+      await screen.findByText(
+        "Свободных аудиторий на 300 чел. нет. Попробуйте другую пару или день",
+      ),
+    ).toBeTruthy();
+  });
+
+  it("offers students no room finder", async () => {
+    renderWithProviders(<CampusMap />);
+    await screen.findByRole("button", { name: /^101/ });
+    expect(screen.queryByRole("button", { name: "Подобрать аудиторию" })).toBeNull();
   });
 });

@@ -173,6 +173,8 @@ export function Rating({ initial = {}, onSelectionChange, studentId }: RatingPro
     if (me) {
       rest.sort((a, b) => collator.compare(a.full_name ?? "", b.full_name ?? ""));
     }
+    // Classmates come in the alphabet, not by place: only the staff list is an ordered one.
+    const List = me ? "ul" : "ol";
     const low = rating.entries.filter((entry) => entry.attention).length;
     const nobody = rating.entries.every((entry) => entry.place === null && !entry.hidden);
     body =
@@ -186,7 +188,12 @@ export function Rating({ initial = {}, onSelectionChange, studentId }: RatingPro
       ) : (
         <div className="grid max-w-content gap-28">
           {me ? <OwnPlace entry={me} rating={rating} /> : null}
-          {podium.length > 0 ? <Podium entries={podium} me={studentId} rise={rise} /> : null}
+          {podium.length > 0 ? (
+            <section>
+              <h2 className="sr-only">{t("rating.podium")}</h2>
+              <Podium entries={podium} me={studentId} rise={rise} />
+            </section>
+          ) : null}
           {rest.length > 0 ? (
             <section>
               <div className="mb-10 flex flex-wrap items-baseline justify-between gap-x-16 gap-y-4">
@@ -199,7 +206,7 @@ export function Rating({ initial = {}, onSelectionChange, studentId }: RatingPro
                   </p>
                 ) : null}
               </div>
-              <ol
+              <List
                 className={cx(
                   "grid gap-8 lg:gap-x-12",
                   me ? "grid-cols-2 lg:grid-cols-3" : "lg:grid-cols-2",
@@ -208,7 +215,7 @@ export function Rating({ initial = {}, onSelectionChange, studentId }: RatingPro
                 {rest.map((entry) => (
                   <Row key={entry.student_id} entry={entry} min={rating.min_grades} />
                 ))}
-              </ol>
+              </List>
             </section>
           ) : null}
         </div>

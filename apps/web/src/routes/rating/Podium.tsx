@@ -74,7 +74,11 @@ export function Podium({
                     photo={person.photo}
                     className={place === 1 ? "w-[72px] stack:w-[88px]" : "w-[56px] stack:w-[72px]"}
                   />
-                  <StudentName entry={person} me={me} className="text-small stack:text-body" />
+                  <StudentName
+                    entry={person}
+                    me={me}
+                    className="justify-center text-small stack:text-body"
+                  />
                 </li>
               ))}
             </ul>

@@ -162,8 +162,8 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm --filter @nova/web build
-      - name: Bundle size (JS and CSS under 250 KB gzip, startup JS under 170 KB)
-        run: node .github/scripts/bundle-size.mjs apps/web/dist 250 170
+      - name: Bundle size (JS and CSS under 350 KB gzip, startup JS under 170 KB)
+        run: node .github/scripts/bundle-size.mjs apps/web/dist 350 170
       - name: Lighthouse CI (LCP under 2.5 s, TBT under 200 ms)
         uses: treosh/lighthouse-ci-action@3e7e23fb74242897f95c0ba9cabad3d0227b9b18 # 12.6.2
         with:

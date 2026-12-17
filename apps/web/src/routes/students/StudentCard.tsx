@@ -1,5 +1,5 @@
 import type { GradeOut, LessonOut, StudentCard as StudentCardData } from "@nova/api-client";
-import { useEffect, useRef, useState, type KeyboardEvent, type Ref } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode, type Ref } from "react";
 import { gradesApi, structureApi, studentsApi } from "../../lib/authStore";
 import { cx } from "../../lib/cx";
 import { useLocale } from "../../lib/i18n";
@@ -53,12 +53,15 @@ export function StudentCard({
   onTab,
   onBack,
   headingRef,
+  profileLink,
 }: {
   studentId: string;
   tab: CardTab;
   onTab: (tab: CardTab) => void;
   onBack: () => void;
   headingRef?: Ref<HTMLHeadingElement>;
+  /** A link to the student's profile, under the facts. */
+  profileLink?: ReactNode;
 }) {
   const { t, locale } = useLocale();
   const [loaded, setLoaded] = useState<Loaded | null>(null);
@@ -242,6 +245,7 @@ export function StudentCard({
         ) : failed ? null : (
           <Skeleton className="mt-8 h-[20px] w-1/2" />
         )}
+        {card ? profileLink : null}
       </div>
 
       {failed ? (

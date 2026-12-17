@@ -1,5 +1,5 @@
 import type { GroupOut, MemberOut, StudentOut } from "@nova/api-client";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { structureApi, studentsApi } from "../../lib/authStore";
 import { cx } from "../../lib/cx";
 import { useLocale } from "../../lib/i18n";
@@ -37,6 +37,8 @@ export interface StudentsProps {
   canSearch?: boolean;
   /** The signed-in student's id: the roster is their own group, without a group picker. */
   classmatesOf?: string | undefined;
+  /** Wraps a name in a link to the student's profile (DF5). Without it names are text. */
+  profileLink?: ((studentId: string, name: ReactNode) => ReactNode) | undefined;
 }
 
 const matches = (row: Row, text: string) =>
@@ -146,6 +148,7 @@ export function Students({
   onStudentChange,
   canSearch = true,
   classmatesOf,
+  profileLink = (_id, name) => name,
 }: StudentsProps = {}) {
   const { t, locale } = useLocale();
   const [groups, setGroups] = useState<GroupOut[] | null>(null);
@@ -271,7 +274,7 @@ export function Students({
             return (
               <li key={row.id} className="grid min-w-0 gap-2 px-12 py-8">
                 <span className="font-medium [overflow-wrap:anywhere]">
-                  {row.name}
+                  {profileLink(row.id, row.name)}
                   {row.id === classmatesOf ? (
                     <span className="ml-8 rounded-sm bg-signal-tint px-6 py-2 text-small text-signal">
                       {t("students.mates.you")}
@@ -425,6 +428,7 @@ export function Students({
               onTab={setTab}
               onBack={back}
               headingRef={heading}
+              profileLink={profileLink(selected, t("profile.open"))}
             />
           ) : canSearch ? (
             <div className="hidden rounded-lg border border-dashed border-line @min-[56rem]/students:block">

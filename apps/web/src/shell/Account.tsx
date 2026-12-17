@@ -3,6 +3,7 @@ import { Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useId, useRef } from "react";
 import { signOut } from "../lib/authStore";
 import { cx } from "../lib/cx";
+import { isStudent } from "../lib/roles";
 import { useLocale } from "../lib/i18n";
 import { THEME_PREFERENCES, type ThemePreference } from "../lib/prefs";
 import { useTheme } from "../lib/theme";
@@ -27,7 +28,7 @@ const railButton = cx(
  * university. In the demo build a small "Demo" badge sits by the university name:
  * the quiet marker that replaced the banner (DEMO-P1).
  */
-export function AccountCard() {
+export function AccountCard({ onNavigate }: { onNavigate?: () => void }) {
   const { t } = useLocale();
   const { me } = useAuth();
   if (!me) return null;
@@ -49,6 +50,19 @@ export function AccountCard() {
           </span>
         ) : null}
       </p>
+      {isStudent(me.role) ? (
+        <Link
+          to="/students/$studentId"
+          params={{ studentId: me.id }}
+          onClick={onNavigate}
+          className={cx(
+            "inline-flex min-h-[32px] items-center justify-self-start rounded-sm text-small font-semibold text-on-rail underline underline-offset-4 touch:min-h-tap",
+            railFocus,
+          )}
+        >
+          {t("profile.mine")}
+        </Link>
+      ) : null}
     </div>
   );
 }

@@ -271,6 +271,10 @@ describe("CampusMap", () => {
   });
 
   it("finds a free room by seats and opens it with the pair ready to book (DF10)", async () => {
+    // A fixed instant, not `beforeEach`'s local wall-clock components: the finder reads
+    // `campusTime.ts`, which shifts the real instant by the campus's own UTC+5, so a
+    // machine-local "10:30" lands on a different campus minute on a non-UTC+5 runner.
+    vi.setSystemTime(new Date("2026-12-07T05:30:00Z")); // Monday 10:30 in Kazakhstan (UTC+5)
     me.current = { kind: "user", role: "teacher" };
     bookingsApi.free.mockResolvedValue([
       { room_id: "r201", building_id: MAIN, name: "201", capacity: 30 },

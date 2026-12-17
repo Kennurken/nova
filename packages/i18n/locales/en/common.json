@@ -794,6 +794,22 @@
       "date_too_far": "Rooms can be booked at most 30 days ahead",
       "booking_past": "The pair is over, the booking stays in the history",
       "generic": "That didn't work, try again"
+    },
+    "find": {
+      "open": "Find a room",
+      "title": "Find a room",
+      "lede": "Free rooms for the pair you need, the tightest fit first",
+      "seats": "How many people",
+      "slot": "Pair",
+      "slotOption": "Pair {number}, {time}",
+      "submit": "Find",
+      "results": "Free rooms",
+      "capacity": "Seats: {count}",
+      "none": "No free room for {seats} people. Try another pair or day",
+      "failed": "Could not find a room",
+      "seatsInvalid": "Enter 1 to 500 people",
+      "show": "Open room {room}, seats: {count}",
+      "noGrid": "The pair grid is not set yet, there is nothing to search by"
     }
   }
 }

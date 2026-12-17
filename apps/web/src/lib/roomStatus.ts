@@ -4,7 +4,7 @@
  * live check-ins; this is the timetable's word for it, the same rule the map shows.
  */
 
-import type { LessonOut } from "@nova/api-client";
+import type { LessonOut, RoomSlotOut } from "@nova/api-client";
 import { educationWeek, isoWeekday } from "./weeks";
 import type { RoomStatus } from "../ui/StatusChip";
 
@@ -14,13 +14,53 @@ export function minutesOf(hhmm: string): number {
   return Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3, 5));
 }
 
-export interface RoomNow {
+/** Anything the timetable puts into a weekly slot: a lesson, or a room that is taken. */
+export interface WeeklySlot {
+  weekday: number;
+  starts_at: string;
+  ends_at: string;
+  week_parity: "all" | "odd" | "even";
+  room: { id: string } | null;
+}
+
+/** A room taken by somebody's class, with the caller's own lessons there (often none). */
+export interface RoomClass extends WeeklySlot {
+  room: { id: string };
+  lesson_type: LessonOut["lesson_type"];
+  lessons: LessonOut[];
+}
+
+/**
+ * Who sits in which room: the whole university's occupancy, with the details of the
+ * lessons the caller may see. Lessons alone would show a room as free while another
+ * group has a class there.
+ */
+export function roomClasses(
+  slots: readonly RoomSlotOut[],
+  lessons: readonly LessonOut[],
+): RoomClass[] {
+  const keyOf = (roomId: string, s: Omit<WeeklySlot, "room">, type: string) =>
+    [roomId, s.weekday, s.starts_at, s.ends_at, s.week_parity, type].join("|");
+  const mine = new Map<string, LessonOut[]>();
+  for (const lesson of lessons) {
+    if (!lesson.room) continue;
+    const key = keyOf(lesson.room.id, lesson, lesson.lesson_type);
+    mine.set(key, [...(mine.get(key) ?? []), lesson]);
+  }
+  return slots.map(({ room_id, ...slot }) => ({
+    ...slot,
+    room: { id: room_id },
+    lessons: mine.get(keyOf(room_id, slot, slot.lesson_type)) ?? [],
+  }));
+}
+
+export interface RoomNow<T extends WeeklySlot = WeeklySlot> {
   status: RoomStatus;
   /** When the status changes: the end of the current class. */
   until: string | null;
-  current: LessonOut | null;
+  current: T | null;
   /** The next class in this room later today. */
-  next: LessonOut | null;
+  next: T | null;
 }
 
 interface TermDates {
@@ -29,11 +69,11 @@ interface TermDates {
 }
 
 /** The lessons that actually take place on `date`: its weekday, its week's parity, inside the term. */
-export function lessonsOn(
-  lessons: readonly LessonOut[],
+export function lessonsOn<T extends WeeklySlot>(
+  lessons: readonly T[],
   term: TermDates,
   date: string,
-): LessonOut[] {
+): T[] {
   const week = educationWeek(term.starts_on, term.ends_on, date);
   if (!week) return [];
   const weekday = isoWeekday(date);
@@ -43,7 +83,11 @@ export function lessonsOn(
     .sort((a, b) => a.starts_at.localeCompare(b.starts_at));
 }
 
-export function roomNow(roomId: string, todays: readonly LessonOut[], now: number): RoomNow {
+export function roomNow<T extends WeeklySlot>(
+  roomId: string,
+  todays: readonly T[],
+  now: number,
+): RoomNow<T> {
   const here = todays.filter((l) => l.room?.id === roomId);
   const current =
     here.find((l) => minutesOf(l.starts_at) <= now && now < minutesOf(l.ends_at)) ?? null;

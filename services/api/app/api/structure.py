@@ -143,6 +143,54 @@ async def list_rooms(
     return [RoomOut(id=r.id, building_id=r.building_id, name=r.name) for r in rows]
 
 
+class RoomSlotOut(BaseModel):
+    room_id: uuid.UUID
+    lesson_type: Literal["lecture", "practice", "lab"]
+    weekday: int
+    starts_at: str
+    ends_at: str
+    week_parity: str
+
+
+@router.get("/rooms/occupancy", summary="When rooms are taken by the timetable of a term")
+async def list_room_occupancy(
+    user: DirectoryReader,
+    db: TenantSession,
+    term_id: uuid.UUID,
+    building_id: uuid.UUID | None = None,
+) -> list[RoomSlotOut]:
+    """Every class of the university as "this room is taken then", for every role.
+
+    `/lessons` answers with the caller's own timetable, so a room where somebody else has
+    a class would look free. This says only when and what type, never whose class it is.
+    Groups sharing one lecture give one row. Not paginated: a page cut short would show
+    taken rooms as free.
+    """
+    columns = (
+        Lesson.room_id,
+        Lesson.lesson_type,
+        Lesson.weekday,
+        Lesson.starts_at,
+        Lesson.ends_at,
+        Lesson.week_parity,
+    )
+    query = select(*columns).where(Lesson.term_id == term_id, Lesson.room_id.is_not(None))
+    if building_id is not None:
+        query = query.join(Room, Room.id == Lesson.room_id).where(Room.building_id == building_id)
+    rows = await db.execute(query.distinct().order_by(*columns))
+    return [
+        RoomSlotOut(
+            room_id=r.room_id,
+            lesson_type=r.lesson_type,
+            weekday=r.weekday,
+            starts_at=_hhmm(r.starts_at),
+            ends_at=_hhmm(r.ends_at),
+            week_parity=r.week_parity,
+        )
+        for r in rows
+    ]
+
+
 # --- terms -----------------------------------------------------------------------------
 
 

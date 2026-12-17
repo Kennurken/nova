@@ -5,7 +5,7 @@ import { cx } from "../../lib/cx";
 import { useLocale } from "../../lib/i18n";
 import { motion } from "@nova/ui-tokens";
 import { animate, prefersReducedMotion } from "../../lib/motion";
-import type { RoomNow } from "../../lib/roomStatus";
+import type { RoomClass, RoomNow } from "../../lib/roomStatus";
 import { buttonClass } from "../../ui/Button";
 import { RoomPlate } from "../../ui/RoomPlate";
 import { StatusChip, type RoomStatus } from "../../ui/StatusChip";
@@ -31,7 +31,7 @@ const STATUS: Record<string, RoomStatus> = {
   "203": "busy",
   "205": "busy",
 };
-const statusOf = (id: string): RoomNow => ({
+const statusOf = (id: string): RoomNow<RoomClass> => ({
   status: STATUS[id] ?? "free",
   until: null,
   current: null,

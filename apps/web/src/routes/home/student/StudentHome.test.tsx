@@ -13,6 +13,7 @@ const { api } = vi.hoisted(() => ({
     structure: {
       listTerms: vi.fn(),
       listLessons: vi.fn(),
+      listRoomOccupancy: vi.fn().mockResolvedValue([]),
       listRooms: vi.fn(),
       listSubjects: vi.fn(),
     },

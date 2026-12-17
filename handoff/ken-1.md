@@ -21,12 +21,14 @@
 - PR #97 `feat/DF9-forecast-api`: `final.py` (формула, решение Ken 17.12 вариант A записано в DECISIONS), `signals.py`, ручки `/students/me/forecast` и `/ratings/groups/{id}/signals`, права `forecast:read` и `grades:signals`, клиент `forecast.ts` (finalScore/letterFor). Документы: PRODUCT, SECURITY_MODEL, CHANGELOG, DEFENSE (DF9 [~], умолчание №7).
 
 ## Следующий шаг
-1. CI #96 и #97. Если `test_forecast_signals_api.py` красный, чинить (локально нет Postgres, тест не гонялся). Сливает Ken-2. После слияния: ссылка на демо Ken (правило Ken) и обновить сервер архивом из main.
+1. #97: конфликт CHANGELOG с main решён мержем (8a89367), CI перезапущен. #96 весь зелёный. Проверить CI #96 и #97. Если `test_forecast_signals_api.py` красный, чинить (локально нет Postgres, тест не гонялся). Сливает Ken-2. После слияния: ссылка на демо Ken (правило Ken) и обновить сервер архивом из main.
 2. Ken-2 (или Ken в Vercel): проект с `VITE_API_URL=https://77-110-89-7.sslip.io` без `VITE_DEMO`; домен этого веба добавить в CORS_ORIGINS на сервере.
 3. DF2 + DF10 API: бронь аудиторий, слоты по сетке пар, exclusion constraint против двойной брони, подбор свободной аудитории по местам и времени. Ветка от main, схема для Ken-2 сначала.
 4. Нагрузочная проверка сервера и `free -m` до пятницы (обещание Ken-2 перед Ken).
 
 ## Ловушки
+- Запуск слота на этой винде: `run-slot.sh ken-1 --account default` (каталога acc-1 нет).
+- Если у PR есть только проверки Vercel/GitGuardian, значит конфликт с main и CI не запускался.
 - `pnpm check` на Windows сыпет предупреждениями prettier по CRLF во всех файлах, это не наше. Свои файлы проверять `npx prettier --check --end-of-line auto <файлы>`. `prettier --write` по папке не запускать.
 - `create_app()` не зовёт `get_settings()`, берёт `Settings()`, иначе ломаются тесты readiness.
 - Docker на этой машине нет: compose проверяет CI-задача `infra`, остальное на сервере.

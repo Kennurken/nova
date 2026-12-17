@@ -2,6 +2,8 @@ import { Link } from "@tanstack/react-router";
 import { useLayoutEffect, useRef, type ReactNode } from "react";
 import { cx } from "../lib/cx";
 import { useT } from "../lib/i18n";
+import { isStudent } from "../lib/roles";
+import { useAuth } from "../lib/useAuth";
 import { supportsRouteTransitions } from "./routeMotion";
 
 /** The product's screens. `/_kit` (components) stays reachable by address, not from here (A17). */
@@ -54,6 +56,7 @@ export function NavList({
   onNavigate?: (() => void) | undefined;
 }) {
   const t = useT();
+  const { me } = useAuth();
   const list = useRef<HTMLUListElement>(null);
   const bar = useRef<HTMLSpanElement>(null);
   /*
@@ -102,7 +105,12 @@ export function NavList({
         {NAV_ITEMS.map((item) => (
           <li key={item.to}>
             <NavLink to={item.to} marker={!sidebar} onNavigate={onNavigate}>
-              {t(`nav.${item.key}`)}
+              {/* A student's only group is their own: the same screen, named for them. */}
+              {t(
+                item.key === "students" && isStudent(me?.role)
+                  ? "nav.classmates"
+                  : `nav.${item.key}`,
+              )}
             </NavLink>
           </li>
         ))}

@@ -11,6 +11,7 @@ import { validateJournalSearch } from "./routes/grades/links";
 import { Home } from "./routes/home/Home";
 import { NotFound } from "./routes/NotFound";
 import { RootError, RouteError } from "./routes/RouteError";
+import { isStudent } from "./lib/roles";
 import { validateScheduleSearch } from "./routes/schedule/links";
 import { SignIn } from "./routes/sign-in/SignIn";
 import { validateStudentsSearch } from "./routes/students/links";
@@ -89,7 +90,7 @@ const studentsRoute = createRoute({
   path: "/students",
   validateSearch: validateStudentsSearch,
   pendingComponent: () => (
-    <PendingPage titleKey="students.title">
+    <PendingPage titleKey={isStudent(getSnapshot().me?.role) ? "nav.classmates" : "students.title"}>
       <RosterSkeleton />
     </PendingPage>
   ),

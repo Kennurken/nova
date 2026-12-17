@@ -35,6 +35,8 @@ export interface StudentsProps {
    * no "all my groups" search and no card, as the API would refuse both.
    */
   canSearch?: boolean;
+  /** The signed-in student's id: the roster is their own group, without a group picker. */
+  classmatesOf?: string | undefined;
 }
 
 const matches = (row: Row, text: string) =>
@@ -143,6 +145,7 @@ export function Students({
   student,
   onStudentChange,
   canSearch = true,
+  classmatesOf,
 }: StudentsProps = {}) {
   const { t, locale } = useLocale();
   const [groups, setGroups] = useState<GroupOut[] | null>(null);
@@ -219,7 +222,19 @@ export function Students({
     onStudentChange?.(undefined, "back");
   }
 
-  const lede = canSearch ? t("students.lede") : t("students.ledeRoster");
+  const title = t(classmatesOf ? "nav.classmates" : "students.title");
+  const lede = canSearch
+    ? t("students.lede")
+    : !classmatesOf
+      ? t("students.ledeRoster")
+      : openGroup
+        ? [
+            t("students.mates.group", { group: openGroup.code }),
+            openGroup.curator?.full_name
+              ? t("students.mates.curator", { name: openGroup.curator.full_name })
+              : "",
+          ].join(" ")
+        : undefined;
   const scopeName = allMode ? t("students.allGroups") : (openGroup?.code ?? "");
   const emptyTitle = text
     ? allMode
@@ -255,7 +270,14 @@ export function Students({
           if (!canSearch || row.login === null) {
             return (
               <li key={row.id} className="grid min-w-0 gap-2 px-14 py-8">
-                <span className="font-medium [overflow-wrap:anywhere]">{row.name}</span>
+                <span className="font-medium [overflow-wrap:anywhere]">
+                  {row.name}
+                  {row.id === classmatesOf ? (
+                    <span className="ml-8 rounded-sm bg-signal-tint px-6 py-2 text-small text-signal">
+                      {t("students.mates.you")}
+                    </span>
+                  ) : null}
+                </span>
                 {meta ? (
                   <span className="text-small text-sub [overflow-wrap:anywhere]">{meta}</span>
                 ) : null}
@@ -289,7 +311,7 @@ export function Students({
   if (groupsFailed) {
     return (
       <>
-        <PageHeader title={t("students.title")} lede={lede} />
+        <PageHeader title={title} lede={lede} />
         <ErrorState
           title={t("students.loadError")}
           onRetry={() => {
@@ -304,9 +326,12 @@ export function Students({
   if (groups !== null && groups.length === 0) {
     return (
       <>
-        <PageHeader title={t("students.title")} lede={lede} />
+        <PageHeader title={title} lede={lede} />
         <div className="max-w-content rounded-lg border border-line bg-surface">
-          <EmptyState title={t("students.noGroups")} text={t("students.noGroupsText")} />
+          <EmptyState
+            title={classmatesOf ? t("homeStudent.study.emptyTitle") : t("students.noGroups")}
+            text={classmatesOf ? t("students.mates.noGroupText") : t("students.noGroupsText")}
+          />
         </div>
       </>
     );
@@ -314,7 +339,7 @@ export function Students({
 
   return (
     <>
-      <PageHeader title={t("students.title")} lede={lede} />
+      <PageHeader title={title} lede={lede} />
       <div className="@container/students max-w-content">
         <div
           className={cx(
@@ -334,7 +359,8 @@ export function Students({
             <div
               role="group"
               aria-label={t("students.groupsLabel")}
-              className="flex flex-wrap gap-8"
+              hidden={classmatesOf !== undefined}
+              className={classmatesOf ? "hidden" : "flex flex-wrap gap-8"}
             >
               {groups === null
                 ? ["a", "b", "c"].map((key) => (
@@ -365,7 +391,7 @@ export function Students({
             </div>
 
             <TextField
-              label={t("students.searchLabel")}
+              label={t(classmatesOf ? "students.mates.searchLabel" : "students.searchLabel")}
               hint={
                 allMode
                   ? t("students.searchHintAll")

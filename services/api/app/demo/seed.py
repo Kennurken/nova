@@ -18,6 +18,7 @@ from datetime import UTC, date, datetime
 from typing import Any, Final
 
 from sqlalchemy import func, select, text
+from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth import service
@@ -28,6 +29,7 @@ from app.auth.roles import totp_required
 from app.demo import data, grades
 from app.grades import chain
 from app.grades.models import CLASS, Grade
+from app.profiles.models import StudentProfile
 from app.security import passwords, totp
 from app.settings import get_settings
 from app.structure.imports import engine
@@ -267,6 +269,21 @@ async def _seed_grades(db: AsyncSession, university_id: uuid.UUID, today: date) 
     return len(new)
 
 
+async def _seed_profiles(db: AsyncSession) -> None:
+    """Profiles of `data.PROFILES`. One a student has already saved stays as it is."""
+    for login, profile in data.PROFILES.items():
+        values: dict[str, Any] = {"about": profile["about"], "projects": profile["projects"]}
+        for name, contact in profile["contacts"].items():
+            values[name] = contact["value"]
+            values[f"{name}_public"] = contact["public"]
+        student_id = await db.scalar(select(User.id).where(User.login == login))
+        await db.execute(
+            insert(StudentProfile)
+            .values(student_id=student_id, **values)
+            .on_conflict_do_nothing(constraint="uq_student_profiles_student")
+        )
+
+
 async def _issue_credentials(
     db: AsyncSession,
     result: SeedResult,
@@ -334,6 +351,7 @@ async def seed_demo(
             {c.login for c in applied.credentials},
             reset_credentials=reset_credentials,
         )
+        await _seed_profiles(db)
     # Its own transaction: the grades need the structure committed above.
     async with transaction(university_id) as db:
         result.grades_created = await _seed_grades(db, university_id, today or date.today())

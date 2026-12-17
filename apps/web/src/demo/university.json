@@ -1,5 +1,5 @@
 {
-  "format": 3,
+  "format": 4,
   "university": { "slug": "demo", "name": "Nova University" },
   "grades_until": "2026-11-27",
   "grade_rules": {
@@ -6044,6 +6044,54 @@
       "starts_at": "11:40",
       "ends_at": "13:00",
       "week_parity": "odd"
+    }
+  ],
+  "profiles": [
+    {
+      "student_id": "1681dd41-21c2-514b-ab02-aa937262f117",
+      "about": "Делаю веб-приложения и люблю порядок в базах данных. Ищу команду на хакатон.",
+      "contacts": {
+        "github": { "value": "octocat", "public": true },
+        "telegram": { "value": "nova_demo_student", "public": false }
+      },
+      "projects": [
+        {
+          "title": "Где автобус",
+          "about": "Карта автобусов города: показывает, когда придёт следующий.",
+          "url": null
+        },
+        {
+          "title": "Конспекты группы",
+          "about": "Общий поиск по конспектам. Делали втроём за один семестр.",
+          "url": null
+        }
+      ]
+    },
+    {
+      "student_id": "f0c266b2-bfb9-5a37-b7c1-31bb5e4ed48e",
+      "about": "Пишу на Python и объясняю алгоритмы одногруппникам перед рубежным контролем.",
+      "contacts": {},
+      "projects": [
+        { "title": "Бот-напоминалка", "about": "Пишет про дедлайны за день до сдачи.", "url": null }
+      ]
+    },
+    {
+      "student_id": "5e486d02-bfc7-55c9-8bac-574dc2c5efc1",
+      "about": "Компьютерные сети и железо. Собрал дома сервер из старого ноутбука.",
+      "contacts": {},
+      "projects": []
+    },
+    {
+      "student_id": "df69d6e5-3f42-519c-a0a4-0cee3a49214f",
+      "about": "Рисую интерфейсы и проверяю их на живых людях.",
+      "contacts": {},
+      "projects": [
+        {
+          "title": "Меню столовой",
+          "about": "Прототип: что сегодня на обед и большая ли очередь.",
+          "url": null
+        }
+      ]
     }
   ],
   "grades_check": {

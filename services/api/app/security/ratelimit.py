@@ -4,11 +4,12 @@ Keys never contain raw logins or IPs: they are SHA-256 digests. Failures are cou
 unknown logins exactly like for real ones, so the limiter cannot reveal which accounts
 exist. If Redis is down, sign-in fails closed (503) instead of running unlimited.
 
-Fail closed also covers a full Redis. The server runs it with `noeviction`
-(infra/docker-compose.prod.yml), so when memory is exhausted reads still work and writes
-fail. Checking only with reads would then let every guess through: the wrong ones fail on
-`record_failure` with 503, the right one succeeds, and that difference is an unlimited
-oracle. So `ensure_allowed` writes a probe before any credential is checked.
+Sign-in counters are reserved, not recorded after the fact: `ensure_allowed` counts the
+attempt before the password or code is checked, and a success gives it back (`succeeded`).
+Fail closed then also covers a full Redis (the server runs it with `noeviction`, see
+infra/docker-compose.prod.yml): a Redis that cannot take the write refuses the attempt
+before any credential is evaluated. Counting failures afterwards would turn a full Redis
+into an oracle: wrong guesses 503 on the write, the right one 200, without a limit.
 
 IPv6 clients are counted per /64, the smallest block a provider hands out: otherwise one
 host could rotate through its 2^64 addresses for fresh limits and fill Redis with keys.
@@ -67,40 +68,46 @@ def public_key(form: str, ip: str) -> str:
 
 _UNAVAILABLE = ApiError(503, "auth_unavailable", "Sign-in is temporarily unavailable")
 
-# Written on every check: a Redis that cannot take writes refuses the attempt up front.
-PROBE_KEY = "nova:rl:probe"
+# Give one reserved attempt back, but never resurrect an expired key: a bare DECR on a
+# missing key would create -1 with no expiry, a permanent extra attempt.
+_REFUND = """
+if redis.call('EXISTS', KEYS[1]) == 1 then return redis.call('DECR', KEYS[1]) end
+return 0
+"""
 
 
 async def ensure_allowed(*limits: tuple[str, int]) -> None:
-    """Raise 429 if any key already reached its limit of failures, 503 if Redis cannot
-    record a failure right now (down or full): checked before the credential, not after."""
-    try:
-        async with get_redis().pipeline(transaction=False) as pipe:
-            pipe.set(PROBE_KEY, b"1", ex=60)
-            pipe.mget([key for key, _ in limits])
-            _, values = await pipe.execute()
-    except RedisError as exc:
-        raise _UNAVAILABLE from exc
-    for (_, limit), value in zip(limits, values, strict=True):
-        if value is not None and int(value) >= limit:
-            raise ApiError(429, "too_many_attempts", "Too many attempts, try again later")
+    """Reserve one attempt on every key before the credential is checked.
 
-
-async def record_failure(*keys: str) -> None:
+    429 once a key is past its limit in the window, 503 if Redis cannot count (down or
+    full). The reservation stands as a failure unless `succeeded` gives it back.
+    """
     window = get_settings().login_window_seconds
     try:
         async with get_redis().pipeline(transaction=True) as pipe:
-            for key in keys:
+            for key, _ in limits:
                 pipe.incr(key)
                 pipe.expire(key, window, nx=True)
-            await pipe.execute()
+            results = await pipe.execute()
     except RedisError as exc:
         raise _UNAVAILABLE from exc
+    for (_, limit), count in zip(limits, results[0::2], strict=True):
+        if int(count) > limit:
+            raise ApiError(429, "too_many_attempts", "Too many attempts, try again later")
 
 
-async def clear(*keys: str) -> None:
+async def succeeded(*, clear: tuple[str, ...] = (), refund: tuple[str, ...] = ()) -> None:
+    """After a valid credential: drop `clear` keys, give one attempt back on `refund` keys.
+
+    Per-account keys are cleared (the owner proved who they are). Per-IP keys are only
+    refunded: clearing them would let anyone reset the IP limit by signing in to their own
+    account, while not refunding would lock a classroom behind one NAT after 50 sign-ins.
+    """
     try:
-        await get_redis().delete(*keys)
+        if clear:
+            await get_redis().delete(*clear)
+        for key in refund:
+            await get_redis().eval(_REFUND, 1, key)
     except RedisError as exc:
         raise _UNAVAILABLE from exc
 

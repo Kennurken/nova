@@ -13,10 +13,10 @@ OOM = "OOM command not allowed when used memory > 'maxmemory'."
 
 
 class _FullPipeline:
-    """A pipeline against a Redis at maxmemory with noeviction: writes fail, reads work."""
+    """A pipeline against a Redis at maxmemory with noeviction: every write is refused."""
 
     def __init__(self) -> None:
-        self.commands: list[str] = []
+        self.writes = 0
 
     async def __aenter__(self) -> "_FullPipeline":
         return self
@@ -29,16 +29,16 @@ class _FullPipeline:
     ) -> None:
         return None
 
-    def set(self, *_: Any, **__: Any) -> None:
-        self.commands.append("set")
+    def incr(self, *_: Any) -> None:
+        self.writes += 1
 
-    def mget(self, *_: Any) -> None:
-        self.commands.append("mget")
+    def expire(self, *_: Any, **__: Any) -> None:
+        self.writes += 1
 
     async def execute(self) -> list[Any]:
-        if "set" in self.commands:
+        if self.writes:
             raise ResponseError(OOM)
-        return [None]
+        return []
 
 
 class _FullRedis:
@@ -49,8 +49,8 @@ class _FullRedis:
 async def test_full_redis_refuses_the_attempt_before_the_credential(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    # Reads alone would pass here and the password would be checked; the probe write
-    # makes the check itself fail, so right and wrong guesses look the same: 503.
+    # The attempt is reserved before the password is checked, so a Redis that cannot
+    # count refuses it outright: right and wrong guesses both get 503, nothing leaks.
     monkeypatch.setattr(ratelimit, "get_redis", lambda: _FullRedis())
     with pytest.raises(ApiError) as caught:
         await ratelimit.ensure_allowed(("nova:rl:acct:x", 10), ("nova:rl:ip:y", 50))

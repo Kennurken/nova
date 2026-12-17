@@ -809,7 +809,8 @@
       "failed": "Could not find a room",
       "seatsInvalid": "Enter 1 to 2000 people",
       "show": "Open room {room}, seats: {count}",
-      "noGrid": "The pair grid is not set yet, there is nothing to search by"
+      "noGrid": "The pair grid is not set yet, there is nothing to search by",
+      "more": "Show {count} more"
     }
   }
 }

@@ -9,8 +9,8 @@ import { oneDecimal, StudentName } from "./parts";
 /** Where a step stands (the second place is left of the first), how tall and what it is made of. */
 const STEPS = {
   1: { box: "order-2", step: "h-[132px] stack:h-[168px] bg-grad-hero", sub: "text-on-grad-sub" },
-  2: { box: "order-1", step: "h-[96px] stack:h-[120px] bg-plate", sub: "text-plate-sub" },
-  3: { box: "order-3", step: "h-[72px] stack:h-[84px] bg-plate", sub: "text-plate-sub" },
+  2: { box: "order-1", step: "h-[100px] stack:h-[132px] bg-plate", sub: "text-plate-sub" },
+  3: { box: "order-3", step: "h-[76px] stack:h-[100px] bg-plate", sub: "text-plate-sub" },
 } as const;
 type Step = keyof typeof STEPS;
 const PLACES: readonly Step[] = [1, 2, 3];
@@ -54,7 +54,7 @@ export function Podium({
     <ol
       ref={list}
       aria-label={t("rating.podium")}
-      className="grid max-w-[44rem] grid-cols-3 items-end gap-x-6 stack:gap-x-12"
+      className="-mx-8 grid max-w-[44rem] grid-cols-3 items-end gap-x-6 stack:mx-0 stack:gap-x-12"
     >
       {PLACES.map((place) => {
         const people = entries.filter((entry) => entry.place === place);

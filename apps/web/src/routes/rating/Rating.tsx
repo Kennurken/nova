@@ -1,6 +1,7 @@
 import type { GroupOut, GroupRatingOut, RatingEntry, TermOut } from "@nova/api-client";
 import { Link } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
+import { cx } from "../../lib/cx";
 import { useLocale } from "../../lib/i18n";
 import { buttonClass } from "../../ui/Button";
 import { PageHeader } from "../../ui/PageHeader";
@@ -198,7 +199,12 @@ export function Rating({ initial = {}, onSelectionChange, studentId }: RatingPro
                   </p>
                 ) : null}
               </div>
-              <ol className="grid gap-8 lg:grid-cols-2 lg:gap-x-12">
+              <ol
+                className={cx(
+                  "grid gap-8 lg:gap-x-12",
+                  me ? "grid-cols-2 lg:grid-cols-3" : "lg:grid-cols-2",
+                )}
+              >
                 {rest.map((entry) => (
                   <Row key={entry.student_id} entry={entry} min={rating.min_grades} />
                 ))}

@@ -24,11 +24,12 @@ export function StudyBlock({ index, className }: { index: number; className: str
         {
           label: t("homeStudent.study.course"),
           value: place.course === null ? null : String(place.course),
+          long: false,
         },
-        { label: t("homeStudent.study.group"), value: place.group_code },
-        { label: t("homeStudent.study.curator"), value: place.curator_name },
-        { label: t("homeStudent.study.department"), value: place.department.name },
-        { label: t("homeStudent.study.faculty"), value: place.faculty.name },
+        { label: t("homeStudent.study.group"), value: place.group_code, long: false },
+        { label: t("homeStudent.study.curator"), value: place.curator_name, long: true },
+        { label: t("homeStudent.study.department"), value: place.department.name, long: true },
+        { label: t("homeStudent.study.faculty"), value: place.faculty.name, long: true },
       ].filter((fact) => fact.value)
     : [];
   return (
@@ -44,15 +45,13 @@ export function StudyBlock({ index, className }: { index: number; className: str
       }}
       className={className}
     >
-      <dl className="grid grid-cols-2 gap-x-24 gap-y-12 stack:flex stack:flex-wrap stack:gap-x-[40px]">
-        {facts.map((fact) => (
-          // On a phone the short facts pair up and the long names take a line each.
-          <div
-            key={fact.label}
-            className={fact.value && fact.value.length > 12 ? "col-span-2 min-w-0" : "min-w-0"}
-          >
-            <dt className="text-small text-sub">{fact.label}</dt>
-            <dd className="font-semibold text-ink [overflow-wrap:anywhere]">{fact.value}</dd>
+      <dl className="grid grid-cols-2 gap-x-32 gap-y-12 stack:flex">
+        {facts.map(({ label, value, long }) => (
+          // Phone: the short facts pair up, a long name takes a line. Wider: one row, where
+          // the long names share what is left and wrap inside their own column.
+          <div key={label} className={long ? "col-span-2 min-w-0 stack:flex-1" : "min-w-0"}>
+            <dt className="text-small text-sub">{label}</dt>
+            <dd className="font-semibold text-ink [overflow-wrap:anywhere]">{value}</dd>
           </div>
         ))}
       </dl>

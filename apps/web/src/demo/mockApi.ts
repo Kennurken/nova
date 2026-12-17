@@ -602,11 +602,12 @@ const DYNAMIC_ROUTES: readonly DynamicRoute[] = [
     const actor = bearerLogin(headers);
     const group = visibleGroups(actor).find((g) => g.id === params["id"]) ?? notFound();
     const logins = rosterGroups(actor).some((g) => g.id === group.id) || actor.role === "teacher";
-    return STUDENTS.filter((s) => s.group_id === group.id).map((s) => ({
-      id: s.id,
-      full_name: s.full_name,
-      login: logins ? s.login : null,
-    }));
+    const locale = localeOf(headers);
+    return STUDENTS.filter((s) => s.group_id === group.id)
+      .sort((a, b) =>
+        personName(a.full_name, locale).localeCompare(personName(b.full_name, locale), locale),
+      )
+      .map((s) => ({ id: s.id, full_name: s.full_name, login: logins ? s.login : null }));
   }),
 
   route("GET", "/structure/subjects/:id", (params, _body, headers) => {

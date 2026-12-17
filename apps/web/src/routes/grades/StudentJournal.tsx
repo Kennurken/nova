@@ -133,7 +133,7 @@ function SubjectRow({
           className="text-sub transition-transform duration-state group-open/subject:rotate-180"
         />
       </summary>
-      <div className="px-16 pb-16">
+      <div className="px-16 pt-12 pb-16">
         {record.average === null ? (
           <p className="text-small text-sub">{t("grades.mine.noGrades")}</p>
         ) : (

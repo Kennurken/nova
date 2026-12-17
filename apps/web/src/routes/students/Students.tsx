@@ -269,7 +269,7 @@ export function Students({
           // A card opens only where the API shows it: logins visible in this group.
           if (!canSearch || row.login === null) {
             return (
-              <li key={row.id} className="grid min-w-0 gap-2 px-14 py-8">
+              <li key={row.id} className="grid min-w-0 gap-2 px-12 py-8">
                 <span className="font-medium [overflow-wrap:anywhere]">
                   {row.name}
                   {row.id === classmatesOf ? (

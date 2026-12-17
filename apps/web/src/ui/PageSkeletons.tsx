@@ -247,7 +247,7 @@ export function ProfileSkeleton() {
 export function RatingSkeleton() {
   return (
     <Loading className="grid max-w-content gap-28">
-      <div className="grid max-w-[44rem] grid-cols-3 items-end gap-x-6 stack:gap-x-12">
+      <div className="-mx-8 grid max-w-[44rem] grid-cols-3 items-end gap-x-6 stack:mx-0 stack:gap-x-12">
         {[
           "h-[180px] stack:h-[220px]",
           "h-[230px] stack:h-[290px]",

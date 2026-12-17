@@ -34,9 +34,14 @@ PING_SECONDS: Final = 20.0
 MAX_STREAMS: Final = 3  # open streams per person: a few tabs, not a flood
 _AFTER_COMMIT: Final = "nova_after_commit"
 
-TOO_MANY = ApiError(429, "too_many_streams", "Too many open live streams")
 
 Callback = Callable[[], Awaitable[None]]
+
+
+def too_many() -> ApiError:
+    """A fresh error per refusal: a shared instance would mix the tracebacks of
+    concurrent requests."""
+    return ApiError(429, "too_many_streams", "Too many open live streams")
 
 
 def client() -> Redis:
@@ -89,19 +94,30 @@ def frame(event: str, data: str) -> str:
 
 
 async def open_stream(redis: Redis, account_id: uuid.UUID, ttl_seconds: int) -> None:
-    """Count a new stream of `account_id`, or refuse it past `MAX_STREAMS`."""
+    """Count a new stream of `account_id`, or refuse it past `MAX_STREAMS`.
+
+    A crashed process never decrements, so the counter fades one stream lifetime after
+    the last accepted stream. Its TTL only grows: a refusal leaves it alone, and an
+    accepted stream with a short token cannot cut the life of a longer one.
+    """
     key = _streams_key(account_id)
     count = await redis.incr(key)
-    # A crashed process never decrements: the counter fades after one stream lifetime.
-    await redis.expire(key, ttl_seconds + 60)
     if count > MAX_STREAMS:
         await redis.decr(key)
-        raise TOO_MANY
+        raise too_many()
+    ttl = ttl_seconds + 60
+    # Redis treats a key without a TTL as never expiring, so `GT` alone would never set
+    # one on the fresh key INCR just made: `NX` sets the first, `GT` only extends it.
+    await redis.expire(key, ttl, nx=True)
+    await redis.expire(key, ttl, gt=True)
 
 
 async def close_stream(redis: Redis, account_id: uuid.UUID) -> None:
+    key = _streams_key(account_id)
     try:
-        await redis.decr(_streams_key(account_id))
+        if await redis.decr(key) <= 0:
+            # DECR on an expired key creates it at -1 with no TTL: it would never fade.
+            await redis.delete(key)
     except RedisError:
         log.warning("live stream counter not decremented", exc_info=True)
 

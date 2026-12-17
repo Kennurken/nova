@@ -116,6 +116,28 @@ async def test_streams_are_limited_per_person(database: object) -> None:
         await redis.aclose()
 
 
+async def test_the_stream_counter_ttl_survives_refusals_and_stale_keys(database: object) -> None:
+    redis = live.client()
+    me = uuid.uuid4()
+    key = f"nova:live:streams:{me}"
+    try:
+        for _ in range(live.MAX_STREAMS):
+            await live.open_stream(redis, me, 3600)
+        before = await redis.ttl(key)
+        assert before > 3600  # NX gave the fresh key a TTL
+        with pytest.raises(ApiError):
+            await live.open_stream(redis, me, 5)  # refused with a short token
+        assert await redis.ttl(key) >= before - 1
+        assert await redis.get(key) == str(live.MAX_STREAMS).encode()
+
+        await redis.delete(key)  # the counter faded while streams were open
+        await live.close_stream(redis, me)
+        assert await redis.exists(key) == 0  # no -1 left behind without a TTL
+    finally:
+        await redis.delete(key)
+        await redis.aclose()
+
+
 async def test_only_students_open_the_stream(client: httpx.AsyncClient, world: World) -> None:
     for who in ("teacher_x", "curator_a", "admin"):
         response = await client.get(

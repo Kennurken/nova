@@ -2,10 +2,13 @@
 loop over a fake subscription."""
 
 import json
+import uuid
 from typing import Any
 
+import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.errors import ApiError
 from app.grades import live
 
 
@@ -38,6 +41,90 @@ class FakeRedis:
 
     def pubsub(self) -> FakePubSub:
         return self._pubsub
+
+
+class FakeCounter:
+    """The stream counter's Redis commands with Redis 7 semantics: INCR/DECR on a missing
+    key start at 0 and leave it without a TTL; `EXPIRE GT` treats no TTL as infinite."""
+
+    def __init__(self) -> None:
+        self.values: dict[str, int] = {}
+        self.ttls: dict[str, int] = {}
+
+    async def incr(self, key: str) -> int:
+        self.values[key] = self.values.get(key, 0) + 1
+        return self.values[key]
+
+    async def decr(self, key: str) -> int:
+        self.values[key] = self.values.get(key, 0) - 1
+        return self.values[key]
+
+    async def delete(self, key: str) -> int:
+        self.ttls.pop(key, None)
+        return 1 if self.values.pop(key, None) is not None else 0
+
+    async def expire(self, key: str, ttl: int, nx: bool = False, gt: bool = False) -> bool:
+        if key not in self.values:
+            return False
+        current = self.ttls.get(key)
+        if nx and current is not None:
+            return False
+        if gt and (current is None or ttl <= current):
+            return False
+        self.ttls[key] = ttl
+        return True
+
+    def expire_now(self, key: str) -> None:
+        self.values.pop(key, None)
+        self.ttls.pop(key, None)
+
+
+async def test_a_refused_stream_leaves_the_counter_ttl_alone() -> None:
+    redis, me = FakeCounter(), uuid.uuid4()
+    key = live._streams_key(me)
+    for _ in range(live.MAX_STREAMS):
+        await live.open_stream(redis, me, 3600)  # type: ignore[arg-type]
+    assert redis.ttls[key] == 3600 + 60  # NX set it on the fresh key
+    with pytest.raises(ApiError) as refused:
+        await live.open_stream(redis, me, 5)  # type: ignore[arg-type]  # a short token
+    assert refused.value.status_code == 429
+    assert redis.values[key] == live.MAX_STREAMS
+    assert redis.ttls[key] == 3600 + 60
+
+
+async def test_an_accepted_stream_only_extends_the_counter_ttl() -> None:
+    redis, me = FakeCounter(), uuid.uuid4()
+    key = live._streams_key(me)
+    await live.open_stream(redis, me, 600)  # type: ignore[arg-type]
+    await live.open_stream(redis, me, 5)  # type: ignore[arg-type]
+    assert redis.ttls[key] == 600 + 60
+    await live.open_stream(redis, me, 1200)  # type: ignore[arg-type]
+    assert redis.ttls[key] == 1200 + 60
+
+
+async def test_closing_on_an_expired_counter_leaves_no_negative_key() -> None:
+    redis, me = FakeCounter(), uuid.uuid4()
+    key = live._streams_key(me)
+    await live.open_stream(redis, me, 60)  # type: ignore[arg-type]
+    redis.expire_now(key)  # the counter faded while the stream was still open
+    await live.close_stream(redis, me)  # type: ignore[arg-type]
+    assert key not in redis.values
+    await live.open_stream(redis, me, 60)  # type: ignore[arg-type]
+    await live.close_stream(redis, me)  # type: ignore[arg-type]  # back to zero: gone
+    assert key not in redis.values
+
+
+async def test_each_refusal_is_a_fresh_error() -> None:
+    redis, me = FakeCounter(), uuid.uuid4()
+    for _ in range(live.MAX_STREAMS):
+        await live.open_stream(redis, me, 60)  # type: ignore[arg-type]
+    errors: list[ApiError] = []
+    for _ in range(2):
+        with pytest.raises(ApiError) as refused:
+            await live.open_stream(redis, me, 60)  # type: ignore[arg-type]
+        errors.append(refused.value)
+    assert errors[0] is not errors[1]
+    assert errors[0].status_code == errors[1].status_code == 429
 
 
 def test_a_frame_is_one_named_event() -> None:

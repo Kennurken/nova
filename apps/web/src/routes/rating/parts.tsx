@@ -19,7 +19,12 @@ export function StudentName({
 }) {
   const t = useT();
   return (
-    <span className={cx("min-w-0 [overflow-wrap:anywhere]", className)}>
+    <span
+      className={cx(
+        "inline-flex min-w-0 flex-wrap items-center gap-x-8 gap-y-4 [overflow-wrap:anywhere]",
+        className,
+      )}
+    >
       <Link
         to="/students/$studentId"
         params={{ studentId: entry.student_id }}
@@ -28,7 +33,7 @@ export function StudentName({
         {entry.full_name}
       </Link>
       {entry.student_id === me ? (
-        <span className="ml-8 rounded-sm bg-signal-tint px-6 py-2 text-small text-signal">
+        <span className="rounded-sm bg-signal-tint px-6 py-2 text-small whitespace-nowrap text-signal">
           {t("students.mates.you")}
         </span>
       ) : null}

@@ -246,6 +246,13 @@ export class ParticleField {
       )
         moving = true;
     }
+    // The last fraction of a pixel, so a resting figure is drawn the same every time.
+    if (!moving && !pointer) {
+      x.set(hx);
+      y.set(hy);
+      vx.fill(0);
+      vy.fill(0);
+    }
     return moving;
   }
 

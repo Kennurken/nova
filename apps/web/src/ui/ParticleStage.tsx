@@ -148,7 +148,8 @@ export default function ParticleStage({
       }
       ctx.globalAlpha = 1;
       // Colour goes left to right across the panel, like the brand gradient.
-      const size = Math.min(2.4, Math.max(0.85, step * 0.22));
+      // A long word packs its dots closely; they are drawn fuller there, or the word looks pale.
+      const size = Math.min(2.4, Math.max(0.85, Math.min(step * 0.32, 1.35), step * 0.22));
       // Facing the reader all dots are equally near; while turning the far ones fade.
       for (let level = turning ? 0 : 3; level < 4; level += 1) {
         ctx.globalAlpha = DEPTH[level]?.alpha ?? 1;

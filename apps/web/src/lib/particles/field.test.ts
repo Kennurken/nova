@@ -70,7 +70,7 @@ describe("ParticleField", () => {
   it("gathers into the shape and comes to rest", () => {
     const { field, shape, steps } = settled();
     expect(steps).toBeLessThan(400);
-    expect(farthest(field, shape)).toBeLessThan(1);
+    expect(farthest(field, shape)).toBe(0);
   });
 
   it("parts around the pointer and closes again once it leaves", () => {

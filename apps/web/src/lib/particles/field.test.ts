@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ParticleField, linksOf, samplePoints } from "./field";
+import { ParticleField, TURN_TICKS, arrange, linksOf, samplePoints, type Shape } from "./field";
 
 /** A filled 60 × 40 rectangle inside a 100 × 80 mask. */
 function mask() {
@@ -8,15 +8,33 @@ function mask() {
   return alpha;
 }
 
-function settled(count = 120) {
+function shapeOf(count: number): Shape {
   const { points, step } = samplePoints(mask(), 100, 80, count);
-  const field = new ParticleField(count);
-  field.scatter(100, 80);
-  field.shape(points, step);
+  const shape = arrange(points, step, count);
+  if (!shape) throw new Error("the mask is not empty");
+  return shape;
+}
+
+function settled(count = 120) {
+  const shape = shapeOf(count);
+  const field = new ParticleField(count, 100, 80);
+  field.scatter();
+  field.take(shape);
   let steps = 0;
   while (field.tick() && steps < 2000) steps += 1;
-  return { field, steps };
+  return { field, shape, steps };
 }
+
+/** The farthest any dot is from its place in the shape, seen from the front. */
+function farthest(field: ParticleField, shape: Shape) {
+  return Math.max(
+    ...[...field.x].map((x, i) =>
+      Math.hypot(x - (shape.x[i] ?? 0), (field.y[i] ?? 0) - (shape.y[i] ?? 0)),
+    ),
+  );
+}
+
+const widthOf = (field: ParticleField) => Math.max(...field.x) - Math.min(...field.x);
 
 describe("samplePoints", () => {
   it("covers the filled part with about the asked number of points", () => {
@@ -50,11 +68,9 @@ describe("linksOf", () => {
 
 describe("ParticleField", () => {
   it("gathers into the shape and comes to rest", () => {
-    const { field, steps } = settled();
+    const { field, shape, steps } = settled();
     expect(steps).toBeLessThan(400);
-    for (let i = 0; i < field.count; i += 1) {
-      expect(Math.abs((field.x[i] ?? 0) - (field.tx[i] ?? 0))).toBeLessThan(1);
-    }
+    expect(farthest(field, shape)).toBeLessThan(1);
   });
 
   it("parts around the pointer and closes again once it leaves", () => {
@@ -72,9 +88,67 @@ describe("ParticleField", () => {
   });
 
   it("jumps straight into the shape when motion is reduced", () => {
-    const { points, step } = samplePoints(mask(), 100, 80, 120);
-    const field = new ParticleField(120);
-    field.shape(points, step, true);
+    const field = new ParticleField(120, 100, 80);
+    field.take(shapeOf(120), true);
     expect(field.tick()).toBe(false);
+  });
+});
+
+describe("turn", () => {
+  it("goes edge-on, shows near and far dots, and ends exactly where it began", () => {
+    const { field, shape } = settled();
+    const front = widthOf(field);
+    field.turn();
+    let narrowest = front;
+    let nearest = 1;
+    let furthest = 1;
+    for (let i = 0; i < TURN_TICKS; i += 1) {
+      expect(field.turning).toBe(true);
+      field.tick();
+      narrowest = Math.min(narrowest, widthOf(field));
+      nearest = Math.max(nearest, ...field.scale);
+      furthest = Math.min(furthest, ...field.scale);
+    }
+    expect(field.turning).toBe(false);
+    expect(narrowest).toBeLessThan(front * 0.3);
+    expect(nearest).toBeGreaterThan(1.1);
+    expect(furthest).toBeLessThan(0.9);
+    expect([...field.scale].every((scale) => scale === 1)).toBe(true);
+    expect(farthest(field, shape)).toBeLessThan(1);
+  });
+
+  it("changes the shape while edge-on and gathers into the new one", () => {
+    const { field, shape } = settled();
+    const next = { ...shape, y: shape.y.map((y) => y / 2) };
+    field.turn(next);
+    field.tick();
+    expect(field.shape).toBe(shape);
+    for (let i = 0; i < TURN_TICKS; i += 1) field.tick();
+    expect(field.shape).toBe(next);
+    expect(farthest(field, next)).toBeLessThan(6);
+    for (let i = 0; i < 300; i += 1) field.tick();
+    expect(farthest(field, next)).toBeLessThan(1);
+  });
+
+  it("still parts around the pointer on the way round", () => {
+    const still = settled().field;
+    const pushed = settled().field;
+    pushed.pointer = { x: 50, y: 40, radius: 30 };
+    for (const field of [still, pushed]) {
+      field.turn();
+      for (let i = 0; i < TURN_TICKS / 2; i += 1) field.tick();
+    }
+    const near = (field: ParticleField) =>
+      [...field.x].filter((x, i) => Math.hypot(x - 50, (field.y[i] ?? 0) - 40) < 12).length;
+    expect(near(pushed)).toBeLessThan(near(still) / 2);
+  });
+
+  it("ignores a second press until the turn is over", () => {
+    const { field } = settled();
+    field.turn();
+    for (let i = 0; i < TURN_TICKS - 1; i += 1) field.tick();
+    field.turn();
+    field.tick();
+    expect(field.turning).toBe(false);
   });
 });

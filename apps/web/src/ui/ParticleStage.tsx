@@ -2,14 +2,25 @@ import { useEffect, useRef, useState } from "react";
 import { cx } from "../lib/cx";
 import { useLocale } from "../lib/i18n";
 import { useReducedMotion } from "../lib/motion";
-import { ParticleField, samplePoints } from "../lib/particles/field";
+import { ParticleField, arrange, samplePoints, type Shape } from "../lib/particles/field";
 import { useTheme } from "../lib/theme";
 
-/** How long a word stays readable before the dots move on, and the time they travel. */
-const HOLD_MS = 2600;
+/** From one word to the next, the 1.8 s turn between them included. */
+const WORD_MS = 6000;
+/** The least a word stays still after the stage comes back into view or plays again. */
+const RETURN_MS = 1500;
+/** Nearness from which a dot gets each strength while the figure turns, far to near. */
+const DEPTH = [
+  { from: 0, alpha: 0.3 },
+  { from: 0.84, alpha: 0.5 },
+  { from: 0.92, alpha: 0.75 },
+  { from: 0.99, alpha: 1 },
+] as const;
+const depthOf = (scale: number) =>
+  scale >= DEPTH[3].from ? 3 : scale >= DEPTH[2].from ? 2 : scale >= DEPTH[1].from ? 1 : 0;
 
 export interface ParticleStageProps {
-  /** One entry holds still and only answers the pointer; several take turns. */
+  /** One entry holds still and turns around when pressed; several take turns by themselves. */
   words: readonly string[];
   /** Dots at most; fewer on small panels. */
   dots?: number;
@@ -46,9 +57,10 @@ function maskOf(word: string, width: number, height: number, family: string) {
 
 /**
  * Letters made of dots and fine links (DF16). The dots part around the cursor or a finger
- * and close again; a press throws them. The loop sleeps once they rest, off screen and in
- * a hidden tab, so an untouched letter costs nothing. With several words there is a pause
- * button (WCAG 2.2.2). Reduced motion: the first word, drawn once and still.
+ * and close again; a press throws them. Several words change every six seconds through a
+ * 360° turn (DF17), with a pause button (WCAG 2.2.2); a single one turns only when pressed.
+ * The loop sleeps between words, once the dots rest, off screen and in a hidden tab.
+ * Reduced motion: the first word, drawn once and still.
  *
  * The drawing is decoration; whatever the words say must also stand in the page's text.
  */
@@ -90,22 +102,30 @@ export default function ParticleStage({
     let frame = 0;
     let last = 0;
     let debt = 0;
-    let heldSince = 0;
+    let nextAt = 0;
+    let timer = 0;
+    const shapes = new Map<number, Shape | null>();
     let onScreen = true;
     let disposed = false;
 
-    const show = (jump: boolean) => {
-      if (!field) return;
-      const alpha = maskOf(list[index] ?? "", width, height, family);
-      if (!alpha) return;
-      const { points, step } = samplePoints(alpha, width, height, field.count);
-      field.shape(points, step, jump);
-      heldSince = performance.now();
+    /** Cutting a word out of the typeface takes a few milliseconds, so it is kept. */
+    const shapeAt = (at: number) => {
+      const known = shapes.get(at);
+      if (known !== undefined || !field) return known ?? null;
+      const alpha = maskOf(list[at] ?? "", width, height, family);
+      const cut = alpha && samplePoints(alpha, width, height, field.count);
+      const shape = cut && arrange(cut.points, cut.step, field.count);
+      shapes.set(at, shape);
+      return shape;
     };
+    const following = () => (index + 1) % list.length;
+    const cycling = () => list.length > 1 && !pausedRef.current;
 
     const draw = () => {
       if (!field) return;
-      const { x, y, links, step, count } = field;
+      const { x, y, scale, shape, count, turning } = field;
+      if (!shape) return;
+      const { links, step } = shape;
       ctx.clearRect(0, 0, width, height);
       // Links fade as they stretch: three strengths, one path each.
       const reach = step * 3.2;
@@ -129,20 +149,26 @@ export default function ParticleStage({
       ctx.globalAlpha = 1;
       // Colour goes left to right across the panel, like the brand gradient.
       const size = Math.min(2.4, Math.max(0.85, step * 0.22));
-      colors.forEach((color, band) => {
-        ctx.fillStyle = color;
-        ctx.beginPath();
-        for (let i = 0; i < count; i += 1) {
-          const px = field?.tx[i] ?? 0;
-          if (Math.min(2, Math.floor((px / width) * 3)) !== band) continue;
-          const r = size * (0.7 + ((i * 13) % 7) * 0.1);
-          const cx0 = x[i] ?? 0;
-          const cy0 = y[i] ?? 0;
-          ctx.moveTo(cx0 + r, cy0);
-          ctx.arc(cx0, cy0, r, 0, Math.PI * 2);
-        }
-        ctx.fill();
-      });
+      // Facing the reader all dots are equally near; while turning the far ones fade.
+      for (let level = turning ? 0 : 3; level < 4; level += 1) {
+        ctx.globalAlpha = DEPTH[level]?.alpha ?? 1;
+        colors.forEach((color, band) => {
+          ctx.fillStyle = color;
+          ctx.beginPath();
+          for (let i = 0; i < count; i += 1) {
+            if (Math.min(2, Math.floor(((shape.x[i] ?? 0) / width) * 3)) !== band) continue;
+            const near = scale[i] ?? 1;
+            if (turning && depthOf(near) !== level) continue;
+            const r = size * near * (0.7 + ((i * 13) % 7) * 0.1);
+            const cx0 = x[i] ?? 0;
+            const cy0 = y[i] ?? 0;
+            ctx.moveTo(cx0 + r, cy0);
+            ctx.arc(cx0, cy0, r, 0, Math.PI * 2);
+          }
+          ctx.fill();
+        });
+      }
+      ctx.globalAlpha = 1;
     };
 
     const loop = (now: number) => {
@@ -157,12 +183,20 @@ export default function ParticleStage({
         debt -= 1;
       }
       draw();
-      const cycling = list.length > 1 && !pausedRef.current;
-      if (cycling && now - heldSince > HOLD_MS) {
-        index = (index + 1) % list.length;
-        show(false);
+      if (cycling() && now >= nextAt && !field.turning) {
+        const next = shapeAt(following());
+        index = following();
+        field.turn(next);
+        nextAt = now + WORD_MS;
+        moving = true;
       }
-      if (moving || cycling || field.pointer) wake();
+      if (moving || field.pointer) wake();
+      else if (cycling()) {
+        // Nothing moves until the next word: cut it now and sleep.
+        shapeAt(following());
+        clearTimeout(timer);
+        timer = window.setTimeout(wake, Math.max(0, nextAt - performance.now()));
+      }
     };
     const wake = () => {
       if (frame || reduced || !onScreen || document.hidden || disposed) return;
@@ -171,6 +205,12 @@ export default function ParticleStage({
         debt = 1;
       }
       frame = requestAnimationFrame(loop);
+    };
+
+    /** Back on screen, in the tab or playing again: the word may be read before it changes. */
+    const resume = () => {
+      nextAt = Math.max(nextAt, performance.now() + RETURN_MS);
+      wake();
     };
 
     const measure = () => {
@@ -184,11 +224,14 @@ export default function ParticleStage({
       canvas.width = w * ratio;
       canvas.height = h * ratio;
       ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
-      if (!field) {
-        field = new ParticleField(Math.min(dots, Math.round((w * h) / 40)));
-        field.scatter(w, h);
+      field = new ParticleField(Math.min(dots, Math.round((w * h) / 40)), w, h);
+      shapes.clear();
+      if (first) {
+        field.scatter();
+        nextAt = performance.now() + WORD_MS;
       }
-      show(reduced || !first);
+      const shape = shapeAt(index);
+      if (shape) field.take(shape, reduced || !first);
       draw();
       wake();
     };
@@ -206,6 +249,7 @@ export default function ParticleStage({
     const onDown = (event: PointerEvent) => {
       if (!field || reduced) return;
       field.burst(at(event), radius() * 1.8);
+      if (list.length === 1) field.turn();
       wake();
     };
     const onLeave = () => {
@@ -224,7 +268,7 @@ export default function ParticleStage({
         ? null
         : new IntersectionObserver(([entry]) => {
             onScreen = entry?.isIntersecting ?? true;
-            wake();
+            resume();
           });
     // The letter is cut from the page's typeface: wait for it, or the fallback gets drawn.
     void (document.fonts?.load(`800 100px ${family}`, key) ?? Promise.resolve())
@@ -241,11 +285,12 @@ export default function ParticleStage({
     canvas.addEventListener("pointerleave", onLeave);
     canvas.addEventListener("pointercancel", onLeave);
     canvas.addEventListener("pointerup", onUp);
-    document.addEventListener("visibilitychange", wake);
-    canvas.addEventListener("nova:wake", wake);
+    document.addEventListener("visibilitychange", resume);
+    canvas.addEventListener("nova:wake", resume);
     return () => {
       disposed = true;
       if (frame) cancelAnimationFrame(frame);
+      clearTimeout(timer);
       resize?.disconnect();
       seen?.disconnect();
       canvas.removeEventListener("pointermove", onMove);
@@ -253,8 +298,8 @@ export default function ParticleStage({
       canvas.removeEventListener("pointerleave", onLeave);
       canvas.removeEventListener("pointercancel", onLeave);
       canvas.removeEventListener("pointerup", onUp);
-      document.removeEventListener("visibilitychange", wake);
-      canvas.removeEventListener("nova:wake", wake);
+      document.removeEventListener("visibilitychange", resume);
+      canvas.removeEventListener("nova:wake", resume);
     };
   }, [key, dots, tone, reduced, resolved]);
 

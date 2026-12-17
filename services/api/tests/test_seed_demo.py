@@ -14,6 +14,7 @@ from sqlalchemy.ext.asyncio import AsyncEngine
 from app.auth.realm import transaction
 from app.demo import data, fixture
 from app.demo import grades as demo_grades
+from app.demo.burst import BURST_AGENT, SIZE, demo_burst
 from app.demo.seed import NotAllowedHere, report, seed_demo
 from app.grades import chain
 from app.main import create_app
@@ -140,7 +141,17 @@ async def test_seed_demo_grades_go_through_the_audit_chain(
             text("SELECT set_config('app.university_id', :u, true)"), {"u": str(university)}
         )
         total = (await conn.execute(text("SELECT sum(points) FROM grades"))).scalar_one()
-    assert total == sum(c["points"] for c in check)
+        # `demo-burst` (DF11) may have run first: it raises a few grades on purpose.
+        burst = (
+            await conn.execute(
+                text(
+                    "SELECT coalesce(sum(new_points - old_points), 0) FROM grade_events"
+                    " WHERE user_agent = :a"
+                ),
+                {"a": BURST_AGENT},
+            )
+        ).scalar_one()
+    assert total - burst == sum(c["points"] for c in check)
     events = await _count(app_engine, university, "grade_events")
     if first.grades_created:  # a clean database: one event per seeded grade
         assert events == grades == first.grades_created
@@ -156,7 +167,9 @@ async def test_seed_demo_grades_go_through_the_audit_chain(
                     "  e.actor_role, l.teacher_id"
                     " FROM grades g JOIN grade_events e ON e.grade_id = g.id"
                     " LEFT JOIN lessons l ON l.id = g.lesson_id"
-                )
+                    " WHERE e.user_agent <> :a"
+                ),
+                {"a": BURST_AGENT},
             )
         ).all()
     kinds = {r.kind for r in rows}
@@ -173,3 +186,34 @@ async def test_seed_demo_grades_go_through_the_audit_chain(
         check = await chain.verify(db, university)
     assert check.ok, check
     assert check.unlogged_grades == 0
+
+
+async def test_demo_burst_is_one_logged_mass_correction(
+    reset_app_singletons: None, database: object, app_engine: AsyncEngine
+) -> None:
+    university = (await seed_demo(today=date(2026, 11, 29))).university_id
+    first = await demo_burst()
+    again = await demo_burst()
+    assert again.changed == 0
+    async with app_engine.begin() as conn:
+        await conn.execute(
+            text("SELECT set_config('app.university_id', :u, true)"), {"u": str(university)}
+        )
+        rows = (
+            await conn.execute(
+                text(
+                    "SELECT actor_id, actor_role, old_points, new_points, reason FROM grade_events"
+                    " WHERE user_agent = :a"
+                ),
+                {"a": BURST_AGENT},
+            )
+        ).all()
+    assert len(rows) == SIZE
+    assert first.changed in (0, SIZE)  # 0: another test ran it first
+    assert len({r.actor_id for r in rows}) == 1
+    assert all(r.actor_role == "teacher" and r.reason is None for r in rows)
+    assert all(r.old_points < r.new_points for r in rows)
+
+    async with transaction(university) as db:
+        check = await chain.verify(db, university)
+    assert check.ok, check

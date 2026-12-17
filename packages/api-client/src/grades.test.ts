@@ -67,4 +67,21 @@ describe("createGradesApi", () => {
     await grades.verifyChain();
     expect(lastCall()).toMatchObject({ url: "https://api.test/grades/chain", method: "GET" });
   });
+
+  it("runs the forgery drill and reads mass corrections (DF11)", async () => {
+    const { grades, lastCall } = setup();
+    await grades.chainDrill({ seq: 7, attack: "event_rehash", points: 95 });
+    expect(lastCall()).toMatchObject({
+      url: "https://api.test/grades/chain/drill",
+      method: "POST",
+      body: { seq: 7, attack: "event_rehash", points: 95 },
+    });
+    await grades.anomalies(7);
+    expect(lastCall()).toMatchObject({
+      url: "https://api.test/grades/anomalies?days=7",
+      method: "GET",
+    });
+    await grades.anomalies();
+    expect(lastCall()).toMatchObject({ url: "https://api.test/grades/anomalies", method: "GET" });
+  });
 });

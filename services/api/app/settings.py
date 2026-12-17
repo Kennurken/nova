@@ -7,6 +7,7 @@ from pydantic import Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from app.security.cloudflare import CLOUDFLARE_NETWORKS
+from app.security.cors import parse_origins
 
 
 def to_async_url(url: str) -> str:
@@ -38,6 +39,10 @@ class Settings(BaseSettings):
     trusted_proxy: Literal["none", "cloudflare"] = "none"
     cloudflare_networks: tuple[str, ...] = CLOUDFLARE_NETWORKS
 
+    # Origins of the web app allowed to call the API from a browser (DF8), comma-separated,
+    # e.g. "https://nova-demo-delta.vercel.app". Empty: same-origin only. See app/security/cors.py.
+    cors_origins: str = ""
+
     # Auth (B1/AS1). The signing key is required to serve requests; migrations and tools
     # do not need it. At least 32 random bytes, e.g. `openssl rand -base64 48`.
     jwt_signing_key: SecretStr | None = None
@@ -63,6 +68,16 @@ class Settings(BaseSettings):
     @classmethod
     def _async_driver(cls, value: str | None) -> str | None:
         return to_async_url(value) if value else value
+
+    @field_validator("cors_origins")
+    @classmethod
+    def _plain_origins(cls, value: str) -> str:
+        parse_origins(value)  # raises on wildcards, paths and plaintext hosts
+        return value
+
+    @property
+    def allowed_origins(self) -> tuple[str, ...]:
+        return parse_origins(self.cors_origins)
 
     @property
     def migrations_url(self) -> str:

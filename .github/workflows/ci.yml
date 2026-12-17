@@ -87,6 +87,61 @@ jobs:
           GITLEAKS_ENABLE_COMMENTS: "false"
           GITLEAKS_ENABLE_UPLOAD_ARTIFACT: "false"
 
+  # The server stack (DF8): the compose file parses, Caddy accepts its config, and
+  # postgres -> migrate -> api comes up healthy with the app role, as on the server.
+  infra:
+    name: Server stack
+    needs: detect
+    if: needs.detect.outputs.api == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      COMPOSE: docker compose -f infra/docker-compose.prod.yml --env-file infra/.env.ci
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Throwaway values
+        run: |
+          {
+            echo "API_DOMAIN=api.nova.invalid"
+            echo "ACME_EMAIL=ci@nova.invalid"
+            echo "POSTGRES_SUPERUSER_PASSWORD=$(openssl rand -hex 32)"
+            echo "DB_OWNER_PASSWORD=$(openssl rand -hex 32)"
+            echo "DB_APP_PASSWORD=$(openssl rand -hex 32)"
+            echo "REDIS_PASSWORD=$(openssl rand -hex 32)"
+            echo "JWT_SIGNING_KEY=$(openssl rand -base64 48 | tr -d '\n')"
+            echo "CORS_ORIGINS=https://nova-demo-delta.vercel.app"
+            echo "ENVIRONMENT=demo"
+          } > infra/.env.ci
+      - name: Compose file parses
+        run: $COMPOSE config --quiet
+      - name: Caddyfile is valid
+        run: |
+          image=$(grep -oE 'caddy:[^ ]+@sha256:[0-9a-f]+' infra/docker-compose.prod.yml)
+          docker run --rm -e API_DOMAIN=api.nova.invalid -e ACME_EMAIL=ci@nova.invalid \
+            -v "$PWD/infra/Caddyfile:/etc/caddy/Caddyfile:ro" "$image" \
+            caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
+      - name: Database, migrations and API come up
+        run: |
+          $COMPOSE up -d --build api
+          for _ in $(seq 1 60); do
+            state=$(docker inspect -f '{{.State.Health.Status}}' "$($COMPOSE ps -q api)" 2>/dev/null || true)
+            [ "$state" = healthy ] && exit 0
+            sleep 5
+          done
+          echo "api did not become healthy: ${state:-no container}"; exit 1
+      - name: API is ready and runs as the application role
+        run: |
+          $COMPOSE exec -T api python -c "import urllib.request; print(urllib.request.urlopen('http://127.0.0.1:8000/health/ready', timeout=5).read().decode())"
+          $COMPOSE logs migrate | tail -20
+      - name: Logs on failure
+        if: failure()
+        run: $COMPOSE logs --no-color | tail -200
+      - name: Tear down
+        if: always()
+        run: $COMPOSE down -v
+
   api:
     name: API check
     needs: detect

@@ -24,6 +24,7 @@ from app.auth.deps import Principal, TenantSession
 from app.auth.models import User
 from app.auth.permissions import Permission, permit
 from app.auth.realm import ClientInfo
+from app.db.session import allow_long_transaction
 from app.errors import ApiError, ErrorBody, error_response
 from app.settings import get_settings
 from app.structure.imports.engine import Counts, ImportRejected, Preview, apply, preview
@@ -209,6 +210,10 @@ async def apply_import(
             409, "preview_mismatch", "The file differs from the previewed one, preview it again"
         )
     parsed = await _parse(request, data, sheet)
+    # The app role's 10 s idle limit would end the transaction while it hashes the
+    # passwords of up to 2000 new accounts, and a second import of the university queues
+    # on the first one's lock: both need more than an ordinary request (OPT-007).
+    await allow_long_transaction(db)
     try:
         applied = await apply(
             db, parsed, actor=admin, client=ClientInfo.of(request), file_name=filename

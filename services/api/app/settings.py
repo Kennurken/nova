@@ -1,13 +1,29 @@
 """Application settings, read from environment variables (and `.env` for local runs)."""
 
+import re
 from functools import lru_cache
-from typing import Literal
+from typing import Final, Literal
 
 from pydantic import Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from app.security.cloudflare import CLOUDFLARE_NETWORKS
 from app.security.cors import parse_origins
+
+DEFAULT_STATEMENT_TIMEOUT: Final = "15s"
+DEFAULT_LOCK_TIMEOUT: Final = "5s"
+DEFAULT_IDLE_IN_TRANSACTION_TIMEOUT: Final = "10s"
+DEFAULT_BULK_TIMEOUT: Final = "120s"
+
+# A Postgres duration: a number with an optional unit (no unit means milliseconds).
+_PG_DURATION: Final = re.compile(r"[0-9]+(?:ms|s|min|h)?")
+
+
+def check_pg_duration(value: str) -> str:
+    """`value` if it is a plain Postgres duration such as `15s`, `500ms` or `0` (off)."""
+    if not _PG_DURATION.fullmatch(value):
+        raise ValueError("expected a Postgres duration such as 15s, 500ms, 2min or 0")
+    return value
 
 
 def to_async_url(url: str) -> str:
@@ -30,6 +46,15 @@ class Settings(BaseSettings):
     migration_database_url: str | None = None
     # Name of the application role that migrations grant table privileges to.
     db_app_role: str = "nova_app"
+    # Limits set on the application role by `app/db/bootstrap.py` (OPT-007), in Postgres
+    # duration syntax. A runaway query, a lock queue or a forgotten open transaction
+    # cannot hold a connection of the small pool for long.
+    db_statement_timeout: str = DEFAULT_STATEMENT_TIMEOUT
+    db_lock_timeout: str = DEFAULT_LOCK_TIMEOUT
+    db_idle_in_transaction_timeout: str = DEFAULT_IDLE_IN_TRANSACTION_TIMEOUT
+    # The one raised limit for bulk work in a single transaction (structure import,
+    # seed-demo), set with SET LOCAL: see `app/db/session.py:allow_long_transaction`.
+    db_bulk_timeout: str = DEFAULT_BULK_TIMEOUT
 
     redis_url: str = "redis://localhost:6379/0"
 
@@ -68,6 +93,16 @@ class Settings(BaseSettings):
     @classmethod
     def _async_driver(cls, value: str | None) -> str | None:
         return to_async_url(value) if value else value
+
+    @field_validator(
+        "db_statement_timeout",
+        "db_lock_timeout",
+        "db_idle_in_transaction_timeout",
+        "db_bulk_timeout",
+    )
+    @classmethod
+    def _pg_duration(cls, value: str) -> str:
+        return check_pg_duration(value)
 
     @field_validator("cors_origins")
     @classmethod

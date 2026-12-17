@@ -59,6 +59,25 @@ def bind_tenant(session: AsyncSession, university_id: uuid.UUID) -> None:
     session.info[_TENANT_KEY] = university_id
 
 
+_LONG_TRANSACTION = text(
+    "SELECT set_config('statement_timeout', :limit, true),"
+    " set_config('lock_timeout', :limit, true),"
+    " set_config('idle_in_transaction_session_timeout', :limit, true)"
+)
+
+
+async def allow_long_transaction(session: AsyncSession) -> None:
+    """Raise the app role's timeouts (OPT-007) to `DB_BULK_TIMEOUT` for the current
+    transaction only, like `SET LOCAL`: the next transaction on the connection is back
+    to the role's limits.
+
+    For bulk work in one transaction: an import hashes the passwords of every new
+    account between its statements (idle in transaction), and seeding writes tens of
+    thousands of rows. Call it before the statement that may wait or run long.
+    """
+    await session.execute(_LONG_TRANSACTION, {"limit": get_settings().db_bulk_timeout})
+
+
 async def get_session() -> AsyncIterator[AsyncSession]:
     """Session without a tenant: only non-tenant data is reachable."""
     async with get_sessionmaker()() as session:

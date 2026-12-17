@@ -55,6 +55,8 @@ ALL_TABLES = {
     "student_profiles",
     "pair_slots",
     "room_bookings",
+    "shop_purchases",
+    "shop_equipped",
 }
 
 

@@ -8,7 +8,7 @@ import {
   type SubjectForecast,
   type TermOut,
 } from "@nova/api-client";
-import { useCallback, useEffect, useId, useMemo, useState } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { isDemo } from "../../lib/authStore";
 import { cx } from "../../lib/cx";
 import { useLocale } from "../../lib/i18n";
@@ -186,9 +186,17 @@ function SubjectRow({
     highlightId !== null &&
     (record.classes.some((grade) => grade.id === highlightId) ||
       Object.values(record.milestones).some((grade) => grade?.id === highlightId));
+  // A live grade opens the row once; the row never closes itself afterwards (the `open`
+  // prop stays whatever it already was), so the student reading it isn't shut out when
+  // the highlight fades 5 s later.
+  const detailsRef = useRef<HTMLDetailsElement>(null);
+  useEffect(() => {
+    if (hasHighlight && detailsRef.current) detailsRef.current.open = true;
+  }, [hasHighlight]);
   return (
     <details
-      open={open || hasHighlight}
+      ref={detailsRef}
+      open={open}
       className="group/subject border-b border-line last:border-0"
     >
       <summary
@@ -332,22 +340,32 @@ export function StudentJournal({ initial = {}, onTermChange }: StudentJournalPro
     setHighlightId(null);
   }
 
+  // The effect below only restarts on a term change; `t` and `data.subjects` are kept
+  // here so the callback always reads the current language and subject list, not the
+  // ones captured when the stream was opened.
+  const latest = useRef({ t, subjects: data?.subjects });
   useEffect(() => {
-    if (isDemo || !data?.term) return;
-    const termId = data.term.id;
+    latest.current = { t, subjects: data?.subjects };
+  });
+
+  useEffect(() => {
+    const termId = data?.term?.id;
+    if (isDemo || !termId) return;
     const controller = new AbortController();
     void homeApi.grades.live(
       (grade) => {
         if (grade.term_id !== termId) return;
         setLiveGrades((prev) => new Map(prev).set(grade.id, grade));
         setHighlightId(grade.id);
-        const subject = data.subjects.find((s) => s.id === grade.subject_id)?.name ?? "";
-        setAnnouncement(t("grades.mine.live.announcement", { subject, points: grade.points }));
+        const { t: announce, subjects } = latest.current;
+        const subject = subjects?.find((s) => s.id === grade.subject_id)?.name ?? "";
+        setAnnouncement(
+          announce("grades.mine.live.announcement", { subject, points: grade.points }),
+        );
       },
       { signal: controller.signal },
     );
     return () => controller.abort();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [data?.term?.id]);
 
   // The highlight fades on its own; a grade updated twice in a row just restarts the clock.

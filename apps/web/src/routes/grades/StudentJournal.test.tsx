@@ -1,6 +1,6 @@
 import { act, fireEvent, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { renderWithProviders } from "../../test/render";
 import { StudentJournal } from "./StudentJournal";
 
@@ -166,6 +166,25 @@ describe("StudentJournal", () => {
     expect(screen.getByText("Оценок: 4")).toBeTruthy();
     expect(screen.getByText(/Новая оценка по предмету/)).toBeTruthy();
     expect(api.grades.list).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps a subject row open once its live highlight fades (DF15)", async () => {
+    let onGrade: ((g: ReturnType<typeof grade>) => void) | undefined;
+    api.grades.live.mockImplementation((cb) => {
+      onGrade = cb as (g: ReturnType<typeof grade>) => void;
+      return new Promise(() => {});
+    });
+    renderWithProviders(<StudentJournal />);
+    await screen.findByText("Алгоритмы");
+    expect(screen.queryByRole("button", { name: /практика: 90/ })).toBeNull();
+
+    vi.useFakeTimers();
+    onTestFinished(() => void vi.useRealTimers());
+    act(() => onGrade?.(grade("d", 90, "2026-09-16")));
+    expect(screen.getByRole("button", { name: /практика: 90/ })).toBeTruthy();
+
+    act(() => vi.advanceTimersByTime(5000));
+    expect(screen.getByRole("button", { name: /практика: 90/ })).toBeTruthy();
   });
 
   it("offers another try when the journal does not load", async () => {

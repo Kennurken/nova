@@ -20,7 +20,7 @@ import uuid
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from datetime import UTC, date, datetime
-from typing import Any, Final
+from typing import Any, Final, Protocol
 
 from sqlalchemy import func, select, text
 from sqlalchemy.dialects.postgresql import distinct_on
@@ -53,10 +53,18 @@ HASHED_FIELDS: Final = (
     "occurred_at",
 )
 
+# Built once, in key order: the same bytes as `json.dumps(..., sort_keys=True)` without
+# re-sorting the keys and re-creating the encoder for every event.
+_SORTED_FIELDS: Final = tuple(sorted(HASHED_FIELDS))
+_ENCODER: Final = json.JSONEncoder(separators=(",", ":"), ensure_ascii=False)
+
 _LOCK_SQL: Final = text("SELECT pg_advisory_xact_lock(hashtextextended(:key, 0))")
 
 
 def _plain(value: Any) -> Any:
+    # Strings, numbers and None stay as they are: checked first, they are most fields.
+    if value is None or type(value) is str or type(value) is int:
+        return value
     if isinstance(value, uuid.UUID):
         return str(value)
     if isinstance(value, datetime):
@@ -69,16 +77,40 @@ def _plain(value: Any) -> Any:
 
 
 def canonical(fields: dict[str, Any]) -> bytes:
-    payload = {name: _plain(fields[name]) for name in HASHED_FIELDS}
-    return json.dumps(payload, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode()
+    payload = {name: _plain(fields[name]) for name in _SORTED_FIELDS}
+    return _ENCODER.encode(payload).encode()
+
+
+def _digest(prev_hash: str, canonical_bytes: bytes) -> str:
+    return hashlib.sha256(prev_hash.encode() + b"\n" + canonical_bytes).hexdigest()
 
 
 def event_hash(prev_hash: str, fields: dict[str, Any]) -> str:
-    return hashlib.sha256(prev_hash.encode() + b"\n" + canonical(fields)).hexdigest()
+    return _digest(prev_hash, canonical(fields))
 
 
-def fields_of(event: GradeEvent) -> dict[str, Any]:
+class HashedEvent(Protocol):
+    """What the chain needs of an event: a stored `GradeEvent` or a drill's copy of one.
+
+    `fields_of` also reads every name in `HASHED_FIELDS`.
+    """
+
+    @property
+    def seq(self) -> int: ...
+    @property
+    def prev_hash(self) -> str: ...
+    @property
+    def hash(self) -> str: ...
+
+
+def fields_of(event: HashedEvent) -> dict[str, Any]:
     return {name: getattr(event, name) for name in HASHED_FIELDS}
+
+
+def hash_of(prev_hash: str, event: HashedEvent) -> str:
+    """`event_hash(prev_hash, fields_of(event))` without the intermediate dict."""
+    payload = {name: _plain(getattr(event, name)) for name in _SORTED_FIELDS}
+    return _digest(prev_hash, _ENCODER.encode(payload).encode())
 
 
 async def lock(session: AsyncSession, university_id: uuid.UUID) -> None:

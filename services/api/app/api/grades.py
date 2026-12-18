@@ -15,13 +15,15 @@ an event, and the database refuses to commit one (trigger in migration 0005).
 """
 
 import uuid
+from collections.abc import Sequence
 from datetime import UTC, date, datetime, timedelta
 from typing import Annotated, Any, Literal
 
+import anyio.to_thread
 from fastapi import APIRouter, Depends, Query, Request
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
-from sqlalchemy import select, text
+from sqlalchemy import Row, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth.deps import Principal, TenantSession, session_still_valid
@@ -401,6 +403,17 @@ class DrillOut(BaseModel):
     caught_by: trust.CaughtBy | None
 
 
+def _forge_rows(
+    rows: Sequence[Row[Any]],
+    prev_hash: str,
+    grade_points: int,
+    attack: trust.Attack,
+    points: int | None,
+) -> trust.Drill:
+    events = [trust.EventCopy(*tuple(row)) for row in rows]
+    return trust.forge(events, prev_hash, grade_points, attack, points)
+
+
 @router.post(
     "/chain/drill",
     summary="Try to forge a copy of the grade chain from event seq and see what catches it",
@@ -409,19 +422,17 @@ async def chain_drill(body: DrillIn, user: ChainVerifier, db: TenantSession) -> 
     assert user.university_id is not None  # noqa: S101
     # Belt and braces: the drill only reads; Postgres refuses any write from here on.
     await db.execute(text("SET LOCAL transaction_read_only = on"))
-    events = list(
-        (
-            await db.execute(
-                select(GradeEvent)
-                .where(GradeEvent.university_id == user.university_id)
-                .where(GradeEvent.seq >= body.seq)
-                .order_by(GradeEvent.seq)
-            )
+    # Plain columns, not ORM entities: tens of thousands of events load several times
+    # faster and lighter without the identity map.
+    rows = (
+        await db.execute(
+            select(*(getattr(GradeEvent, name) for name in trust.EVENT_COLUMNS))
+            .where(GradeEvent.university_id == user.university_id)
+            .where(GradeEvent.seq >= body.seq)
+            .order_by(GradeEvent.seq)
         )
-        .scalars()
-        .all()
-    )
-    if not events or events[0].seq != body.seq:
+    ).all()
+    if not rows or rows[0].seq != body.seq:
         raise NOT_FOUND
     prev_hash = chain.GENESIS
     if body.seq > 1:
@@ -433,13 +444,17 @@ async def chain_drill(body: DrillIn, user: ChainVerifier, db: TenantSession) -> 
         if stored is None:
             raise NOT_FOUND
         prev_hash = stored
-    grade_points = await db.scalar(select(Grade.points).where(Grade.id == events[0].grade_id))
+    grade_points = await db.scalar(select(Grade.points).where(Grade.id == rows[0].grade_id))
     assert grade_points is not None  # noqa: S101  # FK
     if body.points is not None:
-        current = grade_points if body.attack == "grade" else events[0].new_points
+        current = grade_points if body.attack == "grade" else rows[0].new_points
         if body.points == current:
             raise ApiError(422, "nothing_to_forge", "The forged points equal the real ones")
-    drill = trust.forge(events, prev_hash, grade_points, body.attack, body.points)
+    # Hashing the whole tail takes up to seconds of CPU on a small server: off the event
+    # loop, so other requests (and the live grade streams) are served meanwhile.
+    drill = await anyio.to_thread.run_sync(
+        _forge_rows, rows, prev_hash, grade_points, body.attack, body.points
+    )
     broken = drill.broken
     return DrillOut(
         attack=drill.attack,

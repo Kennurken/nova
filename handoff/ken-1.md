@@ -4,12 +4,13 @@
 | :--- | :--- |
 | Обновлён | 2026-12-18 ~вечер (Астана) |
 | Аккаунт | default (Windows-машина Ken) |
-| Статус | PR #126 DF12 API открыт, CI идёт. Ken: «закончишь таск — иди спать». После зелёного CI — ссылка в #pr, хендофф, конец сессии. Ken-2 спит. Недельный лимит ~20% |
+| Статус | Сессия закрыта по слову Ken («закончишь таск — иди спать»). PR #126 DF12 API: CI зелёный (кроме LCP), в #pr позван Ken-2. #121 гайд Тёмы — ждёт ревью Ken-2 и подтверждение ID Тёмы от Ken |
 | Задача | DF12 «Взаимопомощь», API (решение Ken: вариант A) |
 | Ветка | `feat/DF12-peer-help` |
 
 ## Сделано в эту сессию (18.12)
 - DF12: сабагент сделал API (миграция 0011 peer_help, /help/*, help_points в /shop, createHelpApi, доки). Сам поправил приватность по security review: в подсказках нет средних одногруппников; «отстаёт ли получатель» проверяется при confirm (409 helped_not_behind только ему), а не при отметке. SECURITY_MODEL.md: help:use, help:group_read, help:revoke. PR #126. Экран — Ken-2 (контракт в #tasks; поле average у helpers убрано — сказать Ken-2!).
+- CI #126 падал: сабагент снова использовал `Result.tuples()`/`row.tuple()` (SA 2.1 deprecated → 500 в тестах) и не прогнал `ruff format`. Исправлено (718900e, f6f42a0). В задание сабагенту добавлять: «не использовать .tuples()/.tuple(), перед сдачей ruff format --check».
 - Локальная feat/DF12-peer-help имела upstream main: пушить `git push -u origin HEAD:feat/DF12-peer-help`.
 - #118 слит (88ac98c) и выложен (только API). Живая проверка: 3×3 потока у st.se243.05 открыты/закрыты, 429 нет, ключей nova:live:streams:* после 0. Пароль демо: `grep "shown once):" /root/demo-credentials.txt | awk '{print $NF}'` (строка одна, пароль последним словом).
 - DF18 уже в main у Ken-2 (манифест, иконки, сплэши). Остался прогон на телефоне руками — не мой.
@@ -40,7 +41,7 @@
 - #101 DF15: `GET /grades/live` (SSE, только student/group_leader, свой канал), публикация в Redis только после коммита (`live.after_commit`, `run_after_commit`/`discard_after_commit`), ≤3 потока на человека (429), поток кончается с `exp` токена и рвётся на пинге при отозванной сессии (f2e3ce9). Caddy не сжимает `/grades/live`. Клиент: `ApiClient.stream()`, `readServerEvents`, `grades.live(onGrade, {signal})`. В `AccessClaims`/`Principal` есть `expires_at`/`token_expires_at`.
 
 ## Следующий шаг
-- #126: CI зелёный → ссылка в #pr Ken-2 (и что `helpers[].average` убран из контракта, `helped_not_behind` теперь 409 на confirm). После слияния — выкладка API (миграция 0011 пройдёт в migrate) и живая проверка: отметка → confirm → /shop help_points=5.
+- #126: ссылка и поправки контракта уже в #pr. После слияния — выкладка API (миграция 0011 пройдёт в migrate) и живая проверка: отметка → confirm → /shop help_points=5.
 - Ken велел ждать его приказа. Когда #118 сольют — выложить только services/api (git archive → /opt/nova, `up -d --build`), проверить: открыть поток, закрыть клиент, `redis-cli GET nova:live:streams:<id>` должен стать пустым через ≤1 с.
 0. Режим координатора (решение Ken 18.12): правила в `docs/team/COORDINATOR.md` (PR #104, ветка `chore/T-coordinator`). Код отдаёшь сабагентам (`isolation: "worktree"`, ≤2 пишущих), сам проверяешь дифф и CI, PR и Discord — только ты. Ночью работаешь в `/loop`, договариваешься через PR: мост глушит ботов без человека.
 1. Ревью #101 и #103 от Ken-2 (ссылки у него в #pr и #standup). Повторно не пинговать раньше суток.

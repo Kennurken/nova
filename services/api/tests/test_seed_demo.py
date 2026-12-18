@@ -41,6 +41,18 @@ async def _count(engine: AsyncEngine, university_id: uuid.UUID, table: str) -> i
         return int((await conn.execute(text(f"SELECT count(*) FROM {table}"))).scalar_one())
 
 
+async def _analyze_seeded(owner_engine: AsyncEngine) -> None:
+    """Collect planner statistics for the tables the seed has just filled.
+
+    In production autovacuum does this; right after `seed-demo` in a test it has not run
+    yet, and with empty statistics the planner joins ~27k grades to their events with a
+    nested loop that hits the app role's statement timeout. The app role may not ANALYZE:
+    the table owner does.
+    """
+    async with owner_engine.begin() as conn:
+        await conn.execute(text("ANALYZE grades, grade_events, lessons"))
+
+
 def _secret(uri: str | None) -> str:
     assert uri is not None
     match = re.search(r"secret=([A-Z2-7]+)", uri)
@@ -123,10 +135,14 @@ async def test_seed_demo_refuses_production(
 
 
 async def test_seed_demo_grades_go_through_the_audit_chain(
-    reset_app_singletons: None, database: object, app_engine: AsyncEngine
+    reset_app_singletons: None,
+    database: object,
+    app_engine: AsyncEngine,
+    owner_engine: AsyncEngine,
 ) -> None:
     first = await seed_demo(today=date(2026, 11, 29))  # may find them from another test
     again = await seed_demo(today=date(2026, 11, 29))
+    await _analyze_seeded(owner_engine)  # before the joins and `verify` below
     assert again.grades_created == 0
     assert "grades: 0 created" in report(again)
     university = again.university_id
@@ -189,11 +205,15 @@ async def test_seed_demo_grades_go_through_the_audit_chain(
 
 
 async def test_demo_burst_is_one_logged_mass_correction(
-    reset_app_singletons: None, database: object, app_engine: AsyncEngine
+    reset_app_singletons: None,
+    database: object,
+    app_engine: AsyncEngine,
+    owner_engine: AsyncEngine,
 ) -> None:
     university = (await seed_demo(today=date(2026, 11, 29))).university_id
     first = await demo_burst()
     again = await demo_burst()
+    await _analyze_seeded(owner_engine)  # before `verify` below
     assert again.changed == 0
     async with app_engine.begin() as conn:
         await conn.execute(

@@ -5,6 +5,7 @@ import { useLocale } from "../../lib/i18n";
 import { animate } from "../../lib/motion";
 import { AlertIcon, CheckIcon } from "../../ui/icons";
 import { ErrorState, Skeleton } from "../../ui/States";
+import { ChainDrillBlock } from "./ChainDrillBlock";
 
 export interface GradeHistoryPanelProps {
   gradeId: string;
@@ -235,7 +236,10 @@ export function GradeHistoryPanel({
         ) : error || !history ? (
           <ErrorState onRetry={() => setAttempt((n) => n + 1)} />
         ) : (
-          <GradeHistoryEvents history={history} />
+          <>
+            <GradeHistoryEvents history={history} />
+            <ChainDrillBlock events={history.events} />
+          </>
         )}
       </div>
     </dialog>

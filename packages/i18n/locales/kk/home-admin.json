@@ -17,6 +17,16 @@
       "resultBroken": "Тексеру аяқталды: тізбек № {seq} жазбада бұзылған.",
       "chainLabel": "Жазбалар тізбегінің буындары"
     },
+    "anomalies": {
+      "title": "Күдікті жаппай түзетулер",
+      "by": "{name}, {role}",
+      "period": "{started} – {ended}",
+      "changes": "Түзетулер",
+      "students": "Студенттер",
+      "groups": "Топтар",
+      "avgDelta": "Орташа өзгеріс",
+      "raisedLowered": "Көтерілді {raised}, төмендеді {lowered}"
+    },
     "glance": {
       "title": "Университет сандармен",
       "groups": "Топтар",

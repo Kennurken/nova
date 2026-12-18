@@ -171,5 +171,6 @@ export * from "./leads.js";
 export * from "./live.js";
 export * from "./profiles.js";
 export * from "./ratings.js";
+export * from "./shop.js";
 export * from "./structure.js";
 export * from "./students.js";

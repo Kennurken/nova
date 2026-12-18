@@ -543,3 +543,51 @@ async def test_tampering_by_the_owner_is_detected(
         await conn.execute(text("ALTER TABLE grades ENABLE TRIGGER grades_require_event"))
     chain = (await client.get("/grades/chain", headers=admin)).json()
     assert chain["unlogged_grades"] == 1
+
+
+async def test_unlogged_grades_are_counted_per_university(
+    client: httpx.AsyncClient, app_engine: AsyncEngine, owner_engine: AsyncEngine
+) -> None:
+    """A grade counts when its latest event differs from it or it has no event at all."""
+    world = await make_world(app_engine, owner_engine, second=True)
+    a, b = world.a, world.b
+    assert b is not None
+
+    async def grade(student: str, points: int, *, campus: Campus = a) -> uuid.UUID:
+        teacher, lesson = ("teacher_x", "a1_prog") if campus is a else ("teacher_z", "b1_econ")
+        response = await put_class(client, world, teacher, student, lesson, points, campus=campus)
+        assert response.status_code == 200, response.text
+        return uuid.UUID(response.json()["id"])
+
+    async def unlogged(campus: Campus) -> int:
+        response = await client.get("/grades/chain", headers=await world.h(client, campus.admin))
+        assert response.status_code == 200, response.text
+        return int(response.json()["unlogged_grades"])
+
+    # Logged: two events, the latest matches the points.
+    normal = await grade("student_a1", 70)
+    assert await grade("student_a1", 75) == normal
+    drifted = await grade("student_a1b", 60)
+    other = await grade("student_b1", 50, campus=b)
+    assert (await unlogged(a), await unlogged(b)) == (0, 0)
+
+    # The owner switches the trigger off: one grade drifts from its last event, one more
+    # grade appears without any event, and university B gets a drifted grade of its own.
+    async with owner_engine.begin() as conn:
+        await conn.execute(text("ALTER TABLE grades DISABLE TRIGGER grades_require_event"))
+        await set_tenant(conn, a.university_id)
+        await conn.execute(text("UPDATE grades SET points = 12 WHERE id = :g"), {"g": drifted})
+        await conn.execute(
+            text(
+                "INSERT INTO grades (university_id, student_id, group_id, term_id, subject_id,"
+                " kind, lesson_id, held_on, points)"
+                " SELECT university_id, student_id, group_id, term_id, subject_id, kind,"
+                " lesson_id, held_on - 7, 40 FROM grades WHERE id = :g"
+            ),
+            {"g": normal},
+        )
+        await set_tenant(conn, b.university_id)
+        await conn.execute(text("UPDATE grades SET points = 13 WHERE id = :g"), {"g": other})
+        await conn.execute(text("ALTER TABLE grades ENABLE TRIGGER grades_require_event"))
+
+    assert (await unlogged(a), await unlogged(b)) == (2, 1)

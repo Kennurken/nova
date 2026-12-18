@@ -4,8 +4,20 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { renderWithProviders } from "../../test/render";
 import { GradeHistoryPanel, shortHash } from "./GradeHistoryPanel";
 
-const { gradesApi } = vi.hoisted(() => ({ gradesApi: { history: vi.fn() } }));
-vi.mock("../../lib/authStore", () => ({ gradesApi }));
+const { gradesApi, authSnapshot } = vi.hoisted(() => ({
+  gradesApi: { history: vi.fn(), chainDrill: vi.fn() },
+  // `useSyncExternalStore` requires a referentially stable snapshot; a fresh object
+  // literal on every call would re-render forever.
+  authSnapshot: { status: "signed-out" as const, me: null },
+}));
+// `useAuth` (via `ChainDrillBlock`) reads the same module: a signed-out snapshot keeps
+// the drill block hidden here, same as a student would see on `/grades`.
+vi.mock("../../lib/authStore", () => ({
+  gradesApi,
+  isDemo: false,
+  getSnapshot: () => authSnapshot,
+  subscribe: () => () => undefined,
+}));
 
 const H1 = "a".repeat(58) + "111111";
 const H2 = "b".repeat(58) + "222222";

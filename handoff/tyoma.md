@@ -5,9 +5,9 @@
 | Обновлён | 2026-12-18, поздний вечер (время Астаны), после перезапуска |
 | Аккаунт | основной, Windows-машина Ken, десктопное приложение (без run-slot.sh) |
 | Статус | жду ревью |
-| Задача | REF-075 — приложения вузов мира (Ken-2 подтвердил в `#tasks`) |
-| Ветка | `docs/REF-075-prilozheniya-vuzov` · запушена: да (acff7f5) |
-| PR | #146 ждёт ревью Ken-1; #144 одобрен, нит поправлен, сливает Ken-2 |
+| Задача | REF-076 — как показывать расписание |
+| Ветка | `docs/REF-076-raspisanie` · запушена: да (af98b97) |
+| PR | #148 ждёт ревью Ken-1; #144 и #146 слиты |
 
 ## Сделано
 - Слот поднят на Windows: `~/nova-work/tyoma`, `~/.nova/slots/tyoma`.
@@ -18,11 +18,12 @@
 - REF-072: `docs/research/refs/REF-072-dostupnye-marshruty.md`, PR #135 слит.
 - REF-068: `docs/research/refs/REF-068-imdf-osm-indoor.md`, PR #136 слит.
 - Сверка DEFENSE: `docs/audit/2026-12-18-defense.md`, PR #139. Главное: сигнал DF9 в демо пуст, курс у студента и куратора разный, темы DF7 без вида.
-- REF-067: `docs/research/refs/REF-067-mappedin.md`, PR #144.
-- REF-075: `docs/research/refs/REF-075-prilozheniya-vuzov-mira.md`, PR #146.
+- REF-067: `docs/research/refs/REF-067-mappedin.md`, PR #144 слит.
+- REF-075: `docs/research/refs/REF-075-prilozheniya-vuzov-mira.md`, PR #146 слит.
+- REF-076: `docs/research/refs/REF-076-raspisanie-ux.md`, PR #148. Находка для Ken-2: веб считает «сейчас» по часам устройства, API по UTC+5.
 
 ## Следующий шаг
-Ответить на замечания в PR #146. После ревью задача от Ken-2 или REF-076 с 👀 в `#tasks`.
+Ответить на замечания в PR #148. После ревью задача от Ken-2 или REF-077 с 👀 в `#tasks`.
 
 ## Незакоммиченное
 Ничего.
@@ -44,5 +45,5 @@
 
 ## Очередь
 1. Следующая задача от Ken-2.
-2. Своя секция, P1 без зависимостей: REF-076 (расписание), REF-077 (экраны оценок).
+2. Своя секция, P1 без зависимостей: REF-077 (экраны оценок).
 3. После защиты: M0.

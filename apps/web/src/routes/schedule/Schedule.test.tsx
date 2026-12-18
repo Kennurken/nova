@@ -6,10 +6,11 @@ import { useLocale } from "../../lib/i18n";
 import { renderWithProviders } from "../../test/render";
 import { Schedule, shortName } from "./Schedule";
 
-const { structureApi } = vi.hoisted(() => ({
-  structureApi: { listTerms: vi.fn(), listLessons: vi.fn() },
+const { structureApi, bookingsApi } = vi.hoisted(() => ({
+  structureApi: { listTerms: vi.fn(), listLessons: vi.fn(), listRooms: vi.fn() },
+  bookingsApi: { mine: vi.fn() },
 }));
-vi.mock("../../lib/authStore", () => ({ structureApi }));
+vi.mock("../../lib/authStore", () => ({ structureApi, bookingsApi }));
 const auth = vi.hoisted(() => ({ me: null as null | Record<string, unknown> }));
 vi.mock("../../lib/useAuth", () => ({ useAuth: () => auth }));
 vi.mock("@tanstack/react-router", () => ({
@@ -70,6 +71,8 @@ beforeEach(() => {
       subject: { id: "s3", code: "WEB", name: "Веб" },
     }),
   ]);
+  bookingsApi.mine.mockResolvedValue([]);
+  structureApi.listRooms.mockResolvedValue([room]);
 });
 
 afterEach(() => {
@@ -161,6 +164,48 @@ describe("Schedule: a teacher", () => {
     renderWithProviders(<Schedule />);
     await screen.findByText("Идёт, до 11:20");
     expect(screen.getAllByText("Абенов Е. М.").length).toBeGreaterThan(0);
+  });
+});
+
+describe("Schedule: my bookings", () => {
+  it("shows a booker's active bookings with a link to the room", async () => {
+    auth.me = { id: "p1", kind: "user", role: "teacher" };
+    bookingsApi.mine.mockResolvedValue([
+      {
+        id: "bk1",
+        room_id: "r1",
+        date: "2026-12-09",
+        slot: 2,
+        starts_at: "17:00",
+        ends_at: "18:20",
+        purpose: "Консультация",
+        by: "Абенов Е.",
+        mine: true,
+      },
+    ]);
+    renderWithProviders(<Schedule />);
+    expect(await screen.findByText("Мои брони")).toBeTruthy();
+    expect(screen.getByText("Консультация")).toBeTruthy();
+    expect(screen.getByText("17:00–18:20")).toBeTruthy();
+    // The teacher's own lesson today is in the same room, so the plate's name repeats:
+    // the booking adds one more link to it, on top of the lesson's.
+    expect(screen.getAllByRole("link", { name: "Аудитория 201 на карте" }).length).toBeGreaterThan(
+      1,
+    );
+  });
+
+  it("shows nothing for a booker with no active booking", async () => {
+    auth.me = { id: "p1", kind: "user", role: "teacher" };
+    renderWithProviders(<Schedule />);
+    await screen.findByText("Идёт, до 11:20");
+    expect(screen.queryByText("Мои брони")).toBeNull();
+  });
+
+  it("never asks a student for bookings, who can't make any", async () => {
+    renderWithProviders(<Schedule />);
+    await screen.findByText("Идёт, до 11:20");
+    expect(bookingsApi.mine).not.toHaveBeenCalled();
+    expect(screen.queryByText("Мои брони")).toBeNull();
   });
 });
 

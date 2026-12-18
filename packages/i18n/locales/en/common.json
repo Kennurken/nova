@@ -314,7 +314,16 @@
       "gradeLabel": "{what}: {points}. Open history",
       "noGrades": "No grades in this subject yet.",
       "emptyTitle": "No subjects yet",
-      "emptyText": "Once your group has a timetable, your subjects and grades appear here."
+      "emptyText": "Once your group has a timetable, your subjects and grades appear here.",
+      "forecast": {
+        "title": "Exam forecast",
+        "examLabel": "Exam score",
+        "examValue": "{exam} points on the exam",
+        "result": "With {score} points you get {letter}",
+        "needTitle": "What each grade needs on the exam",
+        "needExam": "{letter} from {exam}",
+        "outOfReach": "{letter}: out of reach this term"
+      }
     }
   },
   "weekday": {
@@ -787,6 +796,9 @@
     "loadFailed": "Couldn't load the room's day",
     "noGrid": "The pair grid isn't set yet",
     "lede": "Take a free pair up to 30 days ahead",
+    "list": {
+      "title": "My bookings"
+    },
     "error": {
       "slot_taken": "Someone already took this pair, pick another",
       "too_many_bookings": "You already hold 10 upcoming bookings: cancel one to book another",

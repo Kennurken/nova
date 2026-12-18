@@ -50,6 +50,12 @@
       "midterm1": "Рубежный контроль 1",
       "midterm2": "Рубежный контроль 2",
       "exam": "Экзамен"
+    },
+    "signals": {
+      "title": "Падает средний балл",
+      "change": "{before} \u2192 {recent}",
+      "drop": "\u2212{drop}",
+      "write": "Написать в {service}"
     }
   }
 }

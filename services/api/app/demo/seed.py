@@ -27,6 +27,7 @@ from app.auth.models import User
 from app.auth.realm import USERS, audit, transaction
 from app.auth.roles import totp_required
 from app.bookings.models import PairSlot
+from app.db.session import allow_long_transaction
 from app.demo import data, grades
 from app.grades import chain
 from app.grades.models import CLASS, Grade
@@ -358,6 +359,9 @@ async def seed_demo(
         login=admin.login,
     )
     async with transaction(university_id) as db:
+        # Bulk work under the app role: hundreds of password hashes in the import and
+        # thousands of grade rows below outlast its per-request limits (OPT-007).
+        await allow_long_transaction(db)
         applied = await engine.apply(
             db, parsed_file(), actor=actor, client=None, file_name="seed-demo"
         )
@@ -373,6 +377,7 @@ async def seed_demo(
         await _seed_rooms(db)
     # Its own transaction: the grades need the structure committed above.
     async with transaction(university_id) as db:
+        await allow_long_transaction(db)
         result.grades_created = await _seed_grades(db, university_id, today or date.today())
     return result
 

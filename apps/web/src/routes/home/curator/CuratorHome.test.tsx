@@ -30,7 +30,10 @@ vi.mock("../../../lib/authStore", () => ({
   structureApi,
   gradesApi,
   studentsApi,
-  ratingsApi: {},
+  profilesApi: {},
+  // SignalsBlock (DF9) is covered by its own test file; kept quiet and empty here.
+  ratingsApi: { signals: vi.fn().mockResolvedValue({ entries: [] }) },
+  forecastApi: {},
   getSnapshot: () => ({ status: "signed-in", me: null }),
   subscribe: () => () => undefined,
 }));

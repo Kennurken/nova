@@ -3,6 +3,7 @@ import {
   createAuthApi,
   createGradesApi,
   createBookingsApi,
+  createForecastApi,
   createStructureApi,
   createLeadsApi,
   createProfilesApi,
@@ -94,6 +95,7 @@ export const bookingsApi = createBookingsApi(apiClient);
 export const studentsApi = createStudentsApi(apiClient);
 export const profilesApi = createProfilesApi(apiClient);
 export const ratingsApi = createRatingsApi(apiClient);
+export const forecastApi = createForecastApi(apiClient);
 export const leadsApi = createLeadsApi(apiClient);
 export const isDemo = isDemoMode;
 

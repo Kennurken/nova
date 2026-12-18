@@ -13,6 +13,7 @@
 | Apple HIG: [управление уведомлениями](https://developer.apple.com/design/human-interface-guidelines/managing-notifications), [уведомления](https://developer.apple.com/design/human-interface-guidelines/notifications) | четыре уровня срочности, тексты, приватность |
 | [App Store Review Guidelines](https://developer.apple.com/app-store/review/guidelines/), пункт 4.5.4 | что запрещено в push |
 | Android: [каналы](https://developer.android.com/develop/ui/views/notifications/channels), [разрешение](https://developer.android.com/develop/ui/views/notifications/notification-permission), [группы](https://developer.android.com/develop/ui/views/notifications/group), [дизайн](https://developer.android.com/design/ui/mobile/guides/home-screen/notifications) | каналы, важность, когда не слать |
+| FCM: [приоритет](https://firebase.google.com/docs/cloud-messaging/android-message-priority), [схлопывание](https://firebase.google.com/docs/cloud-messaging/customize-messages/collapsible-message-types), [поля сообщения](https://firebase.google.com/docs/reference/fcm/rest/v1/projects.messages); [APNs](https://developer.apple.com/documentation/usernotifications/sending-notification-requests-to-apns); Web Push: [RFC 8030](https://www.rfc-editor.org/rfc/rfc8030.html#section-5.4), [`tag`](https://developer.mozilla.org/en-US/docs/Web/API/Notification/tag) | как заменить прошлое уведомление, когда FCM понижает приоритет |
 | [Google Classroom: уведомления](https://support.google.com/edu/classroom/answer/6141557?hl=en) | виды уведомлений студента |
 | Slack: [настройка](https://slack.com/help/articles/201355156-Configure-your-Slack-notifications), [пауза и расписание](https://slack.com/help/articles/214908388-Pause-notifications-with-Do-Not-Disturb), [обзор](https://slack.com/help/articles/360025446073-Guide-to-Slack-notifications) | тихие часы, обход паузы |
 | Telegram: [тихие сообщения](https://telegram.org/blog/silent-messages-slow-mode), [звуки и паузы](https://telegram.org/blog/notifications-bots), [FAQ](https://telegram.org/faq) | доставка без звука, отключение чата |
@@ -84,7 +85,9 @@ Android прямо перечисляет, когда уведомление н�
 
 ## 6. Правила для `B4` и `M3`
 
-Числа в этом разделе наши, стартовые. В источниках таких лимитов нет, после пилота их надо пересмотреть.
+🧑‍⚖️ **Числа ждут `Ruling` Ken после защиты.** 60 секунд, 3 и 2 в день, сводка в 20:00, тишина 22:00–07:00 это наше предложение, в источниках таких лимитов нет. В `B4` это настройки вуза, а не константы в коде.
+
+**Всё считает сервер до отправки:** склейку, пределы, тихие часы и отключение по категориям. Приложение только показывает то, что пришло.
 
 ### Категории
 
@@ -94,6 +97,10 @@ Android прямо перечисляет, когда уведомление н�
 | **Срочно о паре** | отмена, перенос или другая аудитория, до пары не больше часа | HIGH | Time Sensitive | вкл |
 | **Расписание** | те же изменения, но позже чем через час | DEFAULT | Active | вкл |
 | **Сообщения куратора** | рассылка группе | DEFAULT | Active | вкл |
+
+**В «Срочно о паре» идут только отмена, перенос и другая аудитория.** Напоминания туда не кладём никогда. FCM ждёт, что сообщение с высоким приоритетом покажет уведомление, и понижает приоритет, если этого не происходит.
+
+Важность канала и приоритет доставки FCM это разные настройки. Обычный приоритет в спящем режиме телефона может задержать и оценку, поэтому приоритет остальных категорий решает REF-035.
 
 Напоминание «скоро пара» полезно не всем: по умолчанию выключено. Если делать, то позже и отдельным каналом.
 
@@ -109,6 +116,18 @@ Android прямо перечисляет, когда уведомление н�
 | Непрочитанное | не напоминаем второй раз |
 
 Склейка с ожиданием отличается от OPT-028: там первое уведомление уходит сразу. Если подождать минуту, опечатка «8 вместо 80», исправленная тут же, не напугает студента. На открытом экране оценка всё равно появится мгновенно (DF15), а письменный модуль идёт без ожидания.
+
+### Как заменить прошлое уведомление
+
+Один ключ на пару и дату, например `lesson-<id>-<дата>`, одинаковый во всех каналах доставки.
+
+| Куда | Уже показанное | Ещё не доставленное |
+| :--- | :--- | :--- |
+| Android (FCM) | `tag` | `collapse_key` |
+| iOS (APNs) | `apns-collapse-id` | не проверили |
+| PWA (Web Push) | `tag` в service worker | заголовок `Topic` |
+
+На Android главный здесь `tag`. `collapse_key` показанное уведомление не заменяет, ключей не больше четырёх на устройство, а сообщения вида `notification` его игнорируют. Поэтому ключ пары в `collapse_key` не кладём: там хватит одного ключа на категорию.
 
 ### Тихие часы
 
@@ -141,7 +160,7 @@ Android прямо перечисляет, когда уведомление н�
 
 Предложения лиду, в этом PR код и планы не трогаем.
 
-- **`B4`:** добавить таблицу категорий, тихие часы и пределы из раздела 6; настройки студента хранить на сервере.
+- **`B4`:** добавить таблицу категорий, ключ замены, тихие часы и пределы из раздела 6. Числа хранить в настройках вуза, выбор студента на сервере.
 - **OPT-028:** решить, ждать 60 секунд или слать первое сразу. Рекомендуем ждать.
 - **DSN-099:** каналов четыре, а не три: «Срочно о паре» отдельно.
 - **DSN-042:** в предпросмотре рассылки показать, что ночью она придёт в 07:00 и что предел на сегодня исчерпан.

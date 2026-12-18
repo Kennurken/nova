@@ -4,7 +4,7 @@ Fork of the official Discord channel plugin for Claude Code (Apache-2.0, see `LI
 
 ## Team setup
 
-The bridge reads its state from `NOVA_TEAM_STATE_DIR` (`tools/agents/run-slot.sh` sets it to `~/.nova/slots/<slot>/`): `.env` with `DISCORD_BOT_TOKEN` (mode 600), `access.json`, `team.json`. Start from `examples/team.ken-2.json` and `examples/access.ken-2.json`.
+The bridge reads its state from `NOVA_TEAM_STATE_DIR` (`tools/agents/run-slot.sh` sets it to `~/.nova/slots/<slot>/`): `.env` with `DISCORD_BOT_TOKEN` (mode 600), `access.json`, `team.json`. Start from `examples/team.ken-2.json` and `examples/access.ken-2.json` (slot `tyoma`: `examples/team.tyoma.json` and `examples/access.tyoma.json`, ready to copy as is).
 
 | Role | Who | What reaches the model |
 | :--- | :--- | :--- |

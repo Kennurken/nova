@@ -238,14 +238,12 @@ async def suggestions(user: Student, db: TenantSession) -> list[SuggestionOut]:
     group = await _group_of(db, user.account_id)
     if term is None or group is None:
         return []
-    mine = (
-        await db.execute(
-            select(Grade.subject_id, Subject.name, func.count(Grade.id), average_points())
-            .join(Subject, Subject.id == Grade.subject_id)
-            .where(Grade.student_id == user.account_id, Grade.term_id == term.id)
-            .group_by(Grade.subject_id, Subject.name)
-            .order_by(Subject.name, Grade.subject_id)
-        )
+    mine = await db.execute(
+        select(Grade.subject_id, Subject.name, func.count(Grade.id), average_points())
+        .join(Subject, Subject.id == Grade.subject_id)
+        .where(Grade.student_id == user.account_id, Grade.term_id == term.id)
+        .group_by(Grade.subject_id, Subject.name)
+        .order_by(Subject.name, Grade.subject_id)
     )
     behind = [
         (subject_id, name, average)

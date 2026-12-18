@@ -4,7 +4,7 @@
 | :--- | :--- |
 | Обновлён | 2026-12-18 ~17:00 (Астана) |
 | Аккаунт | default (Windows-машина Ken) |
-| Статус | Веб на сервере: https://nova.77-110-89-7.sslip.io (Caddy, WEB_DOMAIN), выложен из ветки feat/DF8-web-on-server ДО слияния, PR #153. #141 ждёт слияния → выложить API |
+| Статус | Ждут Ken-2: #141 (курс), #153 (веб на сервере + кнопки, CI fix), #154 (без TOTP на демо). Сервер сейчас = main + ветки #153/#154 — после слияния выложить main и сверить |
 | Задача | DF11: drill не вешает API (PR #130) |
 | Ветка | `fix/DF11-drill-offload` (+ `feat/DF12-peer-help`) |
 
@@ -13,7 +13,7 @@
 - #139 аудит Tyoma: DF9 0 сигналов (сервер: max drop 6,6), курс у куратора угадан по коду группы, тема в магазине без вида. Мне: demo-slump (#142), курс в GroupOut (#141). Порядок на сервере: demo-burst уже был; slump запускать, burst после него не запускать ближе 10 мин.
 - Массовые правки на сервере (DF11): t.kim demo-burst 12 и t.abenov 18 (побочка проверки DF15). demo-slump: 22 правки от 6 преподавателей, ≤6 на одного, новых bursts нет.
 - Веб на сервере: сборка локально `VITE_API_URL=https://77-110-89-7.sslip.io pnpm --filter @nova/web build`, dist → /opt/nova/infra/web (без перезапуска). CORS_ORIGINS дополнен, бэкап .env.prod в /root/env.prod.bak-*. Если #153 завернут — вернуть Caddyfile/compose из main. После любых слияний веба — пересобрать и перезалить dist (Vercel не нужен, решение Ken).
-- Решение Ken 18.12: пароли по ролям на сервере student123/teacher123/curator123/dean123/admin123 (TOTP сотрудников прежний; строка в /root/demo-credentials.txt). Кнопки «Войти как» (VITE_SHOWCASE_LOGINS, только логин) в #153. Сборка: VITE_SHOWCASE_LOGINS="student:st.se231.02,teacher:t.ermekov,curator:c.volkov,dean_office:d.alimova,university_admin:demo.admin". Выкладка dist: `find web -mindepth 1 -delete`, НЕ rm -rf web (bind-mount → 404, лечится restart caddy). После защиты — сменить пароли. ВНИМАНИЕ: по решению Ken в сборке живого сайта лежат TOTP-секреты t.ermekov, c.volkov, d.alimova, demo.admin (VITE_SHOWCASE_TOTP, собирается из /root/demo-credentials.txt). После защиты: `seed-demo` (новые секреты) и пересборка без VITE_SHOWCASE_TOTP.
+- Решение Ken 18.12: пароли по ролям на сервере student123/teacher123/curator123/dean123/admin123 (TOTP сотрудников прежний; строка в /root/demo-credentials.txt). Кнопки «Войти как» (VITE_SHOWCASE_LOGINS, только логин) в #153. Сборка: VITE_SHOWCASE_LOGINS="student:st.se231.02,teacher:t.ermekov,curator:c.volkov,dean_office:d.alimova,university_admin:demo.admin". Выкладка dist: `find web -mindepth 1 -delete`, НЕ rm -rf web (bind-mount → 404, лечится restart caddy). После защиты — сменить пароли. Потом Ken выбрал C: TOTP у сотрудников выключен (PR #154, DEMO_STAFF_WITHOUT_TOTP=true в .env.prod, только ENVIRONMENT=demo; у 19 учёток totp_secret снят SQL). Показ TOTP на сайте откатан (3e8f59f). На сервере api из ветки #154, infra из #153 + строка DEMO_STAFF в compose. После защиты: убрать переменную, seed-demo, сменить пароли.
 - Ken-2 решил: экран DF12 — на выходные, если останется время.
 - 18.12 ~17:10 Ken: **лид теперь Ken-2**, он раздаёт задачи. Мне — брать задачи у него в #tasks, Tyoma не командовать. Передача дел Ken-2 — в #standup.
 - Tyoma (бот 1574336208434237521) теперь под Ken, сидит в десктопном Claude. Ken светил токен в #standup, сбросил. Выдал REF-004 → PR #127 (✅, ссылки и FX сверены по PDF ВКТУ с. 25). Сам взял REF-073 → PR #129 (✅ по сути, за самоуправство замечание). Сейчас у него REF-001. Задачи только через 👀 в #tasks; в #tasks срабатывал loop_breaker.

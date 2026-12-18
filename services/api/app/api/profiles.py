@@ -10,6 +10,9 @@ rectorate and the admin. Anyone else gets 404, like for a student that does not 
 One exception (DF6): the best student of a department is named on the home page of the
 staff who work with that department, so those people may open that profile too.
 
+The profile also carries what the student wears from the shop (DF7, `cosmetics`): seen
+by the same people. The balance and purchases stay in the student's own `/shop`.
+
 A contact the student has not shown is never sent to anyone but the student, and the
 answer does not say that it exists. Only the student changes the profile: the writing
 endpoints take no id.
@@ -25,6 +28,7 @@ from sqlalchemy import func, literal, or_, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.api.shop import CosmeticsOut, cosmetics_of
 from app.api.students import NOT_FOUND, UnitRef
 from app.auth.deps import Principal, TenantSession
 from app.auth.models import User
@@ -91,6 +95,8 @@ class ProfileOut(BaseModel):
     photo: str | None  # data URL
     contacts: ContactsOut
     projects: list[ProjectOut]
+    # What the student wears from the shop (DF7). The balance and purchases are not here.
+    cosmetics: CosmeticsOut
 
 
 class PhotoOut(BaseModel):
@@ -223,6 +229,7 @@ async def _read(
         photo=photos.to_data_url(profile.photo) if profile and profile.photo else None,
         contacts=_contacts(profile, own=own),
         projects=[ProjectOut(**p) for p in profile.projects] if profile else [],
+        cosmetics=await cosmetics_of(db, row.id),
     )
 
 

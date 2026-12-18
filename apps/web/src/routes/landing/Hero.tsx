@@ -76,7 +76,7 @@ export function Hero() {
       >
         <div className="h-[9.5rem] stack:order-2 stack:h-[min(31rem,62dvh)]">
           <Suspense fallback={null}>
-            <ParticleStage words={words} dots={1100} className="size-full" />
+            <ParticleStage words={words} dots={4000} className="size-full" />
           </Suspense>
         </div>
         <div className="grid content-center gap-24">

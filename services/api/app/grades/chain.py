@@ -23,6 +23,7 @@ from datetime import UTC, date, datetime
 from typing import Any, Final
 
 from sqlalchemy import func, select, text
+from sqlalchemy.dialects.postgresql import distinct_on
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.grades.models import HASH_HEX_LEN, Grade, GradeEvent
@@ -162,17 +163,28 @@ def check_links(events: Iterable[GradeEvent], prev_hash: str, first_seq: int) ->
 
 
 async def _unlogged_grades(session: AsyncSession, university_id: uuid.UUID) -> int:
+    """Grades whose points differ from their latest event, or that have no event at all.
+
+    One pass over each table: the latest event of every grade (DISTINCT ON) joined to
+    the grades, not a subquery per grade, which on the demo university ran into the
+    app role's statement timeout.
+    """
     latest = (
-        select(GradeEvent.new_points)
-        .where(GradeEvent.university_id == university_id, GradeEvent.grade_id == Grade.id)
-        .order_by(GradeEvent.seq.desc())
-        .limit(1)
-        .scalar_subquery()
+        select(GradeEvent.grade_id, GradeEvent.new_points)
+        .ext(distinct_on(GradeEvent.grade_id))
+        .where(GradeEvent.university_id == university_id)
+        .order_by(GradeEvent.grade_id, GradeEvent.seq.desc())
+        .subquery("latest")
     )
     count = await session.scalar(
         select(func.count())
         .select_from(Grade)
-        .where(Grade.university_id == university_id, latest.is_distinct_from(Grade.points))
+        .outerjoin(latest, latest.c.grade_id == Grade.id)
+        .where(
+            Grade.university_id == university_id,
+            # No event: NULL is distinct from any points, so the grade counts.
+            latest.c.new_points.is_distinct_from(Grade.points),
+        )
     )
     return int(count or 0)
 

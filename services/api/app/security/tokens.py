@@ -13,7 +13,7 @@ import hashlib
 import hmac
 import secrets
 import uuid
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from typing import Any, Final, Literal
 
@@ -58,6 +58,8 @@ class AccessClaims:
     subject: uuid.UUID
     session_id: uuid.UUID
     university_id: uuid.UUID | None
+    # When the token stops being accepted (`exp`): long-lived responses end by then.
+    expires_at: datetime | None = field(default=None, compare=False)
 
 
 @dataclass(frozen=True)
@@ -127,6 +129,7 @@ def decode_access_token(token: str) -> AccessClaims:
             subject=uuid.UUID(payload["sub"]),
             session_id=uuid.UUID(payload["sid"]),
             university_id=_uni(payload.get("uni")),
+            expires_at=datetime.fromtimestamp(int(payload["exp"]), UTC),
         )
     except (KeyError, ValueError, TypeError) as exc:
         raise ApiError(401, "invalid_token", "Invalid or expired token") from exc

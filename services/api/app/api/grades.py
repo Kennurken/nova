@@ -7,6 +7,7 @@
 - `GET /grades/chain` walks the whole chain of the university.
 - `POST /grades/chain/drill` forges a copy of the chain and shows what catches it (DF11).
 - `GET /grades/anomalies` highlights mass corrections of grades (DF11).
+- `GET /grades/live` streams a student's new grades as server-sent events (DF15).
 
 Every write takes the university's chain lock first, then changes `grades` and appends
 the event in the same transaction: there is no code path that changes a grade without
@@ -14,22 +15,25 @@ an event, and the database refuses to commit one (trigger in migration 0005).
 """
 
 import uuid
+from collections.abc import AsyncIterator
 from datetime import UTC, date, datetime, timedelta
 from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends, Query, Request
+from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.auth.deps import Principal, TenantSession
+from app.auth.deps import Principal, TenantSession, session_still_valid
 from app.auth.models import User
 from app.auth.permissions import Permission, allowed, permit
 from app.auth.realm import ClientInfo
 from app.errors import ApiError, ErrorBody
-from app.grades import chain, trust
+from app.grades import chain, live, trust
 from app.grades.models import CLASS, MAX_POINTS, REASON_MAX, Grade, GradeEvent
 from app.grades.scope import may_teach, visible_grades, writes_everywhere
+from app.settings import get_settings
 from app.structure.models import GroupMember, Lesson, Term
 from app.structure.scope import visible_lessons
 from app.structure.weeks import education_week
@@ -50,6 +54,7 @@ NOT_YOUR_CLASS = ApiError(403, "forbidden", "Only the teacher of this class sets
 
 Reader = Annotated[Principal, Depends(permit(Permission.GRADES_READ))]
 Writer = Annotated[Principal, Depends(permit(Permission.GRADES_WRITE))]
+LiveReader = Annotated[Principal, Depends(permit(Permission.GRADES_LIVE))]
 ChainVerifier = Annotated[Principal, Depends(permit(Permission.GRADES_CHAIN_VERIFY))]
 
 Points = Annotated[int, Field(ge=0, le=MAX_POINTS)]
@@ -183,6 +188,16 @@ async def _save(
         user_agent=client.user_agent,
     )
     await db.refresh(grade)
+    university_id, student_id, payload = (
+        user.university_id,
+        grade.student_id,
+        _out(grade).model_dump_json(),
+    )
+
+    async def announce() -> None:
+        await live.publish(university_id, student_id, payload)
+
+    live.after_commit(db, announce)  # sent only once the grade is committed
     return grade
 
 
@@ -527,6 +542,46 @@ async def grade_anomalies(
         )
         for b in found
     ]
+
+
+@router.get(
+    "/live",
+    summary="My new grades as they are saved (server-sent events)",
+    response_class=StreamingResponse,
+    responses={200: {"content": {"text/event-stream": {}}}, 429: {"model": ErrorBody}},
+)
+async def live_grades(user: LiveReader) -> StreamingResponse:
+    assert user.university_id is not None  # noqa: S101
+    name = live.channel(user.university_id, user.account_id)
+    ttl = get_settings().access_token_ttl_seconds
+    if user.token_expires_at is not None:
+        # Never outlive the token that opened the stream.
+        ttl = min(ttl, int((user.token_expires_at - datetime.now(UTC)).total_seconds()))
+    if ttl <= 0:
+        raise ApiError(401, "invalid_token", "Invalid or expired token")
+    redis = live.client()
+    try:
+        await live.open_stream(redis, user.account_id, ttl)
+    except BaseException:
+        await redis.aclose()
+        raise
+
+    async def body() -> AsyncIterator[str]:
+        try:
+            async for chunk in live.events(
+                redis, name, lifetime=ttl, still_valid=lambda: session_still_valid(user)
+            ):
+                yield chunk
+        finally:
+            await live.close_stream(redis, user.account_id)
+            await redis.aclose()
+
+    return StreamingResponse(
+        body(),
+        media_type="text/event-stream",
+        # No caching, and no buffering in a proxy: each event goes out at once.
+        headers={"Cache-Control": "no-store", "X-Accel-Buffering": "no"},
+    )
 
 
 @router.get("/{grade_id}/history", summary="Who changed a grade, when and why")

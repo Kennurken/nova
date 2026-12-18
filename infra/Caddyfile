@@ -5,7 +5,10 @@
 # on its own, so nobody's address has to go to a third party.
 
 {$API_DOMAIN} {
-	encode zstd gzip
+	# Not the live stream (DF15): compression would hold small events back. Caddy itself
+	# flushes text/event-stream at once, so each grade goes out as it is saved.
+	@compressible not path /grades/live
+	encode @compressible zstd gzip
 
 	# Structure import allows up to 20 MB (IMPORT_MAX_BYTES); anything bigger stops here.
 	request_body {

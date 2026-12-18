@@ -47,13 +47,17 @@ def _mean(points: list[int]) -> Decimal:
     return exact.quantize(Decimal("0.1"), rounding=ROUND_HALF_UP)
 
 
+def recent_since(last: date) -> date:
+    """The first day of "recent" when the student's last graded class was on `last`."""
+    return last - timedelta(days=RECENT_DAYS - 1)
+
+
 def recent_change(grades: Iterable[tuple[date, int]]) -> Change | None:
     """`(held_on, points)` of one student's class grades in a term."""
     dated = list(grades)
     if not dated:
         return None
-    last = max(held_on for held_on, _ in dated)
-    since = last - timedelta(days=RECENT_DAYS - 1)
+    since = recent_since(max(held_on for held_on, _ in dated))
     recent = [points for held_on, points in dated if held_on >= since]
     before = [points for held_on, points in dated if held_on < since]
     if len(recent) < ENOUGH or len(before) < ENOUGH:

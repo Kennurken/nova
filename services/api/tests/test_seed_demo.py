@@ -2,6 +2,7 @@
 
 import re
 import uuid
+from collections import Counter
 from collections.abc import AsyncIterator
 from datetime import date
 
@@ -16,8 +17,18 @@ from app.demo import data, fixture
 from app.demo import grades as demo_grades
 from app.demo.burst import BURST_AGENT, SIZE, demo_burst
 from app.demo.seed import NotAllowedHere, report, seed_demo
-from app.grades import chain
+from app.demo.slump import (
+    MAX_PER_ACTOR,
+    SLUMP_AGENT,
+    STUDENTS,
+    TARGET_DROP,
+    UNTOUCHED,
+    demo_slump,
+)
+from app.demo.slump import report as slump_report
+from app.grades import chain, trust
 from app.main import create_app
+from app.ratings import signals
 from app.security import ratelimit
 from app.settings import get_settings
 from tests.auth_helpers import Account, bearer, client_for, sign_in
@@ -157,14 +168,15 @@ async def test_seed_demo_grades_go_through_the_audit_chain(
             text("SELECT set_config('app.university_id', :u, true)"), {"u": str(university)}
         )
         total = (await conn.execute(text("SELECT sum(points) FROM grades"))).scalar_one()
-        # `demo-burst` (DF11) may have run first: it raises a few grades on purpose.
+        # `demo-burst` (DF11) and `demo-slump` (DF9) may have run first: they change a few
+        # grades on purpose.
         burst = (
             await conn.execute(
                 text(
                     "SELECT coalesce(sum(new_points - old_points), 0) FROM grade_events"
-                    " WHERE user_agent = :a"
+                    " WHERE user_agent IN (:a, :b)"
                 ),
-                {"a": BURST_AGENT},
+                {"a": BURST_AGENT, "b": SLUMP_AGENT},
             )
         ).scalar_one()
     assert total - burst == sum(c["points"] for c in check)
@@ -183,9 +195,9 @@ async def test_seed_demo_grades_go_through_the_audit_chain(
                     "  e.actor_role, l.teacher_id"
                     " FROM grades g JOIN grade_events e ON e.grade_id = g.id"
                     " LEFT JOIN lessons l ON l.id = g.lesson_id"
-                    " WHERE e.user_agent <> :a"
+                    " WHERE e.user_agent NOT IN (:a, :b)"
                 ),
-                {"a": BURST_AGENT},
+                {"a": BURST_AGENT, "b": SLUMP_AGENT},
             )
         ).all()
     kinds = {r.kind for r in rows}
@@ -233,6 +245,89 @@ async def test_demo_burst_is_one_logged_mass_correction(
     assert len({r.actor_id for r in rows}) == 1
     assert all(r.actor_role == "teacher" and r.reason is None for r in rows)
     assert all(r.old_points < r.new_points for r in rows)
+
+    async with transaction(university) as db:
+        check = await chain.verify(db, university)
+    assert check.ok, check
+
+
+async def test_demo_slump_gives_the_curator_signals_without_a_mass_correction(
+    reset_app_singletons: None,
+    database: object,
+    app_engine: AsyncEngine,
+    owner_engine: AsyncEngine,
+) -> None:
+    university = (await seed_demo(today=date(2026, 11, 29))).university_id
+    first = await demo_slump()
+    again = await demo_slump()
+    await _analyze_seeded(owner_engine)  # before `verify` below
+    assert again.changed == 0
+    assert "nothing changed" in slump_report(again)
+    if first.changed:  # 0: another test ran it first
+        assert len(first.students) == STUDENTS
+        assert all(s.after.drop >= TARGET_DROP for s in first.students)
+        assert first.group_code is not None
+        assert first.group_code in slump_report(first)
+    async with app_engine.begin() as conn:
+        await conn.execute(
+            text("SELECT set_config('app.university_id', :u, true)"), {"u": str(university)}
+        )
+        rows = (
+            await conn.execute(
+                text(
+                    "SELECT e.actor_id, e.actor_role, e.old_points, e.new_points, e.reason,"
+                    "  e.student_id, e.group_id, e.term_id, e.seq, e.occurred_at,"
+                    "  l.teacher_id, u.login"
+                    " FROM grade_events e JOIN lessons l ON l.id = e.lesson_id"
+                    " JOIN users u ON u.id = e.student_id"
+                    " WHERE e.user_agent = :a"
+                ),
+                {"a": SLUMP_AGENT},
+            )
+        ).all()
+        assert rows
+        assert len({(r.group_id, r.term_id) for r in rows}) == 1
+        group_id, term_id = rows[0].group_id, rows[0].term_id
+        students = {r.student_id for r in rows}
+        grades = (
+            await conn.execute(
+                text(
+                    "SELECT student_id, held_on, points FROM grades WHERE group_id = :g"
+                    " AND term_id = :t AND kind = 'class' AND held_on IS NOT NULL"
+                ),
+                {"g": group_id, "t": term_id},
+            )
+        ).all()
+    assert len(students) == STUDENTS
+    assert not {r.login for r in rows} & UNTOUCHED
+    for r in rows:
+        assert r.actor_id == r.teacher_id  # the teacher of that class, as in the journal
+        assert r.actor_role == "teacher"
+        assert r.reason is None
+        assert r.new_points < r.old_points
+    assert max(Counter(r.actor_id for r in rows).values()) <= MAX_PER_ACTOR
+
+    # The curator's signal (`GET /ratings/groups/{id}/signals`) now shows all three.
+    found = signals.signals(
+        ((s, None) for s in students),
+        ((g.student_id, g.held_on, g.points) for g in grades),
+    )
+    assert {f.student_id for f in found} == students
+    # And this run alone is no mass correction (DF11).
+    corrections = [
+        trust.Correction(
+            seq=r.seq,
+            actor_id=r.actor_id,
+            actor_role=r.actor_role,
+            occurred_at=r.occurred_at,
+            student_id=r.student_id,
+            group_id=r.group_id,
+            old_points=r.old_points,
+            new_points=r.new_points,
+        )
+        for r in rows
+    ]
+    assert trust.bursts(corrections) == []
 
     async with transaction(university) as db:
         check = await chain.verify(db, university)

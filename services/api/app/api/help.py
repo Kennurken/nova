@@ -164,7 +164,7 @@ def _out(mark: PeerHelp, helper_name: str | None, helped_name: str | None, subje
 
 async def _list(db: AsyncSession, *conditions: ColumnElement[bool]) -> list[HelpOut]:
     rows = await db.execute(_marks().where(*conditions))
-    return [_out(*row) for row in rows.tuples()]
+    return [_out(*row) for row in rows]
 
 
 async def _one(db: AsyncSession, user: Principal, help_id: uuid.UUID) -> HelpOut:
@@ -210,7 +210,7 @@ async def _averages(
         )
         .group_by(Grade.student_id)
     )
-    return {student: (count, average) for student, count, average in rows.tuples()}
+    return {student: (count, average) for student, count, average in rows}
 
 
 async def _lock_helper(db: AsyncSession, helper_id: uuid.UUID) -> None:
@@ -246,7 +246,7 @@ async def suggestions(user: Student, db: TenantSession) -> list[SuggestionOut]:
             .group_by(Grade.subject_id, Subject.name)
             .order_by(Subject.name, Grade.subject_id)
         )
-    ).tuples()
+    )
     behind = [
         (subject_id, name, average)
         for subject_id, name, count, average in mine
@@ -272,7 +272,7 @@ async def suggestions(user: Student, db: TenantSession) -> list[SuggestionOut]:
         .having(strong >= rules.STRONG_FROM)
     )
     candidates: dict[uuid.UUID, list[rules.Candidate]] = {}
-    for subject_id, student_id, full_name, average in rows.tuples():
+    for subject_id, student_id, full_name, average in rows:
         candidates.setdefault(subject_id, []).append(
             rules.Candidate(student_id, full_name, average)
         )
@@ -470,7 +470,7 @@ async def revoke(help_id: uuid.UUID, user: Revoker, db: TenantSession) -> HelpOu
     ).first()
     if row is None:
         raise NOT_FOUND
-    mark, group_id, curator_id = row.tuple()
+    mark, group_id, curator_id = row
     teaches_subject = await db.scalar(
         select(Lesson.id)
         .where(

@@ -8,6 +8,7 @@ const { api } = vi.hoisted(() => ({
   api: {
     structure: { listTerms: vi.fn(), listLessons: vi.fn(), listSubjects: vi.fn() },
     grades: { list: vi.fn(), history: vi.fn() },
+    forecast: { mine: vi.fn() },
   },
 }));
 vi.mock("../../lib/authStore", () => ({
@@ -15,10 +16,32 @@ vi.mock("../../lib/authStore", () => ({
   structureApi: api.structure,
   gradesApi: api.grades,
   studentsApi: {},
+  profilesApi: {},
   ratingsApi: {},
+  forecastApi: api.forecast,
   getSnapshot: () => ({ status: "signed-in" }),
   subscribe: () => () => undefined,
 }));
+
+/** Same scale `GET /students/me/forecast` ships (`app/grades/final.py`): best first, F at 0. */
+const SCALE = {
+  admission_weight: 0.6,
+  exam_weight: 0.4,
+  pass_mark: 50,
+  letters: [
+    { letter: "A", from_score: 95 },
+    { letter: "A-", from_score: 90 },
+    { letter: "B+", from_score: 85 },
+    { letter: "B", from_score: 80 },
+    { letter: "B-", from_score: 75 },
+    { letter: "C+", from_score: 70 },
+    { letter: "C", from_score: 65 },
+    { letter: "C-", from_score: 60 },
+    { letter: "D+", from_score: 55 },
+    { letter: "D", from_score: 50 },
+    { letter: "F", from_score: 0 },
+  ],
+};
 
 const term = (id: string, name: string, current: boolean) => ({
   id,
@@ -66,6 +89,7 @@ beforeEach(() => {
     grade("c", 66, null, { kind: "midterm1", lesson_id: null }),
   ]);
   api.grades.history.mockResolvedValue({ events: [], intact: true });
+  api.forecast.mine.mockResolvedValue({ term_id: "fall", scale: SCALE, subjects: [] });
 });
 
 describe("StudentJournal", () => {
@@ -119,5 +143,63 @@ describe("StudentJournal", () => {
     renderWithProviders(<StudentJournal />);
     await userEvent.click(await screen.findByRole("button", { name: "Повторить" }));
     expect(await screen.findByText("Мои предметы")).toBeTruthy();
+  });
+
+  describe("the exam forecast (DF9)", () => {
+    const forecastOf = (over: Record<string, unknown>) => ({
+      term_id: "fall",
+      scale: SCALE,
+      subjects: [
+        {
+          subject_id: "alg",
+          subject_name: "Алгоритмы",
+          midterm1: 70,
+          midterm2: 80,
+          admission: 75,
+          admitted: true,
+          exam: null,
+          final: null,
+          letter: null,
+          needed: [
+            { letter: "D", exam: 50 },
+            { letter: "C", exam: 50 },
+            { letter: "B", exam: 88 },
+            { letter: "A", exam: null },
+          ],
+          ...over,
+        },
+      ],
+    });
+
+    it("moves the final score and the letter with the slider", async () => {
+      api.forecast.mine.mockResolvedValue(forecastOf({}));
+      renderWithProviders(<StudentJournal initial={{ subject: "alg" }} />);
+      const slider = await screen.findByLabelText("Балл за экзамен");
+      // 75 admission, 50 exam: 0.6*75 + 0.4*50 = 65 -> C.
+      expect(await screen.findByText("При 65,0 баллах — C")).toBeTruthy();
+      fireEvent.change(slider, { target: { value: "100" } });
+      // 0.6*75 + 0.4*100 = 85 -> B+.
+      expect(await screen.findByText("При 85,0 баллах — B+")).toBeTruthy();
+      expect(screen.getByText("B от 88 баллов")).toBeTruthy();
+      expect(screen.getByText("A: недостижимо в этом семестре")).toBeTruthy();
+    });
+
+    it("stays hidden without both midterms", async () => {
+      api.forecast.mine.mockResolvedValue(
+        forecastOf({ midterm2: null, admission: null, admitted: false, needed: [] }),
+      );
+      renderWithProviders(<StudentJournal initial={{ subject: "alg" }} />);
+      await screen.findByText("Алгоритмы");
+      expect(screen.queryByLabelText("Балл за экзамен")).toBeNull();
+    });
+
+    it("stays hidden once the exam is graded", async () => {
+      api.forecast.mine.mockResolvedValue(
+        forecastOf({ exam: 90, final: 81, letter: "B-" }),
+      );
+      renderWithProviders(<StudentJournal initial={{ subject: "alg" }} />);
+      await screen.findByText("Алгоритмы");
+      expect(screen.queryByLabelText("Балл за экзамен")).toBeNull();
+    });
   });
 });

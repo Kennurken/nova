@@ -314,7 +314,16 @@
       "gradeLabel": "{what}: {points}. Open history",
       "noGrades": "No grades in this subject yet.",
       "emptyTitle": "No subjects yet",
-      "emptyText": "Once your group has a timetable, your subjects and grades appear here."
+      "emptyText": "Once your group has a timetable, your subjects and grades appear here.",
+      "forecast": {
+        "title": "Exam forecast",
+        "examLabel": "Exam score",
+        "examValue": "{exam} points on the exam",
+        "result": "With {score} points you get {letter}",
+        "needTitle": "What each grade needs on the exam",
+        "needExam": "{letter} from {exam}",
+        "outOfReach": "{letter}: out of reach this term"
+      }
     }
   },
   "weekday": {

@@ -9,6 +9,7 @@ import { NewPasswordStep } from "./NewPasswordStep";
 import { RecoveryCodes } from "./RecoveryCodes";
 import { SignInLayout } from "./SignInLayout";
 import { DemoHintPlaceholder, QuickSignInPlaceholder } from "./DemoPlaceholders";
+import { SHOWCASE_ENABLED, ShowcaseSignIn } from "./ShowcaseSignIn";
 import { StepStage, type StageDirection } from "./StepStage";
 import { TotpStep } from "./TotpStep";
 
@@ -101,7 +102,9 @@ export function SignIn() {
                       <QuickSignIn login={current} onPick={fill} />
                     </Suspense>
                   )
-                : undefined
+                : SHOWCASE_ENABLED
+                  ? (current, fill) => <ShowcaseSignIn login={current} onPick={fill} />
+                  : undefined
             }
           />
         );

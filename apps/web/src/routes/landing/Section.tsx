@@ -17,7 +17,7 @@ export interface SectionProps {
   children: ReactNode;
 }
 
-/** One landing section: headline, optional lead, content. 56/64 px apart on phones, 96/112 on desktop. */
+/** One landing section: headline, optional lead, content. 40/48 px apart on phones, 72/88 on desktop. */
 export function Section({ id, title, lede, tone, children }: SectionProps) {
   return (
     <section
@@ -28,7 +28,7 @@ export function Section({ id, title, lede, tone, children }: SectionProps) {
       <div
         className={cx(
           SITE_WIDTH,
-          "grid gap-32 pt-[56px] pb-[64px] stack:pt-[96px] stack:pb-[112px]",
+          "grid gap-24 pt-[40px] pb-[48px] stack:pt-[72px] stack:pb-[88px]",
         )}
       >
         <Reveal className="grid max-w-[44rem] gap-12">

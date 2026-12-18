@@ -367,6 +367,10 @@
         "needExam": "{letter} from {exam}",
         "outOfReach": "{letter}: out of reach this term"
       },
+      "result": {
+        "title": "Subject result",
+        "admission": "Admission: {admission} points"
+      },
       "live": {
         "announcement": "New grade in {subject}: {points} points"
       }

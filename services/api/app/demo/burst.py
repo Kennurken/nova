@@ -37,7 +37,7 @@ class BurstResult:
     changed: int  # 0: already done before, or nothing low enough to raise
 
 
-async def _demo_university(db: AsyncSession) -> uuid.UUID:
+async def demo_university(db: AsyncSession) -> uuid.UUID:
     found = (
         await db.execute(
             text("SELECT id FROM platform_list_universities() WHERE slug = :s"), {"s": data.SLUG}
@@ -55,7 +55,9 @@ async def _burst(db: AsyncSession, university_id: uuid.UUID) -> BurstResult:
     )
     if done:
         return BurstResult(None, 0)
-    low = (Grade.kind == CLASS) & (Grade.points < LOW)
+    # Grades nobody has corrected yet: `demo-slump` (DF9) lowers some on purpose.
+    corrected = select(GradeEvent.grade_id).where(GradeEvent.old_points.is_not(None))
+    low = (Grade.kind == CLASS) & (Grade.points < LOW) & Grade.id.not_in(corrected)
     teacher = (
         await db.execute(
             select(User.id, User.login, User.role)
@@ -115,7 +117,7 @@ async def _burst(db: AsyncSession, university_id: uuid.UUID) -> BurstResult:
 async def demo_burst(*, force: bool = False) -> BurstResult:
     check_environment(force=force)
     async with transaction(None) as db:
-        university_id = await _demo_university(db)
+        university_id = await demo_university(db)
     async with transaction(university_id) as db:
         return await _burst(db, university_id)
 

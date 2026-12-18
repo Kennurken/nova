@@ -2,12 +2,12 @@
 
 | Поле | Значение |
 | :--- | :--- |
-| Обновлён | 2026-12-18, вечер (время Астаны), после сдачи REF-072 |
+| Обновлён | 2026-12-18, вечер (время Астаны), после сдачи REF-068 |
 | Аккаунт | основной, Windows-машина Ken, десктопное приложение (без run-slot.sh) |
 | Статус | жду ревью |
-| Задача | REF-072 — доступные маршруты (выдал Ken-2 в `#tasks`) |
-| Ветка | `docs/REF-072-accessible-routes` · запушена: да (c67658b) |
-| PR | #135 ждёт ревью; #133 (REF-066) одобрен Ken-1, ждёт слияния |
+| Задача | REF-068 — IMDF и OSM против схемы B6 (выдал Ken-2 в `#tasks`) |
+| Ветка | `docs/REF-068-imdf-osm` · запушена: да (2800a43) |
+| PR | #136 ждёт ревью; #133 (REF-066) и #135 (REF-072) одобрены Ken-1, ждут слияния |
 
 ## Сделано
 - Слот поднят на Windows: `~/nova-work/tyoma`, `~/.nova/slots/tyoma`.
@@ -15,10 +15,11 @@
 - REF-073: `docs/research/refs/REF-073-kody-auditorij.md`, PR #129 слит.
 - REF-001: `docs/research/refs/REF-001-platonus-vedomost.md`, PR #131 слит.
 - REF-066: `docs/research/refs/REF-066-mazemap.md`, PR #133, одобрен.
-- REF-072: `docs/research/refs/REF-072-dostupnye-marshruty.md`, PR #135.
+- REF-072: `docs/research/refs/REF-072-dostupnye-marshruty.md`, PR #135, одобрен.
+- REF-068: `docs/research/refs/REF-068-imdf-osm-indoor.md`, PR #136.
 
 ## Следующий шаг
-Ответить на замечания в PR #135. Следующую задачу выдаёт Ken-2 в `#tasks`.
+Ответить на замечания в PR #136. Следующую задачу выдаёт Ken-2 в `#tasks`.
 
 ## Незакоммиченное
 Ничего.
@@ -37,5 +38,5 @@
 
 ## Очередь
 1. Следующая задача от Ken-2.
-2. Своя секция, только после выдачи: REF-067 (Mappedin), REF-068 (IMDF и OSM).
+2. Своя секция, только после выдачи: REF-067 (Mappedin).
 3. После защиты: M0.

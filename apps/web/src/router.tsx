@@ -25,6 +25,7 @@ import {
   ProfileSkeleton,
   RatingSkeleton,
   RosterSkeleton,
+  ShopSkeleton,
   TableSkeleton,
   WeekSkeleton,
 } from "./ui/PageSkeletons";
@@ -129,6 +130,21 @@ const scheduleRoute = createRoute({
   ),
 }).lazy(withReload(() => import("./routes/schedule/schedule.lazy").then((module) => module.Route)));
 
+/** The cosmetics shop (DF7): students and group leaders only, everyone else back home. */
+const shopRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: "/shop",
+  pendingComponent: () => (
+    <PendingPage titleKey="shop.title">
+      <ShopSkeleton />
+    </PendingPage>
+  ),
+  beforeLoad: () => {
+    const { me } = getSnapshot();
+    if (!(me?.kind === "user" && isStudent(me.role))) throw redirect({ to: "/" });
+  },
+}).lazy(withReload(() => import("./routes/shop/shop.lazy").then((module) => module.Route)));
+
 const mapRoute = createRoute({
   getParentRoute: () => appRoute,
   path: "/map",
@@ -166,6 +182,7 @@ const routeTree = rootRoute.addChildren([
     profileRoute,
     ratingRoute,
     scheduleRoute,
+    shopRoute,
     mapRoute,
     mapEditRoute,
     kitRoute,

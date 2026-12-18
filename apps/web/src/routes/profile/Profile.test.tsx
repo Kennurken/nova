@@ -26,6 +26,7 @@ const EMPTY: ProfileOut = {
   photo: null,
   contacts: { github: null, linkedin: null, telegram: null, whatsapp: null },
   projects: [],
+  cosmetics: { theme: null, frame: null, portfolio: null },
 };
 const FULL: ProfileOut = {
   ...EMPTY,
@@ -64,6 +65,32 @@ describe("Profile", () => {
       "https://www.example.com/bus",
     );
     expect(screen.queryByRole("button", { name: "Изменить профиль" })).toBeNull();
+  });
+
+  it("shows the worn frame as a ring on the avatar, and the theme and portfolio as labels", async () => {
+    profilesApi.get.mockResolvedValue({
+      ...FULL,
+      cosmetics: { theme: "theme.midnight", frame: "frame.gold", portfolio: "portfolio.grid" },
+    });
+    renderWithProviders(<Profile studentId="s1" own={false} />);
+    await screen.findByRole("heading", { level: 1 });
+    expect(screen.getByText("Тема: Ночь")).toBeTruthy();
+    expect(screen.getByText("Портфолио: Сетка")).toBeTruthy();
+    const avatar = document.querySelector(
+      'span[aria-hidden="true"][translate="no"]',
+    ) as HTMLElement;
+    expect(avatar.className).toContain("ring-signal");
+  });
+
+  it("draws no ring and no labels without any cosmetics worn", async () => {
+    renderWithProviders(<Profile studentId="s1" own={false} />);
+    await screen.findByRole("heading", { level: 1 });
+    expect(screen.queryByText(/^Тема:/)).toBeNull();
+    expect(screen.queryByText(/^Портфолио:/)).toBeNull();
+    const avatar = document.querySelector(
+      'span[aria-hidden="true"][translate="no"]',
+    ) as HTMLElement;
+    expect(avatar.className).not.toContain("ring-");
   });
 
   it("tells the owner which contacts nobody else sees", async () => {

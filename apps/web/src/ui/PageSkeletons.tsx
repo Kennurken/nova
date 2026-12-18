@@ -265,6 +265,32 @@ export function RatingSkeleton() {
   );
 }
 
+/** The shop (DF7): the balance strip, then three rows of catalog cards. */
+export function ShopSkeleton() {
+  return (
+    <Loading className="grid max-w-content gap-24">
+      <div className="flex flex-wrap gap-32 rounded-lg border border-line bg-surface p-16">
+        {[0, 1, 2].map((i) => (
+          <div key={i} className="grid gap-8">
+            <Skeleton className="h-12 w-[5rem]" />
+            <Skeleton className="h-[28px] w-[3rem]" />
+          </div>
+        ))}
+      </div>
+      {[0, 1, 2].map((row) => (
+        <div key={row} className="grid gap-16">
+          <Skeleton className="h-16 w-[8rem]" />
+          <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
+            {[0, 1, 2, 3].map((i) => (
+              <Skeleton key={i} className="h-[96px] rounded-md" />
+            ))}
+          </div>
+        </div>
+      ))}
+    </Loading>
+  );
+}
+
 /** A screen still loading its code: its title at once, the body as a skeleton. */
 export function PendingPage({ titleKey, children }: { titleKey: MessageKey; children: ReactNode }) {
   const t = useT();

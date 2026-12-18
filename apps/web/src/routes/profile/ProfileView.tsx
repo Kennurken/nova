@@ -6,6 +6,7 @@ import { Button } from "../../ui/Button";
 import { PageHeader } from "../../ui/PageHeader";
 import { Panel } from "../../ui/Panel";
 import { EmptyState } from "../../ui/States";
+import { frameRing, itemName } from "../shop/catalog";
 
 function OutLink({ href, children }: { href: string; children: ReactNode }) {
   const { t } = useLocale();
@@ -53,11 +54,18 @@ export function ProfileView({
     profile.group_code,
     profile.course === null ? null : t("profile.course", { course: profile.course }),
   ].filter(Boolean);
+  // Pure decoration from the shop (DF7): never changes a grade, an average or a place.
+  const { theme, portfolio } = profile.cosmetics;
 
   return (
     <div className="max-w-content">
       <div className="flex items-start gap-16 stack:gap-24">
-        <Avatar name={name} photo={profile.photo} className="w-[72px] stack:w-[112px]" />
+        <Avatar
+          name={name}
+          photo={profile.photo}
+          ring={frameRing(profile.cosmetics.frame)}
+          className="w-[72px] stack:w-[112px]"
+        />
         {/* Beside the photo a phone has room for a long surname only in a smaller size. */}
         <div className="min-w-0 flex-1 max-phone:[&_h1]:text-brand [&_h1]:[overflow-wrap:anywhere]">
           <PageHeader
@@ -69,6 +77,18 @@ export function ProfileView({
                   <span className="block">{profile.department.name}</span>
                 ) : null}
                 {profile.faculty ? <span className="block">{profile.faculty.name}</span> : null}
+                {theme || portfolio ? (
+                  <span className="mt-4 flex flex-wrap gap-x-12 gap-y-2 text-small">
+                    {theme ? (
+                      <span>{t("profile.cosmetics.theme", { name: itemName(t, theme) })}</span>
+                    ) : null}
+                    {portfolio ? (
+                      <span>
+                        {t("profile.cosmetics.portfolio", { name: itemName(t, portfolio) })}
+                      </span>
+                    ) : null}
+                  </span>
+                ) : null}
               </>
             }
             actions={

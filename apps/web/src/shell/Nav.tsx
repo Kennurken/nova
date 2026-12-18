@@ -8,12 +8,14 @@ import { supportsRouteTransitions } from "./routeMotion";
 
 /** The product's screens. `/_kit` (components) stays reachable by address, not from here (A17). */
 const NAV_ITEMS = [
-  { to: "/", key: "home" },
-  { to: "/grades", key: "grades" },
-  { to: "/students", key: "students" },
-  { to: "/rating", key: "rating" },
-  { to: "/schedule", key: "schedule" },
-  { to: "/map", key: "map" },
+  { to: "/", key: "home", studentOnly: false },
+  { to: "/grades", key: "grades", studentOnly: false },
+  { to: "/students", key: "students", studentOnly: false },
+  { to: "/rating", key: "rating", studentOnly: false },
+  { to: "/schedule", key: "schedule", studentOnly: false },
+  // The shop (DF7) is a student's and a group leader's own, same right as `shop:use`.
+  { to: "/shop", key: "shop", studentOnly: true },
+  { to: "/map", key: "map", studentOnly: false },
 ] as const;
 
 export const railFocus = "focus-visible:outline-on-rail";
@@ -99,11 +101,13 @@ export function NavList({
   }, []);
 
   const sidebar = variant === "sidebar";
+  // The shop is a student's and a group leader's own: everyone else never sees the entry.
+  const items = NAV_ITEMS.filter((item) => !item.studentOnly || isStudent(me?.role));
 
   return (
     <nav aria-label={t("nav.label")}>
       <ul ref={list} className="relative grid gap-4">
-        {NAV_ITEMS.map((item) => (
+        {items.map((item) => (
           <li key={item.to}>
             <NavLink to={item.to} marker={!sidebar} onNavigate={onNavigate}>
               {/* A student's only group is their own: the same screen, named for them. */}

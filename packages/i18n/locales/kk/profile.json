@@ -12,6 +12,10 @@
     "contacts": "Байланыс",
     "projects": "Жобалар",
     "onlyYou": "Тек сізге көрінеді",
+    "cosmetics": {
+      "theme": "Тақырып: {name}",
+      "portfolio": "Портфолио: {name}"
+    },
     "newTab": "жаңа қойындыда ашылады",
     "aboutEmpty": "Әзірге ештеңе жазылмаған.",
     "contactsEmpty": "Байланыс деректері жоқ.",

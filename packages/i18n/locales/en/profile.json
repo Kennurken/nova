@@ -12,6 +12,10 @@
     "contacts": "Contacts",
     "projects": "Projects",
     "onlyYou": "Only you see this",
+    "cosmetics": {
+      "theme": "Theme: {name}",
+      "portfolio": "Portfolio: {name}"
+    },
     "newTab": "opens in a new tab",
     "aboutEmpty": "Nothing written yet.",
     "contactsEmpty": "No contacts.",

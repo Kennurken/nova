@@ -9,7 +9,7 @@
  * strings held in memory, same spirit as everything else here being fictional data.
  */
 
-import type { FloorPlanIn, RoomSlotOut } from "@nova/api-client";
+import type { FloorPlanIn, ItemKind, RoomSlotOut } from "@nova/api-client";
 import { isAtLeast, type UniversityRole } from "@nova/types";
 import {
   DEMO_ACCOUNTS,
@@ -25,6 +25,7 @@ import { uuidFor } from "./ids";
 import { createProfileStore } from "./profiles";
 import { localeOf, localizeBody, personName } from "./localize";
 import { LOW_AVERAGE, MIN_GRADES, asClassmate, departmentBest, groupRating } from "./rating";
+import { createShopStore, ShopError } from "./shop";
 import { DROP_POINTS, ENOUGH, RECENT_DAYS, groupSignals } from "./signals";
 import {
   GROUPS,
@@ -607,6 +608,21 @@ const ROUTES: Record<string, Handler> = {
     profiles.removePhoto(studentSelf(headers).id);
   },
 
+  // DF7: the cosmetics shop. Students and group leaders only, and only their own shop.
+  "GET /shop": (_body, headers) => asShopper(headers, (id) => shop.my(id)),
+
+  "POST /shop/purchases": (body, headers) =>
+    asShopper(headers, (id) => shop.buy(id, String(body["item_id"] ?? ""))),
+
+  "PUT /shop/equipped": (body, headers) =>
+    asShopper(headers, (id) =>
+      shop.equip(
+        id,
+        body["kind"] as ItemKind,
+        body["item_id"] === null ? null : String(body["item_id"] ?? ""),
+      ),
+    ),
+
   "GET /students": (_body, headers, url) => {
     const actor = bearerLogin(headers);
     const q = (url.searchParams.get("q") ?? "").trim().toLowerCase();
@@ -709,6 +725,7 @@ function studentOut(s: (typeof STUDENTS)[number]) {
 }
 
 const profiles = createProfileStore(PROFILES);
+const shop = createShopStore();
 
 /** The signed-in student; everyone else is refused, as `profile:edit` does. */
 function studentSelf(headers: Headers) {
@@ -729,7 +746,20 @@ function profileOut(id: string, groupId: string, own: boolean) {
     department: place?.department ?? null,
     faculty: place?.faculty ?? null,
     ...profiles.read(id, own),
+    // DF7: what the student wears, shown to anyone who may see the profile, not just them.
+    cosmetics: shop.cosmeticsOf(id),
   };
+}
+
+/** `asShopper` runs a shop call as the signed-in student, turning its errors into API ones. */
+function asShopper<T>(headers: Headers, run: (studentId: string) => T): T {
+  const { id } = studentSelf(headers);
+  try {
+    return run(id);
+  } catch (error) {
+    if (error instanceof ShopError) throw new MockError(error.status, error.code, error.message);
+    throw error;
+  }
 }
 
 function notFound(): never {

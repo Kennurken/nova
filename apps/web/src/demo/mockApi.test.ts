@@ -680,6 +680,91 @@ describe("student profiles (DF5)", () => {
   });
 });
 
+interface ShopSeen {
+  earned: number;
+  spent: number;
+  balance: number;
+  items: { id: string; kind: string; price: number; owned: boolean }[];
+  equipped: { theme: string | null; frame: string | null; portfolio: string | null };
+}
+
+describe("shop (DF7)", () => {
+  it("answers only students and group leaders, their own shop", async () => {
+    const teacher = await signIn("t.abenov");
+    expect((await send("GET", "/shop", teacher)).status).toBe(403);
+    const student = await signIn("st.se241.01");
+    expect((await send("GET", "/shop", student)).status).toBe(200);
+  });
+
+  it("counts earned points from the student's own class grades, same as the API's rule", async () => {
+    const token = await signIn("st.se241.01");
+    const me = await send("GET", "/students/me/profile", token);
+    const studentId = (me.body as { student_id: string }).student_id;
+    const { earnedFor } = await import("./shop");
+    const shop = (await send("GET", "/shop", token)).body as ShopSeen;
+    expect(shop.earned).toBe(earnedFor(studentId));
+    expect(shop.spent).toBe(0);
+    expect(shop.balance).toBe(shop.earned);
+    expect(shop.items).toHaveLength(12);
+    expect(shop.items.every((item) => !item.owned)).toBe(true);
+  });
+
+  it("buys, refuses a second purchase and an unknown item, then wears and takes off", async () => {
+    const token = await signIn("st.se241.02");
+    const bought = (await send("POST", "/shop/purchases", token, { item_id: "theme.midnight" }))
+      .body as ShopSeen;
+    expect(bought.spent).toBe(10);
+    expect(bought.items.find((i) => i.id === "theme.midnight")?.owned).toBe(true);
+
+    const again = await send("POST", "/shop/purchases", token, { item_id: "theme.midnight" });
+    expect(again.status).toBe(409);
+    expect((again.body as { code: string }).code).toBe("already_owned");
+
+    const unknown = await send("POST", "/shop/purchases", token, { item_id: "theme.nope" });
+    expect(unknown.status).toBe(422);
+    expect((unknown.body as { code: string }).code).toBe("item_unknown");
+
+    const wrongKind = await send("PUT", "/shop/equipped", token, {
+      kind: "frame",
+      item_id: "theme.midnight",
+    });
+    expect(wrongKind.status).toBe(422);
+    expect((wrongKind.body as { code: string }).code).toBe("wrong_kind");
+
+    const notOwned = await send("PUT", "/shop/equipped", token, {
+      kind: "frame",
+      item_id: "frame.gold",
+    });
+    expect(notOwned.status).toBe(409);
+    expect((notOwned.body as { code: string }).code).toBe("not_owned");
+
+    const equipped = (
+      await send("PUT", "/shop/equipped", token, { kind: "theme", item_id: "theme.midnight" })
+    ).body as ShopSeen;
+    expect(equipped.equipped.theme).toBe("theme.midnight");
+
+    const unequipped = (
+      await send("PUT", "/shop/equipped", token, { kind: "theme", item_id: null })
+    ).body as ShopSeen;
+    expect(unequipped.equipped.theme).toBeNull();
+  });
+
+  it("shows what a student wears on the profile to anyone who may see it, not only them", async () => {
+    const token = await signIn("st.se241.01");
+    await send("POST", "/shop/purchases", token, { item_id: "frame.simple" });
+    await send("PUT", "/shop/equipped", token, { kind: "frame", item_id: "frame.simple" });
+    const own = await send("GET", "/students/me/profile", token);
+    const studentId = (own.body as { student_id: string }).student_id;
+    expect((own.body as { cosmetics: { frame: string | null } }).cosmetics.frame).toBe(
+      "frame.simple",
+    );
+    const seen = await send("GET", `/students/${studentId}/profile`, await signIn("demo.admin"));
+    expect((seen.body as { cosmetics: { frame: string | null } }).cosmetics.frame).toBe(
+      "frame.simple",
+    );
+  });
+});
+
 describe("rating (DF6)", () => {
   interface Row {
     student_id: string;

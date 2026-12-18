@@ -154,9 +154,14 @@ export function CampusMap() {
         const [lessons, slots, plans] = await Promise.all([
           term ? structureApi.listLessons({ term_id: term.id }) : [],
           term ? structureApi.listRoomOccupancy({ term_id: term.id }) : [],
-          Promise.all(buildings.map((b) => structureApi.listFloorPlans(b.id))).then((lists) =>
-            lists.flat(),
-          ),
+          // A building with no drawn plan yet (B6 isn't built on every server): the auto
+          // layout from room numbers already covers that case, so a failed fetch here
+          // reads the same as an empty list, not a reason to fail the whole page.
+          Promise.all(
+            buildings.map((b) =>
+              structureApi.listFloorPlans(b.id).catch(() => [] as FloorPlanOut[]),
+            ),
+          ).then((lists) => lists.flat()),
         ]);
         if (cancelled) return;
         setFailed(false);

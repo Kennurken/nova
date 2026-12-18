@@ -178,11 +178,8 @@ async def test_suggestions(
             "subject_name": "Programming",
             "my_average": 45.0,
             "helpers": [
-                {
-                    "student_id": str(a.student_a1.id),
-                    "full_name": world.names[a.student_a1.id],
-                    "average": 85.0,
-                }
+                # No average: classmates' grades stay hidden from a student.
+                {"student_id": str(a.student_a1.id), "full_name": world.names[a.student_a1.id]}
             ],
         }
     ]
@@ -199,11 +196,8 @@ async def test_suggestions(
     await grade(client, world, edge, (75,))
     await grade(client, world, weak, (74,))
     helpers = (await get(client, world, a.student_a1b, "/help/suggestions"))[0]["helpers"]
-    assert [(h["student_id"], h["average"]) for h in helpers] == [
-        (str(best.id), 95.0),
-        (str(a.student_a1.id), 85.0),
-        (str(good.id), 76.0),
-    ]
+    assert [h["student_id"] for h in helpers] == [str(best.id), str(a.student_a1.id), str(good.id)]
+    assert all(set(h) == {"student_id", "full_name"} for h in helpers)
 
     # Behind in a subject with no strong classmate: listed with nobody.
     await grade(client, world, a.student_a1b, (20,), "math")
@@ -299,21 +293,11 @@ async def test_claim_refusals(
         422,
         "helper_too_weak",
     )
-    # No MATH grades of the helper yet; then the helped one has none, then 60.0.
-    math = a.subj_math
-    assert code(await claim(client, world, a.student_a1, a.student_a1b, math)) == (
+    # No MATH grades of the helper yet. (Whether the helped one is behind is never told
+    # to the helper: see test_a_classmate_not_behind_cannot_confirm.)
+    assert code(await claim(client, world, a.student_a1, a.student_a1b, a.subj_math)) == (
         422,
         "helper_too_weak",
-    )
-    await grade(client, world, a.student_a1, (90,), "math")
-    assert code(await claim(client, world, a.student_a1, a.student_a1b, math)) == (
-        422,
-        "helped_not_behind",
-    )
-    await grade(client, world, a.student_a1b, (60,), "math")
-    assert code(await claim(client, world, a.student_a1, a.student_a1b, math)) == (
-        422,
-        "helped_not_behind",
     )
 
     # Unknown, or of another university: the same 404.
@@ -333,6 +317,30 @@ async def test_claim_refusals(
     extra = await claim(client, world, a.student_a1, a.student_a1b, status="confirmed")
     assert extra.status_code == 422  # the status is never taken from the client
     assert await marks(app_engine, a.university_id) == 0
+
+
+async def test_a_classmate_not_behind_cannot_confirm(
+    client: httpx.AsyncClient, world: World
+) -> None:
+    """The helper's answer is the same whether the classmate is behind or not; only the
+    helped person learns that their own average blocks the confirmation."""
+    a = world.a
+    await grade(client, world, a.student_a1, (90,), "math")
+    await grade(client, world, a.student_a1b, (60,), "math")  # 60.0: not behind
+
+    made = await claim(client, world, a.student_a1, a.student_a1b, a.subj_math)
+    assert made.status_code == 201, made.text
+    assert (made.json()["status"], made.json()["points"]) == ("pending", 0)
+
+    mark = made.json()["id"]
+    assert code(await act(client, world, a.student_a1b, mark, "confirm")) == (
+        409,
+        "helped_not_behind",
+    )
+    declined = await act(client, world, a.student_a1b, mark, "decline")
+    assert (declined.status_code, declined.json()["status"]) == (200, "declined")
+    shop = await get(client, world, a.student_a1, "/shop")
+    assert shop["help_points"] == 0
 
 
 # --- how often --------------------------------------------------------------------------

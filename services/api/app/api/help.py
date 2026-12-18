@@ -6,7 +6,8 @@ Students and group leaders, their own marks only:
   strong in it, the best first.
 - `POST /help` `{helped_id, subject_id, note?}`: mark that I helped; 201, pending.
 - `GET /help/mine`: marks I gave and marks I received in the current term.
-- `POST /help/{id}/confirm`, `POST /help/{id}/decline`: the helped person decides.
+- `POST /help/{id}/confirm`, `POST /help/{id}/decline`: the helped person decides; a
+  confirmation needs them to be behind in the subject (409 `helped_not_behind`).
 - `DELETE /help/{id}`: the helper withdraws a pending mark; 204.
 
 Staff:
@@ -64,8 +65,12 @@ _CLAIM_MESSAGES: dict[rules.ClaimProblem, str] = {
     "self_help": "You cannot mark help to yourself",
     "not_same_group": "You can mark help only to a classmate of your group",
     "helper_too_weak": f"Your average in this subject is below {rules.STRONG_FROM}",
-    "helped_not_behind": f"This classmate is not below {rules.BEHIND_BELOW} in this subject",
 }
+NOT_BEHIND = ApiError(
+    409,
+    "helped_not_behind",
+    f"Your average in this subject is not below {rules.BEHIND_BELOW}: decline this mark",
+)
 _LIMIT_MESSAGES: dict[rules.LimitProblem, str] = {
     "pair_cooldown": "You already marked help to this classmate in the last 7 days",
     "weekly_limit": f"At most {rules.WEEKLY_MARKS} marks of help a week",
@@ -100,9 +105,10 @@ class MineOut(BaseModel):
 
 
 class HelperOut(BaseModel):
+    """A strong classmate. No average: classmates' grades stay hidden from students."""
+
     student_id: uuid.UUID
     full_name: str | None
-    average: float
 
 
 class SuggestionOut(BaseModel):
@@ -276,7 +282,7 @@ async def suggestions(user: Student, db: TenantSession) -> list[SuggestionOut]:
             subject_name=name,
             my_average=float(average),
             helpers=[
-                HelperOut(student_id=c.student_id, full_name=c.full_name, average=float(c.average))
+                HelperOut(student_id=c.student_id, full_name=c.full_name)
                 for c in rules.pick_helpers(candidates.get(subject_id, []))
             ],
         )
@@ -306,13 +312,12 @@ async def claim(body: ClaimIn, user: Student, db: TenantSession) -> HelpOut:
     term = await _current_term(db)
     helper_group = await _group_of(db, user.account_id)
     helped_group = await _group_of(db, body.helped_id)
+    # Only the helper's own average: the helped one's is checked at confirmation, so an
+    # answer here never tells the helper whether a classmate is behind.
     averages = (
-        {}
-        if term is None
-        else await _averages(db, term.id, body.subject_id, [user.account_id, body.helped_id])
+        {} if term is None else await _averages(db, term.id, body.subject_id, [user.account_id])
     )
     _, helper_average = averages.get(user.account_id, (0, None))
-    helped_grades, helped_average = averages.get(body.helped_id, (0, None))
     problem = rules.claim_problem(
         rules.Claim(
             helper_id=user.account_id,
@@ -320,8 +325,6 @@ async def claim(body: ClaimIn, user: Student, db: TenantSession) -> HelpOut:
             helper_group=helper_group,
             helped_group=helped_group,
             helper_average=helper_average,
-            helped_average=helped_average,
-            helped_grades=helped_grades,
         )
     )
     if problem is not None:
@@ -383,6 +386,14 @@ async def _decide(
         raise NOT_FOUND
     if not rules.decidable(mark.status):
         raise NOT_PENDING
+    if to == "confirmed":
+        term = await _current_term(db)
+        averages = (
+            {} if term is None else await _averages(db, term.id, mark.subject_id, [mark.helped_id])
+        )
+        grades, average = averages.get(mark.helped_id, (0, None))
+        if not rules.confirmable(average, grades):
+            raise NOT_BEHIND
     mark.status = to
     mark.decided_at = _now()
     return await _one(db, user, mark.id)

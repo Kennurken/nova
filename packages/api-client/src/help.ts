@@ -33,7 +33,6 @@ export interface HelpMineOut {
 export interface HelpSuggestedHelper {
   student_id: string;
   full_name: string | null;
-  average: number;
 }
 
 /** A subject where I am behind, with up to three strong classmates, the best first. */
@@ -52,9 +51,10 @@ export interface HelpClaimIn {
 }
 
 /**
- * Error codes of `/help/*`: `self_help`, `not_same_group`, `helper_too_weak`,
- * `helped_not_behind` (422 on claim); `pair_cooldown`, `weekly_limit` (409 on claim);
- * `not_pending` (409 on confirm, decline, withdraw); `not_revocable` (409 on revoke).
+ * Error codes of `/help/*`: `self_help`, `not_same_group`, `helper_too_weak` (422 on claim);
+ * `pair_cooldown`, `weekly_limit` (409 on claim);
+ * `not_pending` (409 on confirm, decline, withdraw); `helped_not_behind` (409 on confirm:
+ * my own average is not below 60, so I can only decline); `not_revocable` (409 on revoke).
  */
 export type HelpErrorCode =
   | "self_help"

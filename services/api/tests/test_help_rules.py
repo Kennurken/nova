@@ -18,8 +18,6 @@ GOOD = rules.Claim(
     helper_group=GROUP,
     helped_group=GROUP,
     helper_average=Decimal("85.0"),
-    helped_average=Decimal("45.0"),
-    helped_grades=2,
 )
 
 
@@ -47,12 +45,9 @@ def test_a_good_claim() -> None:
         ({"helper_group": None, "helped_group": None}, "not_same_group"),
         ({"helper_average": None}, "helper_too_weak"),
         ({"helper_average": Decimal("74.9")}, "helper_too_weak"),
-        ({"helped_average": Decimal("60.0")}, "helped_not_behind"),
-        ({"helped_average": None, "helped_grades": 0}, "helped_not_behind"),
         # Self help wins over everything else, then the group, then the helper.
         ({"helped_id": ME, "helper_average": None}, "self_help"),
         ({"helped_group": OTHER_GROUP, "helper_average": None}, "not_same_group"),
-        ({"helper_average": Decimal(10), "helped_average": Decimal(90)}, "helper_too_weak"),
     ],
 )
 def test_claim_problems(change: dict[str, object], problem: str) -> None:
@@ -67,6 +62,12 @@ def test_edges_of_strong_and_behind() -> None:
     assert not rules.behind(Decimal("60.0"), 3)
     assert not rules.behind(Decimal("0"), 0)  # no grades: nobody is behind
     assert not rules.behind(None, 0)
+
+
+def test_only_a_classmate_behind_can_confirm() -> None:
+    assert rules.confirmable(Decimal("45.0"), 2)
+    assert not rules.confirmable(Decimal("60.0"), 2)
+    assert not rules.confirmable(None, 0)
 
 
 @pytest.mark.parametrize(

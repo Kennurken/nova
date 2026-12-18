@@ -6,10 +6,14 @@ Owner's ruling of 2026-12-18, variant A (docs/DECISIONS.md):
   who was helped confirms or declines. A confirmed mark gives the helper `HELP_POINTS`
   shop points (DF7). Grades, averages and the rating never move.
 - The average is the one of the journal and the rating: every grade of the subject in
-  the current term, rounded to one decimal (`app/ratings/queries.py`). It is checked
-  when the mark is made, not when it is confirmed.
-- Helper: an average of at least `STRONG_FROM`. Helped: the same group, at least one
-  grade and an average below `BEHIND_BELOW`. Nobody helps themselves.
+  the current term, rounded to one decimal (`app/ratings/queries.py`).
+- Helper: an average of at least `STRONG_FROM`, checked when the mark is made. Helped:
+  the same group, at least one grade and an average below `BEHIND_BELOW`, checked when
+  the helped person confirms. Nobody helps themselves.
+- Privacy: whether a classmate is behind is their own grade data, which the rating hides
+  from students. So the helper never learns it from an answer: a mark to a classmate who
+  is not behind is made like any other and simply cannot be confirmed (the helped person
+  sees why and declines). Suggestions name strong classmates without their averages.
 - One mark of a pair (helper, helped) per `PAIR_COOLDOWN`, in any subject, and at most
   `WEEKLY_MARKS` marks of a helper per local week (Monday 00:00, the university's time
   zone): pending and confirmed marks count, declined and revoked ones do not.
@@ -41,7 +45,7 @@ STATUSES: Final[tuple[Status, ...]] = get_args(Status)
 COUNTED: Final[tuple[Status, ...]] = ("pending", "confirmed")
 REVOCABLE: Final[tuple[Status, ...]] = ("pending", "confirmed")
 
-ClaimProblem = Literal["self_help", "not_same_group", "helper_too_weak", "helped_not_behind"]
+ClaimProblem = Literal["self_help", "not_same_group", "helper_too_weak"]
 LimitProblem = Literal["pair_cooldown", "weekly_limit"]
 
 
@@ -55,15 +59,15 @@ def behind(average: Decimal | None, grades: int) -> bool:
 
 @dataclass(frozen=True)
 class Claim:
-    """What is known when a helper marks help: ids, groups, averages of the subject."""
+    """What is known when a helper marks help: ids, groups, the helper's average.
+
+    The helped student's average is deliberately not here (see the module docstring)."""
 
     helper_id: uuid.UUID
     helped_id: uuid.UUID
     helper_group: uuid.UUID | None
     helped_group: uuid.UUID | None
     helper_average: Decimal | None
-    helped_average: Decimal | None
-    helped_grades: int
 
 
 def claim_problem(claim: Claim) -> ClaimProblem | None:
@@ -74,9 +78,13 @@ def claim_problem(claim: Claim) -> ClaimProblem | None:
         return "not_same_group"
     if not strong(claim.helper_average):
         return "helper_too_weak"
-    if not behind(claim.helped_average, claim.helped_grades):
-        return "helped_not_behind"
     return None
+
+
+def confirmable(helped_average: Decimal | None, helped_grades: int) -> bool:
+    """A helped person may confirm only while behind in the subject: help to someone who
+    is not behind gives no points. Told to the helped person only."""
+    return behind(helped_average, helped_grades)
 
 
 def week_start(now: datetime) -> datetime:

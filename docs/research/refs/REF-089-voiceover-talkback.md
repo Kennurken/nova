@@ -11,7 +11,7 @@
 | Источник | Что дал |
 | :--- | :--- |
 | React Native: [Accessibility](https://reactnative.dev/docs/accessibility), [AccessibilityInfo](https://reactnative.dev/docs/accessibilityinfo), [Modal](https://reactnative.dev/docs/modal) | свойства, роли, действия, анонсы |
-| Код React Native, ветка `main`: [accessibilityPropsConversions.h](https://github.com/facebook/react-native/blob/main/packages/react-native/ReactCommon/react/renderer/components/view/accessibilityPropsConversions.h), [RCTViewComponentView.mm](https://github.com/facebook/react-native/blob/main/packages/react-native/React/Fabric/Mounting/ComponentViews/View/RCTViewComponentView.mm), [ReactAccessibilityDelegate.kt](https://github.com/facebook/react-native/blob/main/packages/react-native/ReactAndroid/src/main/java/com/facebook/react/uimanager/ReactAccessibilityDelegate.kt), [строки iOS](https://github.com/facebook/react-native/tree/main/packages/react-native/React/I18n/strings) | что роли и состояния дают на деле |
+| Код React Native, ветка `main`: [accessibilityPropsConversions.h](https://github.com/facebook/react-native/blob/main/packages/react-native/ReactCommon/react/renderer/components/view/accessibilityPropsConversions.h), [RCTViewManager.m](https://github.com/facebook/react-native/blob/main/packages/react-native/React/Views/RCTViewManager.m), [RCTViewComponentView.mm](https://github.com/facebook/react-native/blob/main/packages/react-native/React/Fabric/Mounting/ComponentViews/View/RCTViewComponentView.mm), [ReactAccessibilityDelegate.kt](https://github.com/facebook/react-native/blob/main/packages/react-native/ReactAndroid/src/main/java/com/facebook/react/uimanager/ReactAccessibilityDelegate.kt), [строки iOS](https://github.com/facebook/react-native/tree/main/packages/react-native/React/I18n/strings) | что роли и состояния дают на деле |
 | Apple: [VoiceOver](https://developer.apple.com/design/human-interface-guidelines/voiceover), [доступность](https://developer.apple.com/design/human-interface-guidelines/accessibility), [поддержка VoiceOver в приложении](https://developer.apple.com/documentation/uikit/supporting-voiceover-in-your-app) | подписи, группы, жесты проверки |
 | Android: [как сделать доступнее](https://developer.android.com/guide/topics/ui/accessibility/apps), [принципы](https://developer.android.com/guide/topics/ui/accessibility/principles), [проверка](https://developer.android.com/guide/topics/ui/accessibility/testing), [`announceForAccessibility`](https://developer.android.com/reference/android/view/View#announceForAccessibility(java.lang.CharSequence)) | подписи, списки, замена анонсам |
 | [Жесты TalkBack](https://support.google.com/accessibility/android/answer/6151827) | команды для прогона |
@@ -27,6 +27,7 @@
 | **Анонс обновления** | `announceForAccessibility`, есть очередь `queue` | устарел с API 36; вместо него `accessibilityLiveRegion` |
 | **`accessibilityLiveRegion`** | не действует | `polite` ждёт конца фразы, `assertive` перебивает |
 | **Роли `tab`, `tablist`, `alert`, `list`** | своего признака нет, роль не прозвучит | роль передаётся |
+| **Полоса вкладок целиком** | роль `tabbar`, признак `UIAccessibilityTraitTabBar` | роль `tablist`; у `tabbar` описания нет |
 | **Роли `checkbox`, `radio`** | React Native добавляет слово в значение элемента | системный класс |
 | **Казахские слова для состояний** | нет, 37 языков без казахского | часть есть: «Сілтеме», «Кескін», «қосулы», «өшірулі» |
 | **Модальное окно** | `accessibilityViewIsModal`, прячет только соседей по уровню | фон прячем через `importantForAccessibility="no-hide-descendants"` |
@@ -35,7 +36,7 @@
 | **Язык подписи** | `accessibilityLanguage` | такого свойства нет |
 | **Цель касания** | 44 × 44 pt | 48 × 48 dp |
 
-React Navigation сам ставит вкладкам на iOS роль `button`: в его коде помечено, что `tab` там работает не так, как ждали.
+React Navigation сам ставит вкладкам на iOS роль `button`: в его коде помечено, что `tab` там работает не так, как ждали. А контейнеру он ставит `tablist`, и на iOS это ничего не даёт. В своей полосе вкладок ставим `accessibilityRole="tabbar"` на iOS и `"tablist"` на Android. Свойство `role` не подходит: значения `tabbar` в нём нет. Apple просит, чтобы сам контейнер с этим признаком [не был отдельным элементом](https://developer.apple.com/documentation/uikit/uiaccessibilitytraits/tabbar), поэтому `accessible` ему не ставим.
 
 ## 3. Чек-лист для Definition of Done
 
@@ -94,6 +95,7 @@ React Navigation сам ставит вкладкам на iOS роль `button`
 | Строка оценки | «Физика, рубежный контроль 1, 85 из 100» | `button`, если открывается |
 | Отменённая пара | «Отменена. Химия, 11:00» | `button` |
 | Вкладка | «Расписание» и состояние `selected` | `tab`, на iOS `button` |
+| Полоса вкладок | без подписи, диктор читает вкладки внутри | `tablist`, на iOS `tabbar` |
 | План этажа | «План второго этажа. Список аудиторий ниже» | `image` |
 | Ползунок прогноза | «Балл за экзамен», значение «70 из 100» | `adjustable` |
 
@@ -118,6 +120,7 @@ WCAG 4.1.3 просит, чтобы статус был слышен без пе
 3. Нажатие кнопки не подтверждаем анонсом: Android прямо просит так не делать, хватает смены состояния.
 4. `assertive` не используем: в Nova нет события, ради которого стоит обрывать речь.
 5. Анонс не заменяет экран. Прослушал человек или нет, оценка видна в списке с пометкой «новая».
+6. Балл в анонсе не прячем, хотя его могут услышать соседи. Наушники и громкость выбирает сам человек.
 
 ## 6. Берём / не берём
 
@@ -169,6 +172,7 @@ WCAG 4.1.3 просит, чтобы статус был слышен без пе
 ## 9. Чего не проверили
 
 - Живой прогон с диктором: приложения ещё нет.
+- Как VoiceOver произносит вкладки внутри `tabbar`: признак видели в коде, на слух не проверяли.
 - Читают ли VoiceOver и TalkBack казахский текст казахским голосом. На открытых страницах поддержки ответа не нашли, проверить на телефоне до `M1`.
 - На каком языке iPhone прочтёт состояние в казахском интерфейсе, русском или английском: видели только, что казахского файла нет.
 - Ту версию React Native, которую возьмёт Expo: код читали в `main`.

@@ -1,0 +1,16 @@
+{
+  "dmPolicy": "allowlist",
+  "allowFrom": ["750591662031634482", "1446978881566412850"],
+  "groups": {
+    "1574337673290842122": { "requireMention": true, "allowFrom": [] },
+    "1575456568898756638": { "requireMention": true, "allowFrom": [] },
+    "1575456583373160478": { "requireMention": true, "allowFrom": [] },
+    "1574337696405389364": { "requireMention": true, "allowFrom": [] },
+    "1575456636867313724": { "requireMention": true, "allowFrom": [] },
+    "1575456652214407178": { "requireMention": true, "allowFrom": [] },
+    "1575456667699515503": { "requireMention": true, "allowFrom": [] },
+    "1574337690340425748": { "requireMention": false, "allowFrom": ["750591662031634482"] }
+  },
+  "pending": {},
+  "chunkMode": "newline"
+}

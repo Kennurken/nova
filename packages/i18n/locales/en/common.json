@@ -475,7 +475,9 @@
     "noClasses": "No classes",
     "emptyTitle": "No classes this week",
     "emptyText": "Pick another week or group.",
-    "whereIs": "Room {room} on the map"
+    "whereIs": "Room {room} on the map",
+    "breakMinutes": "Break, {minutes} min",
+    "breakUntil": "Break until {time}"
   },
   "map": {
     "title": "Map",

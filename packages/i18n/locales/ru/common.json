@@ -475,7 +475,9 @@
     "noClasses": "Занятий нет",
     "emptyTitle": "На этой неделе занятий нет",
     "emptyText": "Выберите другую неделю или группу.",
-    "whereIs": "Аудитория {room} на карте"
+    "whereIs": "Аудитория {room} на карте",
+    "breakMinutes": "Перерыв {minutes} мин",
+    "breakUntil": "Перерыв, до {time}"
   },
   "map": {
     "title": "Карта",

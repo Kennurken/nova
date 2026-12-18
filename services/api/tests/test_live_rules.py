@@ -5,6 +5,8 @@ import json
 import uuid
 from typing import Any
 
+import anyio
+import anyio.lowlevel
 import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -195,3 +197,91 @@ async def test_the_stream_stops_once_the_session_is_no_longer_valid() -> None:
     ]
     assert chunks == [": connected\n\n", ": ping\n\n"]  # the second check ended it
     assert pubsub.closed
+
+
+class SlowPubSub(FakePubSub):
+    """Like Redis, every call goes back to the event loop, where a cancelled scope strikes
+    again; `hang` makes unsubscribing never finish, as with a Redis that stopped answering."""
+
+    def __init__(self, hang: bool = False) -> None:
+        super().__init__([])
+        self.hang = hang
+
+    async def subscribe(self, name: str) -> None:
+        await anyio.lowlevel.checkpoint()
+        await super().subscribe(name)
+
+    async def unsubscribe(self, name: str) -> None:
+        await anyio.sleep(3600 if self.hang else 0)
+        await super().unsubscribe(name)
+
+    async def aclose(self) -> None:
+        await anyio.lowlevel.checkpoint()
+        await super().aclose()
+
+    async def get_message(
+        self,
+        ignore_subscribe_messages: bool,
+        timeout: float,  # noqa: ASYNC109  # mirrors redis-py's signature
+    ) -> dict[str, Any] | None:
+        await anyio.sleep(timeout)
+        return None
+
+
+class StreamRedis(FakeCounter):
+    """The stream's own connection: a counter, a subscription and a close."""
+
+    def __init__(self, pubsub: SlowPubSub) -> None:
+        super().__init__()
+        self._pubsub = pubsub
+        self.closed = False
+
+    def pubsub(self) -> SlowPubSub:
+        return self._pubsub
+
+    async def eval(self, script: str, numkeys: int, key: str, *args: int) -> int:
+        await anyio.lowlevel.checkpoint()
+        return await super().eval(script, numkeys, key, *args)
+
+    async def aclose(self) -> None:
+        await anyio.lowlevel.checkpoint()
+        self.closed = True
+
+
+async def read_first_frame_then_go_away(redis: StreamRedis, me: uuid.UUID) -> list[str]:
+    """What Starlette does when the client disconnects: cancel the scope the response
+    runs in, while the stream waits for the next message."""
+    chunks: list[str] = []
+    with anyio.CancelScope() as scope:
+        async for chunk in live.relay(redis, me, "nova:live:grades:u:s", lifetime=60):  # type: ignore[arg-type]
+            chunks.append(chunk)
+            scope.cancel()
+    assert scope.cancelled_caught
+    return chunks
+
+
+async def test_a_client_going_away_releases_the_stream() -> None:
+    pubsub = SlowPubSub()
+    redis, me = StreamRedis(pubsub), uuid.uuid4()
+    await live.open_stream(redis, me, 60)  # type: ignore[arg-type]
+    assert redis.values == {live._streams_key(me): 1}
+
+    assert await read_first_frame_then_go_away(redis, me) == [": connected\n\n"]
+    assert redis.values == {}  # the place is free again, not held until the TTL
+    assert pubsub.subscribed == []
+    assert pubsub.closed
+    assert redis.closed
+
+
+async def test_a_hung_redis_cannot_hold_the_cleanup(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(live, "CLEANUP_SECONDS", 0.05)
+    pubsub = SlowPubSub(hang=True)
+    redis, me = StreamRedis(pubsub), uuid.uuid4()
+    await live.open_stream(redis, me, 60)  # type: ignore[arg-type]
+
+    with anyio.fail_after(5):
+        await read_first_frame_then_go_away(redis, me)
+    assert pubsub.subscribed == ["nova:live:grades:u:s"]  # unsubscribing gave up
+    assert pubsub.closed  # and the rest still ran
+    assert redis.values == {}
+    assert redis.closed

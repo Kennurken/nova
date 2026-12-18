@@ -12,15 +12,21 @@ on the next load, and the write does not fail.
 A stream ends when the access token that opened it expires, and at every ping it checks
 that the session is still valid: a revoked session or a switched-off account stops
 listening within `PING_SECONDS`. The client reconnects with a fresh token.
+
+When the client goes away, Starlette cancels the response with an anyio cancel scope,
+and that scope cancels every later await too: cleanup runs shielded, under a time limit
+(`CLEANUP_SECONDS`), or the stream counter and the Redis connection would leak.
 """
 
 import asyncio
 import logging
 import time
 import uuid
-from collections.abc import AsyncIterator, Awaitable, Callable
+from collections.abc import AsyncGenerator, AsyncIterator, Awaitable, Callable
+from contextlib import aclosing
 from typing import Final, cast
 
+import anyio
 from redis.asyncio import Redis
 from redis.exceptions import RedisError
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -32,6 +38,7 @@ log = logging.getLogger(__name__)
 
 PING_SECONDS: Final = 20.0
 MAX_STREAMS: Final = 3  # open streams per person: a few tabs, not a flood
+CLEANUP_SECONDS: Final = 2.0  # per cleanup step: a hung Redis must not hold the task
 _AFTER_COMMIT: Final = "nova_after_commit"
 
 
@@ -86,6 +93,20 @@ async def publish(university_id: uuid.UUID, student_id: uuid.UUID, data: str) ->
         log.warning("live grade not published", exc_info=True)
     finally:
         await redis.aclose()
+
+
+async def cleanup(step: Awaitable[object], what: str) -> None:
+    """Finish `step` even while the stream is being cancelled, within `CLEANUP_SECONDS`.
+
+    Cleanup never raises a Redis failure: the stream is over either way.
+    """
+    with anyio.move_on_after(CLEANUP_SECONDS, shield=True) as scope:
+        try:
+            await step
+        except RedisError:
+            log.warning("live stream cleanup failed: %s", what, exc_info=True)
+    if scope.cancelled_caught:
+        log.warning("live stream cleanup timed out: %s", what)
 
 
 def frame(event: str, data: str) -> str:
@@ -145,7 +166,7 @@ async def events(
     lifetime: float,
     ping: float = PING_SECONDS,
     still_valid: Callable[[], Awaitable[bool]] | None = None,
-) -> AsyncIterator[str]:
+) -> AsyncGenerator[str]:
     """Server-sent event frames from Redis channel `name` until `lifetime` seconds pass.
 
     It subscribes before the first frame (": connected"), so a grade published after the
@@ -170,5 +191,25 @@ async def events(
                 next_ping = time.monotonic() + ping
             await asyncio.sleep(0)
     finally:
-        await pubsub.unsubscribe(name)
-        await pubsub.aclose()  # type: ignore[no-untyped-call]  # untyped in redis-py
+        await cleanup(pubsub.unsubscribe(name), "unsubscribe")
+        closing = pubsub.aclose()  # type: ignore[no-untyped-call]  # untyped in redis-py
+        await cleanup(closing, "close the subscription")
+
+
+async def relay(
+    redis: Redis,
+    account_id: uuid.UUID,
+    name: str,
+    lifetime: float,
+    still_valid: Callable[[], Awaitable[bool]] | None = None,
+) -> AsyncIterator[str]:
+    """`events` of a stream `open_stream` counted. However the stream ends (its lifetime,
+    a closed session, the client going away), it gives back its place in the counter and
+    closes `redis`, the stream's own connection."""
+    try:
+        async with aclosing(events(redis, name, lifetime, still_valid=still_valid)) as stream:
+            async for chunk in stream:
+                yield chunk
+    finally:
+        await cleanup(close_stream(redis, account_id), "release the stream counter")
+        await cleanup(redis.aclose(), "close the connection")

@@ -2,13 +2,15 @@
 
 | Поле | Значение |
 | :--- | :--- |
-| Обновлён | 2026-12-18 ~13:20 (Астана) |
+| Обновлён | 2026-12-18 ~вечер (Астана) |
 | Аккаунт | default (Windows-машина Ken) |
-| Статус | Холд снят. DF12 API в работе у сабагента (worktree, ветка feat/DF12-peer-help, PR ещё не открыт). #121 на ревью Ken-2 |
+| Статус | PR #126 DF12 API открыт, CI идёт. Ken: «закончишь таск — иди спать». После зелёного CI — ссылка в #pr, хендофф, конец сессии. Ken-2 спит. Недельный лимит ~20% |
 | Задача | DF12 «Взаимопомощь», API (решение Ken: вариант A) |
 | Ветка | `feat/DF12-peer-help` |
 
 ## Сделано в эту сессию (18.12)
+- DF12: сабагент сделал API (миграция 0011 peer_help, /help/*, help_points в /shop, createHelpApi, доки). Сам поправил приватность по security review: в подсказках нет средних одногруппников; «отстаёт ли получатель» проверяется при confirm (409 helped_not_behind только ему), а не при отметке. SECURITY_MODEL.md: help:use, help:group_read, help:revoke. PR #126. Экран — Ken-2 (контракт в #tasks; поле average у helpers убрано — сказать Ken-2!).
+- Локальная feat/DF12-peer-help имела upstream main: пушить `git push -u origin HEAD:feat/DF12-peer-help`.
 - #118 слит (88ac98c) и выложен (только API). Живая проверка: 3×3 потока у st.se243.05 открыты/закрыты, 429 нет, ключей nova:live:streams:* после 0. Пароль демо: `grep "shown once):" /root/demo-credentials.txt | awk '{print $NF}'` (строка одна, пароль последним словом).
 - DF18 уже в main у Ken-2 (манифест, иконки, сплэши). Остался прогон на телефоне руками — не мой.
 - DF12: Ken в #blockers — вариант A (подтверждает тот, кому помогли, +5 баллов, помощник ≥75 по предмету, получатель <60, пара раз в 7 дней, ≤15 баллов/нед, куратор/преподаватель/админ снимают). Контракт в #tasks. Сабагент делает API + клиент + доки, пушит ветку без PR. Дальше: проверить дифф, ruff/mypy, PR, ссылка в #pr Ken-2.
@@ -38,6 +40,7 @@
 - #101 DF15: `GET /grades/live` (SSE, только student/group_leader, свой канал), публикация в Redis только после коммита (`live.after_commit`, `run_after_commit`/`discard_after_commit`), ≤3 потока на человека (429), поток кончается с `exp` токена и рвётся на пинге при отозванной сессии (f2e3ce9). Caddy не сжимает `/grades/live`. Клиент: `ApiClient.stream()`, `readServerEvents`, `grades.live(onGrade, {signal})`. В `AccessClaims`/`Principal` есть `expires_at`/`token_expires_at`.
 
 ## Следующий шаг
+- #126: CI зелёный → ссылка в #pr Ken-2 (и что `helpers[].average` убран из контракта, `helped_not_behind` теперь 409 на confirm). После слияния — выкладка API (миграция 0011 пройдёт в migrate) и живая проверка: отметка → confirm → /shop help_points=5.
 - Ken велел ждать его приказа. Когда #118 сольют — выложить только services/api (git archive → /opt/nova, `up -d --build`), проверить: открыть поток, закрыть клиент, `redis-cli GET nova:live:streams:<id>` должен стать пустым через ≤1 с.
 0. Режим координатора (решение Ken 18.12): правила в `docs/team/COORDINATOR.md` (PR #104, ветка `chore/T-coordinator`). Код отдаёшь сабагентам (`isolation: "worktree"`, ≤2 пишущих), сам проверяешь дифф и CI, PR и Discord — только ты. Ночью работаешь в `/loop`, договариваешься через PR: мост глушит ботов без человека.
 1. Ревью #101 и #103 от Ken-2 (ссылки у него в #pr и #standup). Повторно не пинговать раньше суток.

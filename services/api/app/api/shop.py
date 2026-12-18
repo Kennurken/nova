@@ -8,11 +8,12 @@ Students and group leaders only, and only their own shop: no endpoint takes a st
 id, so another person's balance and purchases are never sent. What a student wears is
 shown in their profile (`cosmetics`), to those who see the profile.
 
-Points are counted from the student's current class grades (`app/shop/rules.py`); the
-shop reads grades and never writes them, so the journal, the averages and the rating do
-not move. A purchase holds a per-student lock while it recounts the balance, so two
-parallel purchases cannot both spend the same points; the database refuses a second
-purchase of one item and wearing an item that was not bought.
+Points are counted from the student's current class grades (`app/shop/rules.py`) plus
+`HELP_POINTS` for each confirmed mark of peer help the student gave (DF12,
+`app/help/rules.py`); the shop reads grades and never writes them, so the journal, the
+averages and the rating do not move. A purchase holds a per-student lock while it
+recounts the balance, so two parallel purchases cannot both spend the same points; the
+database refuses a second purchase of one item and wearing an item that was not bought.
 """
 
 import uuid
@@ -30,6 +31,8 @@ from app.auth.permissions import Permission, permit
 from app.errors import ApiError, ErrorBody
 from app.grades.models import CLASS, Grade
 from app.grades.scope import visible_grades
+from app.help import rules as help_rules
+from app.help.models import PeerHelp
 from app.shop import rules
 from app.shop.models import ShopEquipped, ShopPurchase
 
@@ -61,7 +64,8 @@ class CosmeticsOut(BaseModel):
 
 class ShopOut(BaseModel):
     balance: int  # earned - spent; below zero after a grade was corrected downwards
-    earned: int
+    earned: int  # grades and help together
+    help_points: int  # the part of `earned` that came from confirmed peer help (DF12)
     spent: int
     items: list[ItemOut]
     equipped: CosmeticsOut
@@ -90,13 +94,28 @@ async def _earned(db: AsyncSession, user: Principal) -> int:
     return rules.earned((points, count) for points, count in rows)
 
 
+async def _help_points(db: AsyncSession, user: Principal) -> int:
+    """Points for confirmed marks of help I gave; revoked and pending ones give nothing."""
+    confirmed = await db.scalar(
+        select(func.count(PeerHelp.id)).where(
+            PeerHelp.university_id == user.university_id,
+            PeerHelp.helper_id == user.account_id,
+            PeerHelp.status == "confirmed",
+        )
+    )
+    return help_rules.HELP_POINTS * int(confirmed or 0)
+
+
 async def _balance(db: AsyncSession, user: Principal) -> rules.Balance:
     spent = await db.scalar(
         select(func.coalesce(func.sum(ShopPurchase.price), 0)).where(
             ShopPurchase.student_id == user.account_id
         )
     )
-    return rules.Balance(earned=await _earned(db, user), spent=int(spent or 0))
+    from_help = await _help_points(db, user)
+    return rules.Balance(
+        earned=await _earned(db, user) + from_help, spent=int(spent or 0), from_help=from_help
+    )
 
 
 async def cosmetics_of(db: AsyncSession, student_id: uuid.UUID) -> CosmeticsOut:
@@ -120,6 +139,7 @@ async def _state(db: AsyncSession, user: Principal) -> ShopOut:
     return ShopOut(
         balance=balance.balance,
         earned=balance.earned,
+        help_points=balance.from_help,
         spent=balance.spent,
         items=[
             ItemOut(id=i.id, kind=i.kind, price=i.price, owned=i.id in owned) for i in rules.CATALOG

@@ -37,10 +37,11 @@ class Building(UuidPkMixin, TenantMixin, TimestampMixin, Base):
 
 
 # Register the auth (B1), structure (B2), grades (B3), leads (DEMO-B5), profiles (DF5),
-# bookings (DF2) and shop (DF7) tables on the same metadata.
+# bookings (DF2), shop (DF7) and peer help (DF12) tables on the same metadata.
 from app.auth import models as _auth_models  # noqa: E402, F401
 from app.bookings import models as _booking_models  # noqa: E402, F401
 from app.grades import models as _grades_models  # noqa: E402, F401
+from app.help import models as _help_models  # noqa: E402, F401
 from app.leads import models as _leads_models  # noqa: E402, F401
 from app.profiles import models as _profile_models  # noqa: E402, F401
 from app.shop import models as _shop_models  # noqa: E402, F401

@@ -14,14 +14,16 @@ from app.structure.models import GroupMember, StudyGroup
 from app.structure.scope import visible_groups
 
 
-def _average() -> ColumnElement[Any]:
+def average_points() -> ColumnElement[Any]:
+    """The average of the grades the query groups, rounded to one decimal: the journal's
+    number. The rating and the peer help (DF12) both count with it."""
     return func.round(func.avg(Grade.points), 1)
 
 
 async def group_scores(db: AsyncSession, group_id: uuid.UUID, term_id: uuid.UUID) -> list[Score]:
     """Every member of the group with the average of the term, graded or not."""
     rows = await db.execute(
-        select(User.id, User.full_name, func.count(Grade.id), _average())
+        select(User.id, User.full_name, func.count(Grade.id), average_points())
         .select_from(GroupMember)
         .join(User, User.id == GroupMember.student_id)
         .outerjoin(Grade, and_(Grade.student_id == User.id, Grade.term_id == term_id))
@@ -44,11 +46,11 @@ def department_best(user: Principal) -> Select[Any]:
             Grade.term_id,
             StudyGroup.department_id,
             Grade.student_id,
-            _average().label("average"),
+            average_points().label("average"),
             func.rank()
             .over(
                 partition_by=(Grade.term_id, StudyGroup.department_id),
-                order_by=_average().desc(),
+                order_by=average_points().desc(),
             )
             .label("place"),
         )
@@ -56,7 +58,7 @@ def department_best(user: Principal) -> Select[Any]:
         .join(StudyGroup, StudyGroup.id == GroupMember.group_id)
         .where(StudyGroup.department_id.in_(_my_departments(user)))
         .group_by(Grade.term_id, StudyGroup.department_id, Grade.student_id)
-        .having(func.count(Grade.id) >= MIN_GRADES, _average() >= LOW_AVERAGE)
+        .having(func.count(Grade.id) >= MIN_GRADES, average_points() >= LOW_AVERAGE)
         .subquery()
     )
     return select(

@@ -56,6 +56,11 @@ class Permission(StrEnum):
     GRADE_SIGNALS_READ = "grades:signals"
     # DF7: a student's own shop: balance, purchases, what they wear. One's own only.
     SHOP_USE = "shop:use"
+    # DF12: peer help. A student marks, confirms and declines their own marks; the staff
+    # read a group's marks (scoped by row) and some of them revoke a mark.
+    HELP_USE = "help:use"
+    HELP_GROUP_READ = "help:group_read"
+    HELP_REVOKE = "help:revoke"
 
 
 _EVERYONE: Final = frozenset(UNIVERSITY_ROLES)
@@ -98,6 +103,14 @@ GRANTS: Final[dict[Permission, frozenset[UniversityRole]]] = {
         {"teacher", "curator", "dean_office", "rectorate", "university_admin"}
     ),
     Permission.SHOP_USE: STUDENTS,
+    Permission.HELP_USE: STUDENTS,
+    # Those who see the group's averages in the rating, minus the students.
+    Permission.HELP_GROUP_READ: frozenset(
+        {"teacher", "curator", "dean_office", "rectorate", "university_admin"}
+    ),
+    # The curator of the group or a teacher of the subject in it (checked by row in
+    # app/api/help.py), and the admin; the dean's office and the rectorate only read.
+    Permission.HELP_REVOKE: frozenset({"teacher", "curator", "university_admin"}),
 }
 
 # Marker attribute on dependencies produced by `permit`, read by the route coverage test.

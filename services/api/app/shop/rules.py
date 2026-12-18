@@ -6,6 +6,8 @@ Owner's ruling of 2026-12-18 (docs/DECISIONS.md):
   untouched. Earned points are counted from the student's current class grades, the same
   grades the student sees in the journal, by `SCALE`. A grade corrected later changes the
   earned points with it.
+- Peer help (DF12, ruling of the same day): each confirmed mark of help a student gave
+  adds `HELP_POINTS` (`app/help/rules.py`) to the earned points. Nothing is stored either.
 - Spent points are the sum of the prices paid. The balance is earned minus spent; it can
   drop below zero after a correction downwards, and then nothing can be bought.
 - The catalog lives here, not in the database. The server sends item ids only; the web
@@ -70,8 +72,9 @@ def earned(grades: Iterable[tuple[int, int]]) -> int:
 
 @dataclass(frozen=True)
 class Balance:
-    earned: int
+    earned: int  # everything: grades and help
     spent: int
+    from_help: int = 0  # the part of `earned` that came from peer help (DF12)
 
     @property
     def balance(self) -> int:

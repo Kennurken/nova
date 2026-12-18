@@ -877,6 +877,8 @@ async def test_dean_assigns_and_removes_a_curator(
         "code": "CS-22",
         "department_id": str(c.dept_a),
         "curator": {"id": str(c.curator_a.id), "full_name": fresh.names[c.curator_a.id]},
+        "admission_year": None,
+        "course": None,
     }
     assigned = await events(app_engine, uni, "curator_assigned")
     assert len(assigned) == 1

@@ -1,4 +1,11 @@
-import type { BuildingOut, FloorPlanOut, PlanShape, RoomOut, TermOut } from "@nova/api-client";
+import type {
+  BuildingOut,
+  DayOut,
+  FloorPlanOut,
+  PlanShape,
+  RoomOut,
+  TermOut,
+} from "@nova/api-client";
 import { Link, useNavigate, useSearch } from "@tanstack/react-router";
 import {
   useCallback,
@@ -9,18 +16,19 @@ import {
   useState,
   type KeyboardEvent,
 } from "react";
-import { structureApi } from "../../lib/authStore";
+import { bookingsApi, structureApi } from "../../lib/authStore";
 import { useAuth } from "../../lib/useAuth";
-import { buttonClass } from "../../ui/Button";
+import { Button, buttonClass } from "../../ui/Button";
 import { cx } from "../../lib/cx";
 import { useLocale } from "../../lib/i18n";
 import { nextInDirection } from "../../lib/plan/geometry";
 import { floorOf, lessonsOn, roomClasses, roomNow, type RoomClass } from "../../lib/roomStatus";
-import { todayIso } from "../../lib/weeks";
+import { isoWeekday, todayIso } from "../../lib/weeks";
 import { PageHeader } from "../../ui/PageHeader";
 import { RoomPlate } from "../../ui/RoomPlate";
 import { PlanSkeleton } from "../../ui/PageSkeletons";
 import { EmptyState, ErrorState } from "../../ui/States";
+import { ChevronDownIcon } from "../../ui/icons";
 import { StatusChip } from "../../ui/StatusChip";
 import { TextField } from "../../ui/TextField";
 import { buildCampus } from "./campus";
@@ -31,11 +39,38 @@ import { MapCanvas, type MapCanvasHandle } from "./MapCanvas";
 import type { PlaceInfo } from "./PlanShapes";
 import { roomUses, type RoomUse } from "./roomUse";
 import { RoomBooking } from "./RoomBooking";
+import { RoomFinder } from "./RoomFinder";
 import { CloseButton, RoomDetails, RoomSheet } from "./RoomPanel";
 
 function nowMinutes(): number {
   const now = new Date();
   return now.getHours() * 60 + now.getMinutes();
+}
+
+/**
+ * Today's active bookings (DF2 tail) as classes, so the very same `roomNow()` that lights a
+ * plate up for a lesson also lights it up for a booked pair — no second status mechanism.
+ */
+function bookingClasses(day: DayOut): RoomClass[] {
+  const weekday = isoWeekday(day.date);
+  const classes: RoomClass[] = [];
+  for (const room of day.rooms) {
+    for (const cell of room.cells) {
+      if (cell.state !== "booking") continue;
+      const slot = day.slots.find((s) => s.number === cell.slot);
+      if (!slot) continue;
+      classes.push({
+        weekday,
+        starts_at: slot.starts_at,
+        ends_at: slot.ends_at,
+        week_parity: "all",
+        room: { id: room.room_id },
+        lesson_type: "lecture",
+        lessons: [],
+      });
+    }
+  }
+  return classes;
 }
 
 interface Loaded {
@@ -80,6 +115,7 @@ export function CampusMap() {
   const roomFromUrl = typeof search.room === "string" ? search.room : null;
   const headingId = useId();
   const resultsId = useId();
+  const finderId = useId();
   const canvas = useRef<MapCanvasHandle>(null);
   const planArea = useRef<HTMLDivElement>(null);
 
@@ -95,6 +131,9 @@ export function CampusMap() {
   const [pickedTime, setPickedTime] = useState<number | null>(null);
   const [focusRoom, setFocusRoom] = useState<string | null>(null);
   const [sheetHeight, setSheetHeight] = useState(0);
+  /** DF10: the room finder is open, and the room it handed over with a day and pair. */
+  const [finding, setFinding] = useState(false);
+  const [handed, setHanded] = useState<{ roomId: string; date: string; slot: number } | null>(null);
   const today = todayIso();
 
   useEffect(() => {
@@ -153,10 +192,39 @@ export function CampusMap() {
     () => (data?.term ? lessonsOn(data.classes, data.term, today) : []),
     [data, today],
   );
+
+  // Today's bookings of the visible building only (DF2 tail): a room elsewhere doesn't
+  // need its grid fetched just to paint a plate that is off-screen. Tagged with the
+  // building it was fetched for, so switching buildings never paints with stale data
+  // while the new one is still loading.
+  const [bookingsLoaded, setBookingsLoaded] = useState<{
+    buildingId: string;
+    classes: RoomClass[];
+  } | null>(null);
+  useEffect(() => {
+    if (!buildingId) return;
+    let cancelled = false;
+    bookingsApi
+      .day(today, buildingId)
+      .then((out) => {
+        if (!cancelled) setBookingsLoaded({ buildingId, classes: bookingClasses(out) });
+      })
+      .catch(() => {
+        if (!cancelled) setBookingsLoaded({ buildingId, classes: [] });
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [buildingId, today, reloadTick]);
+  const bookings = bookingsLoaded?.buildingId === buildingId ? bookingsLoaded.classes : [];
+
+  // A lesson or a booking, whichever is on: they never share a pair (booking a room a
+  // lesson already holds is refused), so the plate's single status reads either the same.
+  const occupied = useMemo(() => [...todays, ...bookings], [todays, bookings]);
   const minute = pickedTime ?? now;
   const statusOf = useCallback(
-    (roomId: string) => roomNow(roomId, todays, minute),
-    [todays, minute],
+    (roomId: string) => roomNow(roomId, occupied, minute),
+    [occupied, minute],
   );
   const roomNames = useMemo(
     () => new Map((data?.rooms ?? []).map((room) => [room.id, room.name])),
@@ -224,6 +292,8 @@ export function CampusMap() {
   }
   function deselect() {
     centered.current = null;
+    // The finder's day and pair belonged to that one visit to the room.
+    setHanded(null);
     void navigate({ to: "/map", search: {}, replace: true });
   }
 
@@ -358,6 +428,23 @@ export function CampusMap() {
           ) : null}
         </div>
         <div className="flex flex-wrap items-center gap-8 stack:justify-end">
+          {canBook ? (
+            <Button
+              variant="secondary"
+              aria-expanded={finding}
+              aria-controls={finding ? finderId : undefined}
+              onClick={() => setFinding((open) => !open)}
+            >
+              {t("booking.find.open")}
+              <ChevronDownIcon
+                aria-hidden="true"
+                className={cx(
+                  "size-16 transition-transform duration-state motion-reduce:transition-none",
+                  finding && "rotate-180",
+                )}
+              />
+            </Button>
+          ) : null}
           {data.buildings.length > 1 && !segmented ? (
             <label className="min-w-0">
               <span className="sr-only">{t("map.building")}</span>
@@ -426,6 +513,21 @@ export function CampusMap() {
         </div>
       </div>
 
+      {canBook && finding ? (
+        <div id={finderId} className="mb-16">
+          <RoomFinder
+            whereOf={(roomId) => {
+              const room = data.rooms.find((r) => r.id === roomId);
+              return room ? whereOf(room) : "";
+            }}
+            onPick={(roomId, initial) => {
+              setHanded({ roomId, ...initial });
+              select(roomId);
+            }}
+          />
+        </div>
+      ) : null}
+
       <div className="grid gap-16 stack:grid-cols-[minmax(0,1fr)_21rem]">
         <div ref={planArea} className="grid min-w-0 content-start gap-8">
           <MapCanvas
@@ -472,14 +574,24 @@ export function CampusMap() {
               <RoomDetails
                 room={selected}
                 where={whereOf(selected)}
-                now={statusOf(selected.id)}
+                // The lesson timetable only: the booking grid right below already shows
+                // the room's bookings in full, this status line is not touched by them.
+                now={roomNow(selected.id, todays, minute)}
                 classes={todays.filter((l) => l.room.id === selected.id)}
                 minute={minute}
                 headingId={headingId}
                 close={<CloseButton label={t("map.close")} onClick={close} />}
                 booking={
                   <RoomBooking
-                    key={selected.id}
+                    // A room the finder handed over opens anew on its day and pair.
+                    key={
+                      handed?.roomId === selected.id
+                        ? `${selected.id}:${handed.date}:${handed.slot}`
+                        : selected.id
+                    }
+                    {...(handed?.roomId === selected.id
+                      ? { initial: { date: handed.date, slot: handed.slot } }
+                      : {})}
                     roomId={selected.id}
                     roomName={selected.name}
                     buildingId={selected.building_id}

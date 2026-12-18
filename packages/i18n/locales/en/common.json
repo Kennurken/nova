@@ -787,6 +787,9 @@
     "loadFailed": "Couldn't load the room's day",
     "noGrid": "The pair grid isn't set yet",
     "lede": "Take a free pair up to 30 days ahead",
+    "list": {
+      "title": "My bookings"
+    },
     "error": {
       "slot_taken": "Someone already took this pair, pick another",
       "too_many_bookings": "You already hold 10 upcoming bookings: cancel one to book another",
@@ -794,6 +797,23 @@
       "date_too_far": "Rooms can be booked at most 30 days ahead",
       "booking_past": "The pair is over, the booking stays in the history",
       "generic": "That didn't work, try again"
+    },
+    "find": {
+      "open": "Find a room",
+      "title": "Find a room",
+      "lede": "Free rooms for the pair you need, the tightest fit first",
+      "seats": "How many people",
+      "slot": "Pair",
+      "slotOption": "Pair {number}, {time}",
+      "submit": "Find",
+      "results": "Free rooms",
+      "capacity": "Seats: {count}",
+      "none": "No free room for {seats} people. Try another pair or day",
+      "failed": "Could not find a room",
+      "seatsInvalid": "Enter 1 to 2000 people",
+      "show": "Open room {room}, seats: {count}",
+      "noGrid": "The pair grid is not set yet, there is nothing to search by",
+      "more": "Show {count} more"
     }
   }
 }

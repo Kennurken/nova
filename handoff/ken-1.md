@@ -4,7 +4,7 @@
 | :--- | :--- |
 | Обновлён | 2026-12-18 ~17:00 (Астана) |
 | Аккаунт | default (Windows-машина Ken) |
-| Статус | Ждут Ken-2: #141 (курс), #153 (веб на сервере + кнопки, CI fix), #154 (без TOTP на демо). Сервер сейчас = main + ветки #153/#154 — после слияния выложить main и сверить |
+| Статус | Сервер = main a4f0764 (API + infra + веб), всё слито (#141, #153, #154, #155). Жду задач от Ken-2; после слияний веба пересобирать и выкладывать веб мне (у Ken-2 нет SSH) |
 | Задача | DF11: drill не вешает API (PR #130) |
 | Ветка | `fix/DF11-drill-offload` (+ `feat/DF12-peer-help`) |
 
@@ -64,6 +64,8 @@
 5. Утро 21.12: подготовка показа по DEFENSE.md «Показ на защите» (два окна, разные студенты для репетиции и защиты). Сброса демо-оценок НЕТ: `seed-demo` нарочно не откатывает изменённые оценки.
 
 ## Ловушки
+- После рестарта api Caddy ~20–30 с отдаёт 503/пусто — ждать, не паниковать. На защите api не трогать.
+- Сборка веба для сервера: из корня `VITE_API_URL=https://77-110-89-7.sslip.io VITE_SHOWCASE_LOGINS="student:st.se231.02,teacher:t.ermekov,curator:c.volkov,dean_office:d.alimova,university_admin:demo.admin" pnpm --filter @nova/web build`, затем tar dist → scp → `find web -mindepth 1 -delete && tar -xzf … -C web` в /opt/nova/infra.
 - Перекатка: `git archive origin/main -- infra services/api | gzip`, scp в /tmp, `tar -xzf` в /opt/nova, `up -d --build`. CLI: `docker compose -f docker-compose.prod.yml --env-file .env.prod run --rm -T api python -m app.cli …` (из `/opt/nova/infra`). Из run-контейнера наружу DNS нет: ходить на `http://api:8000`. В образе нет httpx, есть pyotp и urllib.
 - SSH: `ssh -i ~/.ssh/nova_deploy -o IdentitiesOnly=yes root@77.110.89.7`. Остальные ключи в `~/.ssh` не Nova, не трогать.
 - Пароль демо в `/root/demo-credentials.txt` (строка «shown once):»), TOTP сотрудников: строки `login (role): otpauth://...secret=...`. Студенты `st.se241.01` и т. п. (`st.<группа без дефисов>.<NN>`) входят без TOTP, пароль общий. В Discord не писать. Нагрузочный скрипт брал пароль через `-e DEMO_PW` в `run`, на экран не выводил.

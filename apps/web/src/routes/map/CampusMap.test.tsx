@@ -130,6 +130,13 @@ describe("CampusMap", () => {
     expect(screen.queryByRole("button", { name: /Аудитория, 101/ })).toBeNull();
   });
 
+  it("draws the floor from room numbers when a building has no stored plan yet (B6)", async () => {
+    structureApi.listFloorPlans.mockRejectedValue(new Error("not built on this server"));
+    renderWithProviders(<CampusMap />);
+    expect(await screen.findByRole("button", { name: /Аудитория, 101/ })).toBeTruthy();
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
   it("shows a room taken by another group as busy, without saying whose class it is", async () => {
     search.current = { room: "r202" };
     renderWithProviders(<CampusMap />);

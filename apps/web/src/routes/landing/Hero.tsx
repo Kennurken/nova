@@ -1,6 +1,6 @@
 import type { RoomOut } from "@nova/api-client";
 import { Link } from "@tanstack/react-router";
-import { Suspense, lazy, useLayoutEffect, useRef } from "react";
+import { Suspense, lazy, useCallback, useEffect, useLayoutEffect, useRef } from "react";
 import { withReload } from "../../lib/chunkReload";
 import { cx } from "../../lib/cx";
 import { useLocale } from "../../lib/i18n";
@@ -76,7 +76,7 @@ export function Hero() {
       >
         <div className="h-[9.5rem] stack:order-2 stack:h-[min(31rem,62dvh)]">
           <Suspense fallback={null}>
-            <ParticleStage words={words} dots={1100} className="size-full" />
+            <ParticleStage words={words} dots={4000} className="size-full" />
           </Suspense>
         </div>
         <div className="grid content-center gap-24">
@@ -103,32 +103,44 @@ export function Hero() {
 
 /** The route starts once the page has painted, so the first frame is calm. */
 const DRAW_DELAY = 150;
+/** How often the moment replays while on screen, so it reads as live, not a screenshot. */
+const LOOP_MS = 7000;
 
 /**
- * The landing's one directed moment (FE1.4, LND-051): the way to 201 draws itself along
- * the corridor, the door plate "switches on" just before the line arrives, and the
- * status comes last. Only when the plan is on screen at load, once; under reduced motion
- * everything is simply there. The end state is the markup itself, so nothing depends on
- * the animation finishing.
+ * The landing's directed moment (FE1.4, LND-051): the way to 201 draws itself along the
+ * corridor, a ring pings the start, the door plate "switches on" just before the line
+ * arrives, and the status comes last. It plays once the plan is on screen at load, and
+ * then keeps replaying every `LOOP_MS` for as long as the plan stays on screen (Ken,
+ * #standup 2026-12-18: the static plan read as a screenshot, not the product). Under
+ * reduced motion it never starts; the end state is the markup itself either way, so
+ * nothing depends on the animation.
  */
 function useRouteMoment() {
   const figure = useRef<HTMLElement>(null);
   const route = useRef<SVGPathElement>(null);
+  const ring = useRef<SVGCircleElement>(null);
   const plate = useRef<HTMLSpanElement>(null);
   const status = useRef<HTMLSpanElement>(null);
+  const played = useRef(false);
 
-  // Layout effect: the first frame of each animation applies before the first paint.
-  useLayoutEffect(() => {
-    const box = figure.current?.getBoundingClientRect();
-    if (!box || box.top >= window.innerHeight || box.bottom <= 0 || prefersReducedMotion()) return;
+  const play = useCallback(() => {
     const drawn = DRAW_DELAY + motion.draw;
-    const running = [
+    return [
       route.current &&
         animate(route.current, [{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], {
           duration: "draw",
           easing: "inOut",
           delay: DRAW_DELAY,
         }),
+      ring.current &&
+        animate(
+          ring.current,
+          [
+            { r: 9, opacity: 0.7 },
+            { r: 22, opacity: 0 },
+          ],
+          { duration: "enter", delay: DRAW_DELAY },
+        ),
       plate.current &&
         animate(
           plate.current,
@@ -148,15 +160,53 @@ function useRouteMoment() {
           { duration: "enter", delay: drawn + 40 },
         ),
     ];
-    return () => running.forEach((animation) => animation?.cancel());
   }, []);
 
-  return { figure, route, plate, status };
+  // Layout effect: the first frame of the first play applies before the first paint.
+  useLayoutEffect(() => {
+    const box = figure.current?.getBoundingClientRect();
+    if (!box || box.top >= window.innerHeight || box.bottom <= 0 || prefersReducedMotion()) return;
+    played.current = true;
+    const running = play();
+    return () => running.forEach((animation) => animation?.cancel());
+  }, [play]);
+
+  // Replays the moment on a timer for as long as the plan is actually on screen; starts
+  // it right away if the figure scrolls into view later, since the layout effect above
+  // only covers what is already visible at load.
+  useEffect(() => {
+    const node = figure.current;
+    if (!node || prefersReducedMotion() || typeof IntersectionObserver === "undefined") return;
+    let timer: ReturnType<typeof setInterval> | null = null;
+    let running: (Animation | null)[] = [];
+    const seen = new IntersectionObserver(([entry]) => {
+      if (entry?.isIntersecting && !timer) {
+        if (!played.current) {
+          played.current = true;
+          running = play();
+        }
+        timer = setInterval(() => {
+          running = play();
+        }, LOOP_MS);
+      } else if (!entry?.isIntersecting && timer) {
+        clearInterval(timer);
+        timer = null;
+      }
+    });
+    seen.observe(node);
+    return () => {
+      seen.disconnect();
+      if (timer) clearInterval(timer);
+      running.forEach((animation) => animation?.cancel());
+    };
+  }, [play]);
+
+  return { figure, route, ring, plate, status };
 }
 
 function HeroPlan() {
   const { t } = useLocale();
-  const { figure, route, plate, status } = useRouteMoment();
+  const { figure, route, ring, plate, status } = useRouteMoment();
   return (
     <figure
       ref={figure}
@@ -190,6 +240,17 @@ function HeroPlan() {
             strokeLinecap="round"
             strokeLinejoin="round"
             className="stroke-signal"
+          />
+          <circle
+            ref={ring}
+            cx={start.x}
+            cy={start.y}
+            r={9}
+            opacity={0}
+            fill="none"
+            strokeWidth={2}
+            className="stroke-signal"
+            aria-hidden="true"
           />
           <circle cx={start.x} cy={start.y} r={9} className="fill-signal" />
           <text

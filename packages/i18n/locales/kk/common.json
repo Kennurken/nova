@@ -366,6 +366,9 @@
         "needTitle": "Әр бағаға емтиханда қанша балл керек",
         "needExam": "{letter} — {exam} баллдан бастап",
         "outOfReach": "{letter}: бұл семестрде қолжетімсіз"
+      },
+      "live": {
+        "announcement": "«{subject}» пәні бойынша жаңа баға: {points} балл"
       }
     }
   },

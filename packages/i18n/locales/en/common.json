@@ -366,6 +366,9 @@
         "needTitle": "What each grade needs on the exam",
         "needExam": "{letter} from {exam}",
         "outOfReach": "{letter}: out of reach this term"
+      },
+      "live": {
+        "announcement": "New grade in {subject}: {points} points"
       }
     }
   },

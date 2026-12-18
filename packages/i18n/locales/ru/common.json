@@ -366,6 +366,9 @@
         "needTitle": "Сколько нужно на экзамене для каждой оценки",
         "needExam": "{letter} от {exam} баллов",
         "outOfReach": "{letter}: недостижимо в этом семестре"
+      },
+      "live": {
+        "announcement": "Новая оценка по предмету «{subject}»: {points} баллов"
       }
     }
   },

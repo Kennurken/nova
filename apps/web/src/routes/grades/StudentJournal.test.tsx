@@ -1,4 +1,4 @@
-import { fireEvent, screen, within } from "@testing-library/react";
+import { act, fireEvent, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { renderWithProviders } from "../../test/render";
@@ -7,7 +7,14 @@ import { StudentJournal } from "./StudentJournal";
 const { api, authSnapshot } = vi.hoisted(() => ({
   api: {
     structure: { listTerms: vi.fn(), listLessons: vi.fn(), listSubjects: vi.fn() },
-    grades: { list: vi.fn(), history: vi.fn() },
+    // `live` (DF15) never resolves here, same as the real stream until it's aborted.
+    grades: {
+      list: vi.fn(),
+      history: vi.fn(),
+      live: vi.fn<(cb: (g: unknown) => void, opts?: { signal?: AbortSignal }) => Promise<void>>(
+        () => new Promise(() => {}),
+      ),
+    },
     forecast: { mine: vi.fn() },
   },
   // `useSyncExternalStore` (via `ChainDrillBlock`'s `useAuth`) requires a referentially
@@ -141,6 +148,24 @@ describe("StudentJournal", () => {
     await vi.waitFor(() => expect(api.grades.list).toHaveBeenCalledWith({ term_id: "spring" }));
     await userEvent.selectOptions(screen.getByLabelText("Учебный период"), "fall");
     expect(onTermChange).toHaveBeenLastCalledWith(undefined);
+  });
+
+  it("lays a grade pushed live over the list, highlighted, without refetching (DF15)", async () => {
+    let onGrade: ((g: ReturnType<typeof grade>) => void) | undefined;
+    api.grades.live.mockImplementation((cb) => {
+      onGrade = cb as (g: ReturnType<typeof grade>) => void;
+      return new Promise(() => {});
+    });
+    renderWithProviders(<StudentJournal initial={{ subject: "alg" }} />);
+    await screen.findByText("Алгоритмы");
+
+    act(() => onGrade?.(grade("d", 90, "2026-09-16")));
+
+    const button = await screen.findByRole("button", { name: /практика: 90\. Открыть историю/ });
+    expect(button).toBeTruthy();
+    expect(screen.getByText("Оценок: 4")).toBeTruthy();
+    expect(screen.getByText(/Новая оценка по предмету/)).toBeTruthy();
+    expect(api.grades.list).toHaveBeenCalledTimes(1);
   });
 
   it("offers another try when the journal does not load", async () => {

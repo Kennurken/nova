@@ -8,7 +8,8 @@ import {
   type SubjectForecast,
   type TermOut,
 } from "@nova/api-client";
-import { useCallback, useId, useMemo, useState } from "react";
+import { useCallback, useEffect, useId, useMemo, useState } from "react";
+import { isDemo } from "../../lib/authStore";
 import { cx } from "../../lib/cx";
 import { useLocale } from "../../lib/i18n";
 import { formatDayMonth } from "../../lib/weeks";
@@ -19,7 +20,7 @@ import { Panel } from "../../ui/Panel";
 import { Select } from "../../ui/Select";
 import { EmptyState, ErrorState } from "../../ui/States";
 import { currentTerm } from "../home/HomeHero";
-import { useHomeLoad, useToday } from "../home/useHomeLoad";
+import { homeApi, useHomeLoad, useToday } from "../home/useHomeLoad";
 import { LOW_POINTS } from "./GradeCell";
 import { GradeHistoryPanel } from "./GradeHistoryPanel";
 import {
@@ -54,11 +55,14 @@ function GradeButton({
   caption,
   label,
   onOpen,
+  live,
 }: {
   grade: GradeOut;
   caption: string;
   label: string;
   onOpen: OpenHistory;
+  /** DF15: this grade just arrived live, still fading from its highlight. */
+  live?: boolean;
 }) {
   const { t } = useLocale();
   return (
@@ -67,7 +71,10 @@ function GradeButton({
       title={t("grades.history.open")}
       aria-label={t("grades.mine.gradeLabel", { what: label, points: grade.points })}
       onClick={() => onOpen(grade, label)}
-      className="grid min-h-tap min-w-[4rem] content-center justify-items-center rounded-sm border border-line bg-surface px-8 py-4 transition-colors duration-state hover:border-line-strong hover:bg-paper"
+      className={cx(
+        "grid min-h-tap min-w-[4rem] content-center justify-items-center rounded-sm border px-8 py-4 transition-colors duration-state hover:border-line-strong hover:bg-paper",
+        live ? "border-signal bg-signal-tint" : "border-line bg-surface",
+      )}
     >
       <span className="font-bold text-ink tabular-nums">
         <Points value={grade.points} />
@@ -153,6 +160,7 @@ function SubjectRow({
   forecast,
   scale,
   open,
+  highlightId,
   onOpenHistory,
 }: {
   record: SubjectRecord;
@@ -162,6 +170,8 @@ function SubjectRow({
   forecast?: SubjectForecast | undefined;
   scale?: GradeScale | undefined;
   open: boolean;
+  /** DF15: the grade that just arrived live, if it's one of this subject's. */
+  highlightId: string | null;
   onOpenHistory: OpenHistory;
 }) {
   const { t, locale } = useLocale();
@@ -172,8 +182,15 @@ function SubjectRow({
       maximumFractionDigits: 1,
     }) ?? "—";
   const low = record.average !== null && record.average < LOW_POINTS;
+  const hasHighlight =
+    highlightId !== null &&
+    (record.classes.some((grade) => grade.id === highlightId) ||
+      Object.values(record.milestones).some((grade) => grade?.id === highlightId));
   return (
-    <details open={open} className="group/subject border-b border-line last:border-0">
+    <details
+      open={open || hasHighlight}
+      className="group/subject border-b border-line last:border-0"
+    >
       <summary
         className={cx(
           "grid cursor-pointer list-none grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-x-16 px-16 py-12 transition-colors duration-state hover:bg-paper [&::-webkit-details-marker]:hidden",
@@ -230,6 +247,7 @@ function SubjectRow({
                     caption={t(`grades.milestones.${kind}`)}
                     label={t(`grades.milestones.${kind}Full`)}
                     onOpen={onOpenHistory}
+                    live={grade.id === highlightId}
                   />
                 </li>
               ) : null;
@@ -244,6 +262,7 @@ function SubjectRow({
                     caption={date}
                     label={type ? `${date}, ${t(`lessonType.${type}`).toLowerCase()}` : date}
                     onOpen={onOpenHistory}
+                    live={grade.id === highlightId}
                   />
                 </li>
               );
@@ -299,6 +318,53 @@ export function StudentJournal({ initial = {}, onTermChange }: StudentJournalPro
     [today.iso, termChoice],
   );
   const data = load.data;
+
+  // DF15: grades saved while the journal is open arrive over `grades.live` and are laid
+  // over the loaded list, without refetching or a skeleton. They reset with a fresh load
+  // (a term switch): a stream event belongs to the data snapshot it arrived during.
+  const [liveData, setLiveData] = useState(data);
+  const [liveGrades, setLiveGrades] = useState<ReadonlyMap<string, GradeOut>>(new Map());
+  const [highlightId, setHighlightId] = useState<string | null>(null);
+  const [announcement, setAnnouncement] = useState("");
+  if (data !== liveData) {
+    setLiveData(data);
+    setLiveGrades(new Map());
+    setHighlightId(null);
+  }
+
+  useEffect(() => {
+    if (isDemo || !data?.term) return;
+    const termId = data.term.id;
+    const controller = new AbortController();
+    void homeApi.grades.live(
+      (grade) => {
+        if (grade.term_id !== termId) return;
+        setLiveGrades((prev) => new Map(prev).set(grade.id, grade));
+        setHighlightId(grade.id);
+        const subject = data.subjects.find((s) => s.id === grade.subject_id)?.name ?? "";
+        setAnnouncement(t("grades.mine.live.announcement", { subject, points: grade.points }));
+      },
+      { signal: controller.signal },
+    );
+    return () => controller.abort();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [data?.term?.id]);
+
+  // The highlight fades on its own; a grade updated twice in a row just restarts the clock.
+  useEffect(() => {
+    if (!highlightId) return;
+    const timer = setTimeout(() => setHighlightId(null), 5000);
+    return () => clearTimeout(timer);
+  }, [highlightId]);
+
+  const effectiveGrades = useMemo(() => {
+    if (!data || liveGrades.size === 0) return data?.grades ?? [];
+    const merged = data.grades.map((grade) => liveGrades.get(grade.id) ?? grade);
+    const knownIds = new Set(data.grades.map((grade) => grade.id));
+    const added = [...liveGrades.values()].filter((grade) => !knownIds.has(grade.id));
+    return added.length > 0 ? [...merged, ...added] : merged;
+  }, [data, liveGrades]);
+
   const view = useMemo(() => {
     if (!data?.term) return null;
     const forecasts = new Map(
@@ -306,16 +372,16 @@ export function StudentJournal({ initial = {}, onTermChange }: StudentJournalPro
     );
     return {
       term: data.term,
-      count: data.grades.length,
-      average: mean(data.grades.map((grade) => grade.points)),
-      weekly: weeklyAverages(data.grades, data.term),
-      change: recentChange(data.grades),
-      records: subjectRecords(data.grades, data.lessons, data.subjects, locale),
+      count: effectiveGrades.length,
+      average: mean(effectiveGrades.map((grade) => grade.points)),
+      weekly: weeklyAverages(effectiveGrades, data.term),
+      change: recentChange(effectiveGrades),
+      records: subjectRecords(effectiveGrades, data.lessons, data.subjects, locale),
       lessonTypes: new Map(data.lessons.map((lesson) => [lesson.id, lesson.lesson_type])),
       forecasts,
       scale: data.forecast?.scale,
     };
-  }, [data, locale]);
+  }, [data, effectiveGrades, locale]);
 
   const openHistory = useCallback<OpenHistory>((grade, label) => {
     setHistory({ grade, label, returnTo: document.activeElement });
@@ -382,6 +448,7 @@ export function StudentJournal({ initial = {}, onTermChange }: StudentJournalPro
               forecast={view.forecasts.get(record.id)}
               scale={view.scale}
               open={record.id === initial.subject}
+              highlightId={highlightId}
               onOpenHistory={openHistory}
             />
           ))}
@@ -411,6 +478,9 @@ export function StudentJournal({ initial = {}, onTermChange }: StudentJournalPro
           ) : undefined
         }
       />
+      <p aria-live="polite" className="sr-only">
+        {announcement}
+      </p>
       {body}
       {history ? (
         <GradeHistoryPanel

@@ -20,10 +20,10 @@ Ruling (2026-11-12): стек подтверждён.
 | Push | Firebase Cloud Messaging (Android), Web Push / VAPID (PWA, в том числе iOS 16.4+), APNs после Apple Developer | Бесплатно; iOS без 99 $ до пилота |
 | PWA | `vite-plugin-pwa` в `apps/web/` | Студенческий вход для iOS без App Store (U8) |
 | Переводы | `packages/i18n`, файлы `locales/{kk,ru,en}/` | Одни строки для веба и мобилки |
-| Карта | Свой редактор на canvas (react-konva), хранение планов в JSON | Как упрощённая Figma, без платных картографических сервисов |
+| Карта | Свой редактор на SVG, хранение планов в JSON | Как упрощённая Figma, без платных картографических сервисов |
 | Контейнеры | Docker + Docker Compose | Одинаково локально и на сервере |
 | TLS и прокси на сервере | Caddy 2 (`infra/Caddyfile`), сертификаты Let's Encrypt | Сам выпускает и продлевает сертификат, конфиг в 30 строк ([ops/deploy.md](ops/deploy.md)) |
-| CI | GitHub Actions: gitleaks, Lighthouse CI, `uv` и `ruff` для API | Бесплатно для приватного репо в пределах лимита минут. Действия закреплены по хешу коммита |
+| CI | GitHub Actions: gitleaks, Lighthouse CI, `uv` и `ruff` для API | Репозиторий публичный (с 2026-12-18, кончились платные минуты приватного) — Actions бесплатны без лимита. Действия закреплены по хешу коммита |
 
 ## Rust и Java — когда и зачем
 

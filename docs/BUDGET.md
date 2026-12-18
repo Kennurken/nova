@@ -25,7 +25,7 @@
 | DNS, HTTPS, защита от DDoS | Cloudflare Free | — |
 | Push (Android) | Firebase Cloud Messaging | — |
 | Push (веб, iOS PWA) | Web Push (VAPID) | iOS 16.4+, только после «На экран Домой» |
-| CI | GitHub Actions | 2000 мин/мес на приватном репо |
+| CI | GitHub Actions | репозиторий публичный с 2026-12-18 (кончились платные минуты приватного) — без лимита минут |
 | Сборки мобилки | Expo EAS Free | 30 сборок/мес; можно собирать локально |
 | Ошибки | Sentry Developer | 5000 событий/мес |
 | Почта (сброс пароля) | Resend / Brevo free | 3000 / 300 писем |

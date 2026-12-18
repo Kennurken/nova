@@ -12,6 +12,10 @@
     "contacts": "Контакты",
     "projects": "Проекты",
     "onlyYou": "Видно только вам",
+    "cosmetics": {
+      "theme": "Тема: {name}",
+      "portfolio": "Портфолио: {name}"
+    },
     "newTab": "откроется в новой вкладке",
     "aboutEmpty": "Пока ничего не написано.",
     "contactsEmpty": "Контактов нет.",

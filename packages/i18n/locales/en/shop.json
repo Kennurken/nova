@@ -1,0 +1,63 @@
+{
+  "shop": {
+    "title": "Looks shop",
+    "lede": "Points earned from grades buy a theme, a profile frame and a portfolio look. A purchase never changes a grade, an average or a place in the rating.",
+    "balance": {
+      "earned": "Earned",
+      "spent": "Spent",
+      "balance": "Balance",
+      "negativeNote": "The balance is below zero — a grade was likely corrected downwards. No purchases until it is positive again."
+    },
+    "kind": {
+      "theme": "Theme",
+      "frame": "Profile frame",
+      "portfolio": "Portfolio look"
+    },
+    "price": "{price} points",
+    "status": {
+      "owned": "Owned",
+      "canBuy": "Can be bought",
+      "cannotAfford": "Not enough points"
+    },
+    "action": {
+      "buy": "Buy",
+      "equip": "Wear",
+      "unequip": "Take off",
+      "buyItem": "Buy \"{name}\"",
+      "equipItem": "Wear \"{name}\"",
+      "unequipItem": "Take off \"{name}\""
+    },
+    "bought": "Bought: \"{name}\"",
+    "equipped": "Worn: \"{name}\"",
+    "unequipped": "Taken off: \"{name}\"",
+    "error": {
+      "already_owned": "This is already bought.",
+      "not_enough_points": "Not enough points for this purchase.",
+      "not_owned": "Buy this item first.",
+      "item_unknown": "This item is no longer in the shop.",
+      "wrong_kind": "This item does not fit this place.",
+      "generic": "Something went wrong. Check your connection and try again."
+    },
+    "loadError": "Could not open the shop",
+    "item": {
+      "theme": {
+        "midnight": "Night",
+        "forest": "Forest",
+        "aurora": "Glow",
+        "cosmos": "Cosmos"
+      },
+      "frame": {
+        "simple": "Plain",
+        "silver": "Silver",
+        "gold": "Golden",
+        "neon": "Neon"
+      },
+      "portfolio": {
+        "minimal": "Minimal",
+        "grid": "Grid",
+        "magazine": "Glossy",
+        "gallery": "Gallery"
+      }
+    }
+  }
+}

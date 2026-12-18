@@ -6,6 +6,7 @@ import enHomeStudent from "../locales/en/home-student.json" with { type: "json" 
 import enHomeTeacher from "../locales/en/home-teacher.json" with { type: "json" };
 import enProfile from "../locales/en/profile.json" with { type: "json" };
 import enRating from "../locales/en/rating.json" with { type: "json" };
+import enShop from "../locales/en/shop.json" with { type: "json" };
 import kkCommon from "../locales/kk/common.json" with { type: "json" };
 import kkHomeAdmin from "../locales/kk/home-admin.json" with { type: "json" };
 import kkHomeCurator from "../locales/kk/home-curator.json" with { type: "json" };
@@ -13,6 +14,7 @@ import kkHomeStudent from "../locales/kk/home-student.json" with { type: "json" 
 import kkHomeTeacher from "../locales/kk/home-teacher.json" with { type: "json" };
 import kkProfile from "../locales/kk/profile.json" with { type: "json" };
 import kkRating from "../locales/kk/rating.json" with { type: "json" };
+import kkShop from "../locales/kk/shop.json" with { type: "json" };
 import ruCommon from "../locales/ru/common.json" with { type: "json" };
 import ruHomeAdmin from "../locales/ru/home-admin.json" with { type: "json" };
 import ruHomeCurator from "../locales/ru/home-curator.json" with { type: "json" };
@@ -20,6 +22,7 @@ import ruHomeStudent from "../locales/ru/home-student.json" with { type: "json" 
 import ruHomeTeacher from "../locales/ru/home-teacher.json" with { type: "json" };
 import ruProfile from "../locales/ru/profile.json" with { type: "json" };
 import ruRating from "../locales/ru/rating.json" with { type: "json" };
+import ruShop from "../locales/ru/shop.json" with { type: "json" };
 
 /*
  * Each role's home page keeps its strings in its own file (`home-<role>.json`, one
@@ -34,6 +37,7 @@ const ru = {
   ...ruHomeAdmin,
   ...ruProfile,
   ...ruRating,
+  ...ruShop,
 };
 const kk: typeof ru = {
   ...kkCommon,
@@ -43,6 +47,7 @@ const kk: typeof ru = {
   ...kkHomeAdmin,
   ...kkProfile,
   ...kkRating,
+  ...kkShop,
 };
 const en: typeof ru = {
   ...enCommon,
@@ -52,6 +57,7 @@ const en: typeof ru = {
   ...enHomeAdmin,
   ...enProfile,
   ...enRating,
+  ...enShop,
 };
 
 export { LOCALES, isLocale, type Locale } from "@nova/types";

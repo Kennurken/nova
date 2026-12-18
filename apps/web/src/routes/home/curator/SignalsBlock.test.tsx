@@ -57,8 +57,18 @@ const TERM = {
   weeks: 18,
   week: { number: 15, parity: "odd" },
 };
-const GROUP_A = { id: "g1", code: "SE-24-1", department_id: "d", curator: { id: "me", full_name: "Я" } };
-const GROUP_B = { id: "g2", code: "SE-24-2", department_id: "d", curator: { id: "me", full_name: "Я" } };
+const GROUP_A = {
+  id: "g1",
+  code: "SE-24-1",
+  department_id: "d",
+  curator: { id: "me", full_name: "Я" },
+};
+const GROUP_B = {
+  id: "g2",
+  code: "SE-24-2",
+  department_id: "d",
+  curator: { id: "me", full_name: "Я" },
+};
 
 const signal = (student_id: string, full_name: string, before: number, recent: number) => ({
   student_id,
@@ -126,7 +136,14 @@ describe("SignalsBlock", () => {
     profilesApi.get.mockImplementation((studentId: string) =>
       Promise.resolve(
         studentId === "a"
-          ? { contacts: { github: null, linkedin: null, telegram: { value: "alikhan", public: true }, whatsapp: null } }
+          ? {
+              contacts: {
+                github: null,
+                linkedin: null,
+                telegram: { value: "alikhan", public: true },
+                whatsapp: null,
+              },
+            }
           : noPublicContact(),
       ),
     );

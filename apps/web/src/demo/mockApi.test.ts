@@ -820,8 +820,14 @@ describe("forecast (DF9)", () => {
     });
     const token = await signIn(student.login);
     const res = await send("GET", `/students/me/forecast?term_id=${term.id}`, token);
-    const body: { subjects: { subject_id: string; exam: number | null; final: number | null; letter: string | null }[] } =
-      res.body;
+    const body: {
+      subjects: {
+        subject_id: string;
+        exam: number | null;
+        final: number | null;
+        letter: string | null;
+      }[];
+    } = res.body;
     const alg = required(
       body.subjects.find((s) => s.subject_id === lesson.subject.id),
       "the ALG forecast",
@@ -867,7 +873,12 @@ describe("signals (DF9)", () => {
         drop_at_least: number;
         entries: unknown[];
       } = res.body;
-      expect(body).toMatchObject({ group_id: group.id, recent_days: 28, min_grades: 3, drop_at_least: 10 });
+      expect(body).toMatchObject({
+        group_id: group.id,
+        recent_days: 28,
+        min_grades: 3,
+        drop_at_least: 10,
+      });
       expect(Array.isArray(body.entries)).toBe(true);
     }
 

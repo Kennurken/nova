@@ -574,7 +574,11 @@ const ROUTES: Record<string, Handler> = {
   "GET /students/me/forecast": (_body, headers, url) => {
     const { id, group } = studentSelf(headers);
     const term = TERMS.find((t) => t.id === url.searchParams.get("term_id")) ?? notFound();
-    return { term_id: term.id, scale: FORECAST_SCALE, subjects: subjectForecasts(id, group, term.id) };
+    return {
+      term_id: term.id,
+      scale: FORECAST_SCALE,
+      subjects: subjectForecasts(id, group, term.id),
+    };
   },
 
   "PUT /students/me/profile": (body, headers) => {

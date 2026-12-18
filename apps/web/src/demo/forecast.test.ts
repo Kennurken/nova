@@ -41,7 +41,10 @@ async function fixture() {
 describe("subjectForecasts (DF9)", () => {
   it("lists every subject of the group's timetable, graded or not", async () => {
     const { group, term } = await fixture();
-    const other = required(GROUPS.find((g) => g.id === group.id), "the group");
+    const other = required(
+      GROUPS.find((g) => g.id === group.id),
+      "the group",
+    );
     const subjects = subjectForecasts("nobody-yet", other.id, term.id);
     expect(subjects.length).toBeGreaterThan(0);
     expect(subjects.every((s) => s.admission === null && s.needed.length === 0)).toBe(true);

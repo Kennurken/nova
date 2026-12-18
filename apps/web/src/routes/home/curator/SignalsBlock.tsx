@@ -55,7 +55,10 @@ function Row({ row }: { row: SignalRow }) {
         <StudentName entry={row} />
         <span className="text-small text-sub [overflow-wrap:anywhere]">{row.group_code}</span>
         <span className="text-small text-ink tabular-nums">
-          {t("homeCurator.signals.change", { before: value(row.before), recent: value(row.recent) })}
+          {t("homeCurator.signals.change", {
+            before: value(row.before),
+            recent: value(row.recent),
+          })}
         </span>
       </div>
       <div className="flex flex-wrap items-center gap-8">
@@ -69,7 +72,9 @@ function Row({ row }: { row: SignalRow }) {
             rel="noopener noreferrer nofollow"
             className={buttonClass("secondary")}
           >
-            {t("homeCurator.signals.write", { service: t(`profile.service.${row.contact.service}`) })}
+            {t("homeCurator.signals.write", {
+              service: t(`profile.service.${row.contact.service}`),
+            })}
           </a>
         ) : (
           <Link
@@ -130,7 +135,9 @@ export function SignalsBlock({ index, className }: { index: number; className: s
       className={className}
     >
       <ul ref={list} className="grid gap-12">
-        {load.data?.map((row) => <Row key={row.student_id} row={row} />)}
+        {load.data?.map((row) => (
+          <Row key={row.student_id} row={row} />
+        ))}
       </ul>
     </HomeBlock>
   );

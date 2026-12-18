@@ -44,7 +44,8 @@ const PASSING = SCALE.letters.filter((letter) => letter.from_score >= PASS_MARK)
  * can never make this one point off from what `finalScore` will actually give.
  */
 function neededFor(admission: number): ExamNeed[] {
-  if (admission < PASS_MARK) return PASSING.map((letter) => ({ letter: letter.letter, exam: null }));
+  if (admission < PASS_MARK)
+    return PASSING.map((letter) => ({ letter: letter.letter, exam: null }));
   const reach = new Map<string, number>();
   for (let exam = PASS_MARK; exam <= 100; exam += 1) {
     const score = finalScore(SCALE, admission, exam);
@@ -52,7 +53,10 @@ function neededFor(admission: number): ExamNeed[] {
       if (score >= letter.from_score && !reach.has(letter.letter)) reach.set(letter.letter, exam);
     }
   }
-  return PASSING.map((letter) => ({ letter: letter.letter, exam: reach.get(letter.letter) ?? null }));
+  return PASSING.map((letter) => ({
+    letter: letter.letter,
+    exam: reach.get(letter.letter) ?? null,
+  }));
 }
 
 /** Every subject the group has in the term, with the student's midterms, exam and forecast. */
@@ -62,9 +66,7 @@ export function subjectForecasts(
   termId: string,
 ): SubjectForecast[] {
   const subjectIds = new Set(
-    LESSONS.filter((l) => l.group.id === groupId && l.term.id === termId).map(
-      (l) => l.subject.id,
-    ),
+    LESSONS.filter((l) => l.group.id === groupId && l.term.id === termId).map((l) => l.subject.id),
   );
   const names = new Map(SUBJECTS.map((s) => [s.id, s.name]));
   const milestones = new Map<string, Partial<Record<MilestoneKind, number>>>();
@@ -97,5 +99,8 @@ export function subjectForecasts(
         needed: admission === null ? [] : neededFor(admission),
       };
     })
-    .sort((a, b) => a.subject_name.localeCompare(b.subject_name) || a.subject_id.localeCompare(b.subject_id));
+    .sort(
+      (a, b) =>
+        a.subject_name.localeCompare(b.subject_name) || a.subject_id.localeCompare(b.subject_id),
+    );
 }

@@ -194,9 +194,7 @@ describe("StudentJournal", () => {
     });
 
     it("stays hidden once the exam is graded", async () => {
-      api.forecast.mine.mockResolvedValue(
-        forecastOf({ exam: 90, final: 81, letter: "B-" }),
-      );
+      api.forecast.mine.mockResolvedValue(forecastOf({ exam: 90, final: 81, letter: "B-" }));
       renderWithProviders(<StudentJournal initial={{ subject: "alg" }} />);
       await screen.findByText("Алгоритмы");
       expect(screen.queryByLabelText("Балл за экзамен")).toBeNull();

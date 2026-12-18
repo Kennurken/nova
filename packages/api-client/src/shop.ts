@@ -22,7 +22,13 @@ export interface CosmeticsOut {
 export interface ShopOut {
   /** `earned - spent`; below zero after a grade was corrected downwards. */
   balance: number;
+  /** Everything earned: grades and confirmed peer help together. */
   earned: number;
+  /**
+   * The part of `earned` that came from confirmed peer help (DF12). The API always sends
+   * it; optional here so the demo's own shop states stay valid without it.
+   */
+  help_points?: number;
   spent: number;
   items: ItemOut[];
   equipped: CosmeticsOut;

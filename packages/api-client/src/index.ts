@@ -167,6 +167,7 @@ export * from "./bookings.js";
 export * from "./contacts.js";
 export * from "./forecast.js";
 export * from "./grades.js";
+export * from "./help.js";
 export * from "./leads.js";
 export * from "./live.js";
 export * from "./profiles.js";

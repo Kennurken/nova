@@ -5,8 +5,8 @@ import { useReducedMotion } from "../lib/motion";
 import { ParticleField, arrange, samplePoints, type Shape } from "../lib/particles/field";
 import { useTheme } from "../lib/theme";
 
-/** From one word to the next, the 1.8 s turn between them included. */
-const WORD_MS = 6000;
+/** From one word to the next, the 2.5 s turn between them included. */
+const WORD_MS = 5000;
 /** The least a word stays still after the stage comes back into view or plays again. */
 const RETURN_MS = 1500;
 /** Nearness from which a dot gets each strength while the figure turns, far to near. */
@@ -57,8 +57,10 @@ function maskOf(word: string, width: number, height: number, family: string) {
 
 /**
  * Letters made of dots and fine links (DF16). The dots part around the cursor or a finger
- * and close again; a press throws them. Several words change every six seconds through a
- * 360° turn (DF17), with a pause button (WCAG 2.2.2); a single one turns only when pressed.
+ * and close again; a press throws them. Several words change every five seconds through a
+ * 360° turn that rests facing slightly aside, not flat (DF17); a single one turns only
+ * when pressed. A pause button (WCAG 2.2.2) sits over the figure, shown on hover or focus
+ * so it does not sit on the drawing at rest; paused, it stays visible.
  * The loop sleeps between words, once the dots rest, off screen and in a hidden tab.
  * Reduced motion: the first word, drawn once and still.
  *
@@ -310,14 +312,23 @@ export default function ParticleStage({
   }, [paused]);
 
   return (
-    <div className={cx("nova-particles relative", className)}>
+    <div className={cx("nova-particles group relative", className)}>
       <canvas ref={canvasRef} aria-hidden="true" className="block size-full touch-pan-y" />
       {words.length > 1 && !reduced ? (
         <button
           type="button"
           onClick={() => setPaused((value) => !value)}
           aria-label={t(paused ? "particles.play" : "particles.pause")}
-          className="absolute right-0 bottom-0 grid size-control place-items-center rounded-full text-sub transition-colors duration-state hover:bg-muted hover:text-ink focus-visible:outline-2 focus-visible:outline-signal touch:size-tap"
+          className={cx(
+            "absolute right-0 bottom-0 grid size-control place-items-center rounded-full text-sub",
+            "transition-[background-color,color,opacity] duration-state hover:bg-muted hover:text-ink",
+            "focus-visible:outline-2 focus-visible:outline-signal touch:size-tap",
+            // Off the drawing until asked for: a hover, a keyboard focus, or already paused
+            // (so the resting figure is not covered by a button nobody has reached for yet).
+            // Touch has no hover to reveal it, so it stays shown there, as before.
+            "opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 touch:opacity-100",
+            paused && "opacity-100",
+          )}
         >
           <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
             <path d={paused ? "M5 3v10l8-5z" : "M4 3h3v10H4zM9 3h3v10H9z"} />

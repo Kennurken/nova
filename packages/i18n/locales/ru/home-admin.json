@@ -17,6 +17,16 @@
       "resultBroken": "Проверка завершена: цепочка нарушена на записи № {seq}.",
       "chainLabel": "Звенья цепочки записей"
     },
+    "anomalies": {
+      "title": "Подозрительные массовые правки",
+      "by": "{name}, {role}",
+      "period": "{started} – {ended}",
+      "changes": "Правок",
+      "students": "Студентов",
+      "groups": "Групп",
+      "avgDelta": "Средний сдвиг",
+      "raisedLowered": "Подняли {raised}, опустили {lowered}"
+    },
     "glance": {
       "title": "Вуз в цифрах",
       "groups": "Группы",

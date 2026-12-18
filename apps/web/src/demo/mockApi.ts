@@ -536,6 +536,15 @@ const ROUTES: Record<string, Handler> = {
     return { ...chain, unlogged_grades: 0 };
   },
 
+  // DF11: the demo university has no mass-correction burst (only `demo-burst`, a
+  // server-side command, creates one) — the honest answer here is always none.
+  "GET /grades/anomalies": (_body, headers) => {
+    if (!canVerifyChain(bearerLogin(headers))) {
+      throw new MockError(403, "forbidden", "Only the rectorate and the university admin");
+    }
+    return [];
+  },
+
   "GET /ratings/departments": (_body, headers, url) => {
     const actor = bearerLogin(headers);
     if (!seesDepartmentBest(actor)) throw new MockError(403, "forbidden", "Not for this role");

@@ -25,6 +25,7 @@ from app.auth.roles import PLATFORM_ADMIN, totp_required
 from app.db.session import bind_tenant, get_sessionmaker
 from app.security.client_ip import client_ip
 from app.security.tokens import PrincipalKind
+from app.settings import get_settings
 
 
 @dataclass(frozen=True)
@@ -39,7 +40,9 @@ class Realm:
         return str(account.role) if self.kind == "user" else PLATFORM_ADMIN
 
     def requires_totp(self, account: Any) -> bool:
-        return self.kind == "platform" or totp_required(account.role)
+        if self.kind == "platform":
+            return True
+        return totp_required(account.role) and not get_settings().demo_staff_without_totp
 
     def owner_column(self) -> Any:
         return getattr(self.session, self.session_owner)

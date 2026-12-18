@@ -83,6 +83,17 @@ docker compose -f infra/docker-compose.prod.yml --env-file infra/.env.prod \
 
 Для показа сигнала куратору (DF9) так же один раз запускается `demo-slump` (та же строка, вместо `demo-burst` — `demo-slump`). Команда снижает недавние оценки трёх студентов одной группы так, что их средний за 4 недели падает на 15 баллов и больше, и печатает группу, семестр и средние по каждому. Правки идут в журнал от преподавателей этих занятий, не больше 9 на одного, поэтому подсветку массовых правок они не вызывают. Если запускаете и `demo-burst`, то `demo-burst` первым или не раньше чем через 10 минут после `demo-slump`. Повторный запуск ничего не меняет.
 
+### Вход сотрудников без TOTP (только демо-сервер)
+
+Решение владельца на защиту (2026-12-18): в `infra/.env.prod` `DEMO_STAFF_WITHOUT_TOTP=true`. API с этой настройкой стартует только при `ENVIRONMENT=demo`; админ платформы по-прежнему с TOTP. У учёток, где TOTP уже включён, его надо снять, иначе код всё равно спросят:
+
+```bash
+docker compose -f docker-compose.prod.yml --env-file .env.prod exec -T postgres sh -c \
+  'psql -U "$POSTGRES_USER" -d nova -c "UPDATE users SET totp_secret = NULL, totp_enabled_at = NULL, totp_last_counter = NULL, recovery_code_hashes = '"'"'{}'"'"' WHERE role <> '"'"'student'"'"' AND role <> '"'"'group_leader'"'"'"'
+```
+
+Вернуть 2FA: убрать переменную, `up -d api`, затем `seed-demo` выдаст сотрудникам новые секреты.
+
 ### Веб
 
 В проекте Vercel, который смотрит в настоящий API: `VITE_API_URL=https://<API_DOMAIN>`, `VITE_DEMO` не задан. Демо-проект на `nova-demo-delta.vercel.app` остаётся с `VITE_DEMO=1`. Домен настоящего веба добавить в `CORS_ORIGINS` и перезапустить API:

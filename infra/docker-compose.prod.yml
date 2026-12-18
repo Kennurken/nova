@@ -112,6 +112,8 @@ services:
       REDIS_URL: redis://:${REDIS_PASSWORD}@redis:6379/0
       JWT_SIGNING_KEY: ${JWT_SIGNING_KEY:?}
       CORS_ORIGINS: ${CORS_ORIGINS:-}
+      # Demo server only: staff sign in without TOTP (API refuses it outside ENVIRONMENT=demo).
+      DEMO_STAFF_WITHOUT_TOTP: ${DEMO_STAFF_WITHOUT_TOTP:-false}
       # The client IP comes from Caddy's X-Forwarded-For, trusted only from Caddy's
       # fixed address below. Without it every request looks like Caddy and one shared
       # sign-in limit would lock everybody out.

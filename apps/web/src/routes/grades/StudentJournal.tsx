@@ -153,6 +153,31 @@ function ForecastPanel({
   );
 }
 
+/** Once the exam is graded (DF9): the admission, the final score and the letter — fixed, nothing to move. */
+function FinalResultPanel({ forecast }: { forecast: SubjectForecast }) {
+  const { t, locale } = useLocale();
+  const number = (value: number) =>
+    value.toLocaleString(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  return (
+    <div className="grid gap-8 rounded-md border border-line bg-paper p-12">
+      <p className="text-small font-semibold text-ink">{t("grades.mine.result.title")}</p>
+      {forecast.admission !== null ? (
+        <p className="text-small text-sub">
+          {t("grades.mine.result.admission", { admission: number(forecast.admission) })}
+        </p>
+      ) : null}
+      {forecast.final !== null && forecast.letter !== null ? (
+        <p className="text-lead font-bold tabular-nums text-ink">
+          {t("grades.mine.forecast.result", {
+            score: number(forecast.final),
+            letter: forecast.letter,
+          })}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
 function SubjectRow({
   record,
   term,
@@ -277,7 +302,11 @@ function SubjectRow({
             })}
           </ul>
         )}
-        {forecast && scale && forecast.admission !== null && forecast.exam === null ? (
+        {forecast && forecast.exam !== null ? (
+          <div className="mt-12">
+            <FinalResultPanel forecast={forecast} />
+          </div>
+        ) : forecast && scale && forecast.admission !== null ? (
           <div className="mt-12">
             <ForecastPanel forecast={forecast} admission={forecast.admission} scale={scale} />
           </div>

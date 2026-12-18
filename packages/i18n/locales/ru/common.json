@@ -367,6 +367,10 @@
         "needExam": "{letter} от {exam} баллов",
         "outOfReach": "{letter}: недостижимо в этом семестре"
       },
+      "result": {
+        "title": "Итог по предмету",
+        "admission": "Допуск: {admission} баллов"
+      },
       "live": {
         "announcement": "Новая оценка по предмету «{subject}»: {points} баллов"
       }

@@ -242,11 +242,13 @@ describe("StudentJournal", () => {
       expect(screen.queryByLabelText("Балл за экзамен")).toBeNull();
     });
 
-    it("stays hidden once the exam is graded", async () => {
+    it("shows the final score and letter once the exam is graded, not the slider", async () => {
       api.forecast.mine.mockResolvedValue(forecastOf({ exam: 90, final: 81, letter: "B-" }));
       renderWithProviders(<StudentJournal initial={{ subject: "alg" }} />);
       await screen.findByText("Алгоритмы");
       expect(screen.queryByLabelText("Балл за экзамен")).toBeNull();
+      expect(await screen.findByText("Допуск: 75,0 баллов")).toBeTruthy();
+      expect(screen.getByText("При 81,0 баллах — B-")).toBeTruthy();
     });
   });
 });

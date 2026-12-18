@@ -367,6 +367,10 @@
         "needExam": "{letter} — {exam} баллдан бастап",
         "outOfReach": "{letter}: бұл семестрде қолжетімсіз"
       },
+      "result": {
+        "title": "Пән бойынша қорытынды",
+        "admission": "Допуск: {admission} балл"
+      },
       "live": {
         "announcement": "«{subject}» пәні бойынша жаңа баға: {points} балл"
       }

@@ -4,12 +4,16 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { renderWithProviders } from "../../test/render";
 import { StudentJournal } from "./StudentJournal";
 
-const { api } = vi.hoisted(() => ({
+const { api, authSnapshot } = vi.hoisted(() => ({
   api: {
     structure: { listTerms: vi.fn(), listLessons: vi.fn(), listSubjects: vi.fn() },
     grades: { list: vi.fn(), history: vi.fn() },
     forecast: { mine: vi.fn() },
   },
+  // `useSyncExternalStore` (via `ChainDrillBlock`'s `useAuth`) requires a referentially
+  // stable snapshot; a fresh object literal on every call re-renders forever. A student
+  // never has the role `ChainDrillBlock` checks for, so it stays hidden here either way.
+  authSnapshot: { status: "signed-in" as const, me: null },
 }));
 vi.mock("../../lib/authStore", () => ({
   authApi: {},
@@ -19,7 +23,8 @@ vi.mock("../../lib/authStore", () => ({
   profilesApi: {},
   ratingsApi: {},
   forecastApi: api.forecast,
-  getSnapshot: () => ({ status: "signed-in" }),
+  isDemo: false,
+  getSnapshot: () => authSnapshot,
   subscribe: () => () => undefined,
 }));
 

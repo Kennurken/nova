@@ -274,6 +274,48 @@
       "hashes": "{prev} → {hash}",
       "hashesLabel": "Hash of the previous entry and of this one"
     },
+    "drill": {
+      "title": "Try to forge it",
+      "lede": "We forge a copy of this grade's journal — the real data never changes — and see which check catches it.",
+      "eventLabel": "Which record to forge",
+      "eventOption": "#{seq} · {date} · {points} points",
+      "attackLabel": "How deep",
+      "attack": {
+        "grade": {
+          "label": "Grade only",
+          "hint": "Changes the points on the grade itself; the journal record stays as it was."
+        },
+        "event": {
+          "label": "Grade and its record",
+          "hint": "Changes the journal record's points too, but not its hash."
+        },
+        "event_rehash": {
+          "label": "Record and its hash",
+          "hint": "The record and its hash are recomputed, but the next record's link to it isn't."
+        },
+        "rewrite_tail": {
+          "label": "The whole tail of the chain",
+          "hint": "Every later hash is recomputed too — only the chain's very last hash shows it."
+        }
+      },
+      "submit": "Try to forge it",
+      "submitting": "Forging…",
+      "errorNothingToForge": "Those points would already match the real ones — there is nothing to forge. Pick another record.",
+      "errorGeneric": "Could not run the check. Try again.",
+      "detectedYes": "The forgery was caught",
+      "detectedNo": "The forgery went uncaught",
+      "caughtBy": {
+        "grade_mismatch": "The grade did not match the journal",
+        "hash": "The record's hash did not match",
+        "link": "The link to the previous record broke",
+        "tip": "Only visible from the chain's last hash"
+      },
+      "before": "Before",
+      "after": "After",
+      "checked": "Events checked",
+      "brokenAt": "Break at record no. {seq}",
+      "demoText": "Demo data has no real hash chain to forge. This check only runs against a live server."
+    },
     "lowScore": "low score",
     "hasHistory": "has history",
     "noGrade": "no grade",

@@ -1,5 +1,4 @@
 import type { ApiClient } from "./index.js";
-import type { CosmeticsOut } from "./shop.js";
 import type { UnitRef } from "./students.js";
 
 /** Limits of `services/api/app/api/profiles.py`, for the form. */
@@ -37,8 +36,6 @@ export interface ProfileOut {
   photo: string | null;
   contacts: ContactsOut;
   projects: ProjectOut[];
-  /** What the student wears from the shop (DF7). */
-  cosmetics: CosmeticsOut;
 }
 
 export interface ContactIn {

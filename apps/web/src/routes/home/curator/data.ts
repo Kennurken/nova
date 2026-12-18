@@ -62,23 +62,6 @@ export function averageOf(grades: readonly GradeOut[]): number | null {
   return grades.reduce((sum, g) => sum + g.points, 0) / grades.length;
 }
 
-/**
- * The course of a group from its code ("SE-23-1": entered in 2023) and the term it is
- * looked at in: the academic year starts in autumn, so a January term belongs to the year before.
- */
-export function courseOf(
-  code: string,
-  term: Pick<TermOut, "starts_on"> | undefined,
-): number | null {
-  const entered = /-(\d{2})-/.exec(code)?.[1];
-  if (!entered || !term) return null;
-  const year = Number(term.starts_on.slice(0, 4));
-  const month = Number(term.starts_on.slice(5, 7));
-  const academicStart = month >= 8 ? year : year - 1;
-  const course = academicStart - (2000 + Number(entered)) + 1;
-  return course >= 1 && course <= 7 ? course : null;
-}
-
 /** "5 minutes ago", "yesterday", in the interface language. */
 export function relativeTime(iso: string, nowMs: number, locale: string): string {
   const seconds = Math.round((Date.parse(iso) - nowMs) / 1000);

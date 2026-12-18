@@ -62,12 +62,16 @@ const GROUP_A = {
   code: "SE-24-1",
   department_id: "d",
   curator: { id: "me", full_name: "Я" },
+  admission_year: null,
+  course: null,
 };
 const GROUP_B = {
   id: "g2",
   code: "SE-24-2",
   department_id: "d",
   curator: { id: "me", full_name: "Я" },
+  admission_year: null,
+  course: null,
 };
 
 const signal = (student_id: string, full_name: string, before: number, recent: number) => ({

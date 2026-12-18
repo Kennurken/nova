@@ -83,8 +83,22 @@ function mockCard() {
 beforeEach(() => {
   vi.clearAllMocks();
   structureApi.listGroups.mockResolvedValue([
-    { id: "g1", code: "SE-24-1", department_id: "d1", curator: null },
-    { id: "g2", code: "SE-24-2", department_id: "d1", curator: null },
+    {
+      id: "g1",
+      code: "SE-24-1",
+      department_id: "d1",
+      curator: null,
+      admission_year: null,
+      course: null,
+    },
+    {
+      id: "g2",
+      code: "SE-24-2",
+      department_id: "d1",
+      curator: null,
+      admission_year: null,
+      course: null,
+    },
   ]);
   structureApi.listMembers.mockImplementation((groupId: string) =>
     Promise.resolve(

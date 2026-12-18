@@ -10,14 +10,13 @@ import { Skeleton } from "../../../ui/States";
 import { CountUp } from "../CountUp";
 import { HomeBlock } from "../HomeBlock";
 import { useHomeLoad, useToday } from "../useHomeLoad";
-import { averageOf, courseOf, loadCurated } from "./data";
+import { averageOf, loadCurated } from "./data";
 import { FillBar, useRowsEntrance } from "./Stagger";
 
 interface GroupStat {
   group: GroupOut;
   students: number;
   average: number | null;
-  course: number | null;
 }
 
 function Skeletons() {
@@ -42,7 +41,8 @@ const oneDecimal = (locale: string) => (n: number) =>
 
 function GroupCard({ stat }: { stat: GroupStat }) {
   const { t, locale } = useLocale();
-  const { group, students, average, course } = stat;
+  const { group, students, average } = stat;
+  const course = group.course;
   return (
     <li className="relative overflow-hidden rounded-md border border-line bg-grad-tile p-12 transition-[translate,box-shadow] duration-state ease-out hover:-translate-y-[2px] hover:shadow-glow">
       <span aria-hidden="true" className="absolute inset-x-0 top-0 h-[3px] bg-grad-accent" />
@@ -118,7 +118,6 @@ export function GroupsBlock({ index, className }: { index: number; className: st
             group,
             students: roster.length,
             average: averageOf(grades),
-            course: courseOf(group.code, term),
           };
         }),
       );

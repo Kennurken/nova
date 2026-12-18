@@ -50,6 +50,8 @@ export interface Group {
   code: string;
   department_id: string;
   curator: PersonRef | null;
+  admission_year: number | null;
+  course: number | null;
 }
 
 /** A department or a faculty. */
@@ -133,12 +135,16 @@ const data = raw as unknown as Fixture;
 export const UNIVERSITY = data.university;
 export const TERMS: readonly Term[] = data.terms;
 export const STAFF: readonly Staff[] = data.staff;
-export const GROUPS: readonly Group[] = data.groups.map(({ id, code, department_id, curator }) => ({
-  id,
-  code,
-  department_id,
-  curator,
-}));
+export const GROUPS: readonly Group[] = data.groups.map(
+  ({ id, code, department_id, curator, admission_year }) => ({
+    id,
+    code,
+    department_id,
+    curator,
+    admission_year,
+    course: courseOn(admission_year, todayIso()),
+  }),
+);
 export const PROFILES: readonly SeededProfile[] = data.profiles;
 export const SUBJECTS: readonly Subject[] = data.subjects;
 export const STUDENTS: readonly Student[] = data.students;

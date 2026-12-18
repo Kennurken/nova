@@ -59,8 +59,22 @@ const rating = (entries: RatingEntry[]) => ({
 beforeEach(() => {
   vi.clearAllMocks();
   api.structure.listGroups.mockResolvedValue([
-    { id: "g1", code: "SE-24-1", department_id: "d", curator: null },
-    { id: "g2", code: "SE-24-2", department_id: "d", curator: null },
+    {
+      id: "g1",
+      code: "SE-24-1",
+      department_id: "d",
+      curator: null,
+      admission_year: null,
+      course: null,
+    },
+    {
+      id: "g2",
+      code: "SE-24-2",
+      department_id: "d",
+      curator: null,
+      admission_year: null,
+      course: null,
+    },
   ]);
   api.structure.listTerms.mockResolvedValue([
     { id: "spring", name: "Весна", week: null },

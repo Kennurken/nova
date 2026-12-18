@@ -745,3 +745,147 @@ describe("rating (DF6)", () => {
     }
   });
 });
+
+describe("forecast (DF9)", () => {
+  async function pick() {
+    const u = await import("./university");
+    const group = required(u.groupByCode("SE-24-1"), "SE-24-1");
+    const lesson = required(
+      u.LESSONS.find(
+        (l) => l.group.id === group.id && l.subject.code === "ALG" && l.lesson_type === "practice",
+      ),
+      "ALG practice of SE-24-1",
+    );
+    const student = required(
+      u.STUDENTS.find((s) => s.group_id === group.id),
+      "a student of SE-24-1",
+    );
+    const term = required(
+      u.TERMS.find((t) => t.code === "2026-FALL"),
+      "the fall term",
+    );
+    const teacher = required(
+      u.STAFF.find((s) => s.id === lesson.teacher.id),
+      "the ALG teacher",
+    );
+    return { group, lesson, student, term, teacher };
+  }
+
+  it("gives the same admission, needed exam scores and scale the API would", async () => {
+    const { lesson, student, term, teacher } = await pick();
+    const teacherToken = await signIn(teacher.login);
+    const subjectPath = (kind: string) =>
+      `/grades/${student.id}/subjects/${lesson.subject.id}/${kind}`;
+    await send("PUT", subjectPath("midterm1"), teacherToken, { term_id: term.id, points: 70 });
+    await send("PUT", subjectPath("midterm2"), teacherToken, { term_id: term.id, points: 80 });
+
+    const token = await signIn(student.login);
+    const res = await send("GET", `/students/me/forecast?term_id=${term.id}`, token);
+    expect(res.status).toBe(200);
+    const body: {
+      scale: { pass_mark: number; admission_weight: number; exam_weight: number };
+      subjects: {
+        subject_id: string;
+        admission: number | null;
+        admitted: boolean;
+        exam: number | null;
+        final: number | null;
+        letter: string | null;
+        needed: { letter: string; exam: number | null }[];
+      }[];
+    } = res.body;
+    expect(body.scale).toMatchObject({ pass_mark: 50, admission_weight: 0.6, exam_weight: 0.4 });
+    const alg = required(
+      body.subjects.find((s) => s.subject_id === lesson.subject.id),
+      "the ALG forecast",
+    );
+    expect(alg.admission).toBe(75);
+    expect(alg.admitted).toBe(true);
+    expect(alg.exam).toBeNull();
+    expect(alg.final).toBeNull();
+    expect(alg.letter).toBeNull();
+    const need = (letter: string) => alg.needed.find((n) => n.letter === letter)?.exam ?? null;
+    expect(need("D")).toBe(50);
+    expect(need("C")).toBe(50);
+    expect(need("B+")).toBe(100);
+    expect(need("A")).toBeNull();
+  });
+
+  it("closes once the exam is set, and refuses everyone but the student", async () => {
+    const { lesson, student, term, teacher } = await pick();
+    const teacherToken = await signIn(teacher.login);
+    await send("PUT", `/grades/${student.id}/subjects/${lesson.subject.id}/exam`, teacherToken, {
+      term_id: term.id,
+      points: 90,
+    });
+    const token = await signIn(student.login);
+    const res = await send("GET", `/students/me/forecast?term_id=${term.id}`, token);
+    const body: { subjects: { subject_id: string; exam: number | null; final: number | null; letter: string | null }[] } =
+      res.body;
+    const alg = required(
+      body.subjects.find((s) => s.subject_id === lesson.subject.id),
+      "the ALG forecast",
+    );
+    expect(alg.exam).toBe(90);
+
+    for (const login of [teacher.login, "c.kassymova", "demo.admin"]) {
+      const forbidden = await send(
+        "GET",
+        `/students/me/forecast?term_id=${term.id}`,
+        await signIn(login),
+      );
+      expect(forbidden.status, login).toBe(403);
+    }
+  });
+});
+
+describe("signals (DF9)", () => {
+  it("the curator and the group's teachers see it, a student does not", async () => {
+    const u = await import("./university");
+    const group = required(u.groupByCode("SE-24-1"), "SE-24-1");
+    const term = required(
+      u.TERMS.find((t) => t.code === "2026-FALL"),
+      "the fall term",
+    );
+    const lesson = required(
+      u.LESSONS.find((l) => l.group.id === group.id),
+      "a lesson of SE-24-1",
+    );
+    const teacher = required(
+      u.STAFF.find((s) => s.id === lesson.teacher.id),
+      "its teacher",
+    );
+    const path = `/ratings/groups/${group.id}/signals?term_id=${term.id}`;
+
+    for (const login of ["c.kassymova", teacher.login]) {
+      const res = await send("GET", path, await signIn(login));
+      expect(res.status, login).toBe(200);
+      const body: {
+        group_id: string;
+        recent_days: number;
+        min_grades: number;
+        drop_at_least: number;
+        entries: unknown[];
+      } = res.body;
+      expect(body).toMatchObject({ group_id: group.id, recent_days: 28, min_grades: 3, drop_at_least: 10 });
+      expect(Array.isArray(body.entries)).toBe(true);
+    }
+
+    const student = required(
+      u.STUDENTS.find((s) => s.group_id === group.id),
+      "a student of SE-24-1",
+    );
+    expect((await send("GET", path, await signIn(student.login))).status).toBe(403);
+    // A curator of a different group cannot reach this one's signals either.
+    const otherCurator = required(
+      u.GROUPS.find((g) => g.code === "SE-23-1"),
+      "SE-23-1",
+    ).curator;
+    expect(otherCurator).not.toBeNull();
+    const otherCuratorStaff = required(
+      u.STAFF.find((s) => s.id === otherCurator?.id),
+      "the other curator",
+    );
+    expect((await send("GET", path, await signIn(otherCuratorStaff.login))).status).toBe(404);
+  });
+});

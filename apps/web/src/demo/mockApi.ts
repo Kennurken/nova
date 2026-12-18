@@ -20,10 +20,12 @@ import {
 } from "./accounts";
 import { BookingError, canBook as canBookRole, createBookings } from "./bookings";
 import { FloorPlanError, createFloorPlanStore } from "./floorPlans";
+import { SCALE as FORECAST_SCALE, subjectForecasts } from "./forecast";
 import { uuidFor } from "./ids";
 import { createProfileStore } from "./profiles";
 import { localeOf, localizeBody, personName } from "./localize";
 import { LOW_AVERAGE, MIN_GRADES, asClassmate, departmentBest, groupRating } from "./rating";
+import { DROP_POINTS, ENOUGH, RECENT_DAYS, groupSignals } from "./signals";
 import {
   GROUPS,
   LESSONS,
@@ -568,6 +570,17 @@ const ROUTES: Record<string, Handler> = {
     return profileOut(id, group, true);
   },
 
+  // DF9: the exam slider's forecast, only my own, same arithmetic as the API (`demo/forecast.ts`).
+  "GET /students/me/forecast": (_body, headers, url) => {
+    const { id, group } = studentSelf(headers);
+    const term = TERMS.find((t) => t.id === url.searchParams.get("term_id")) ?? notFound();
+    return {
+      term_id: term.id,
+      scale: FORECAST_SCALE,
+      subjects: subjectForecasts(id, group, term.id),
+    };
+  },
+
   "PUT /students/me/profile": (body, headers) => {
     const { id, group } = studentSelf(headers);
     if (!profiles.save(id, body)) throw new MockError(422, "validation_error", "Invalid profile");
@@ -649,6 +662,11 @@ function visibleLessons(actor: AccountState): Lesson[] {
 /** `rating:department_best` in `app/auth/permissions.py`. */
 function seesDepartmentBest(actor: AccountState): boolean {
   return actor.role === "teacher" || STAFF_WIDE.has(actor.role);
+}
+
+/** `grades:signals` (DF9): everyone who already sees the group's rating, minus the students. */
+function seesSignals(actor: AccountState): boolean {
+  return actor.role === "teacher" || actor.role === "curator" || STAFF_WIDE.has(actor.role);
 }
 
 function myDepartments(actor: AccountState): string[] {
@@ -808,6 +826,22 @@ const DYNAMIC_ROUTES: readonly DynamicRoute[] = [
         ...row,
         photo: row.podium ? profiles.read(row.student_id, false).photo : null,
       })),
+    };
+  }),
+
+  route("GET", "/ratings/groups/:id/signals", (params, _body, headers, url) => {
+    const actor = bearerLogin(headers);
+    if (!seesSignals(actor)) throw new MockError(403, "forbidden", "Not for this role");
+    const group = visibleGroups(actor).find((g) => g.id === params["id"]) ?? notFound();
+    const term = TERMS.find((t) => t.id === url.searchParams.get("term_id")) ?? notFound();
+    return {
+      group_id: group.id,
+      group_code: group.code,
+      term_id: term.id,
+      recent_days: RECENT_DAYS,
+      min_grades: ENOUGH,
+      drop_at_least: DROP_POINTS,
+      entries: groupSignals(group.id, term.id),
     };
   }),
 

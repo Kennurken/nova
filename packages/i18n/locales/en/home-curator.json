@@ -50,6 +50,12 @@
       "midterm1": "Midterm 1",
       "midterm2": "Midterm 2",
       "exam": "Exam"
+    },
+    "signals": {
+      "title": "Falling behind lately",
+      "change": "{before} \u2192 {recent}",
+      "drop": "\u2212{drop}",
+      "write": "Write on {service}"
     }
   }
 }

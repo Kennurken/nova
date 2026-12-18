@@ -1,5 +1,14 @@
-import type { GradeOut, LessonOut, MilestoneKind, TermOut } from "@nova/api-client";
-import { useCallback, useMemo, useState } from "react";
+import {
+  finalScore,
+  letterFor,
+  type GradeOut,
+  type GradeScale,
+  type LessonOut,
+  type MilestoneKind,
+  type SubjectForecast,
+  type TermOut,
+} from "@nova/api-client";
+import { useCallback, useId, useMemo, useState } from "react";
 import { cx } from "../../lib/cx";
 import { useLocale } from "../../lib/i18n";
 import { formatDayMonth } from "../../lib/weeks";
@@ -68,16 +77,90 @@ function GradeButton({
   );
 }
 
+/**
+ * The exam slider (DF9): once the admission is known and the exam is not graded yet, the
+ * student drags it between the pass mark and 100 and sees the final score and letter move
+ * with it, counted live with the same pure functions the API ships (`finalScore`,
+ * `letterFor`). The "what each letter needs" list does not move with the slider: it is
+ * the API's own `needed`, the lowest exam score for each letter at the known admission.
+ */
+function ForecastPanel({
+  forecast,
+  admission,
+  scale,
+}: {
+  forecast: SubjectForecast;
+  /** `forecast.admission`, narrowed to non-null by the caller. */
+  admission: number;
+  scale: GradeScale;
+}) {
+  const { t, locale } = useLocale();
+  const sliderId = useId();
+  const [exam, setExam] = useState(scale.pass_mark);
+  const score = finalScore(scale, admission, exam);
+  const letter = letterFor(scale, admission, exam);
+  const number = (value: number) =>
+    value.toLocaleString(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  return (
+    <div className="grid gap-12 rounded-md border border-line bg-paper p-12">
+      <p className="text-small font-semibold text-ink">{t("grades.mine.forecast.title")}</p>
+      <div className="grid gap-4">
+        <div className="flex items-center justify-between gap-12">
+          <label htmlFor={sliderId} className="text-small text-sub">
+            {t("grades.mine.forecast.examLabel")}
+          </label>
+          <span className="text-body font-bold tabular-nums">{exam}</span>
+        </div>
+        <input
+          id={sliderId}
+          type="range"
+          min={scale.pass_mark}
+          max={100}
+          value={exam}
+          onChange={(event) => setExam(Number(event.target.value))}
+          aria-valuetext={t("grades.mine.forecast.examValue", { exam })}
+          className="h-24 w-full cursor-pointer accent-signal"
+        />
+      </div>
+      <p aria-live="polite" className="text-lead font-bold tabular-nums text-ink">
+        {t("grades.mine.forecast.result", { score: number(score), letter })}
+      </p>
+      {forecast.needed.length > 0 ? (
+        <div className="grid gap-4">
+          <p className="text-small text-sub">{t("grades.mine.forecast.needTitle")}</p>
+          <ul className="flex flex-wrap gap-8">
+            {forecast.needed.map((need) => (
+              <li
+                key={need.letter}
+                className="rounded-sm border border-line bg-surface px-8 py-4 text-small tabular-nums"
+              >
+                {need.exam === null
+                  ? t("grades.mine.forecast.outOfReach", { letter: need.letter })
+                  : t("grades.mine.forecast.needExam", { letter: need.letter, exam: need.exam })}
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
 function SubjectRow({
   record,
   term,
   lessonTypes,
+  forecast,
+  scale,
   open,
   onOpenHistory,
 }: {
   record: SubjectRecord;
   term: TermOut;
   lessonTypes: ReadonlyMap<string, LessonOut["lesson_type"]>;
+  /** This subject's forecast (DF9); undefined without admission yet or past the exam. */
+  forecast?: SubjectForecast | undefined;
+  scale?: GradeScale | undefined;
   open: boolean;
   onOpenHistory: OpenHistory;
 }) {
@@ -167,6 +250,11 @@ function SubjectRow({
             })}
           </ul>
         )}
+        {forecast && scale && forecast.admission !== null && forecast.exam === null ? (
+          <div className="mt-12">
+            <ForecastPanel forecast={forecast} admission={forecast.admission} scale={scale} />
+          </div>
+        ) : null}
       </div>
     </details>
   );
@@ -197,19 +285,25 @@ export function StudentJournal({ initial = {}, onTermChange }: StudentJournalPro
     async (api) => {
       const terms = await api.structure.listTerms({ on: today.iso });
       const term = terms.find((candidate) => candidate.id === termChoice) ?? currentTerm(terms);
-      if (!term) return { terms, term: undefined, grades: [], lessons: [], subjects: [] };
-      const [grades, lessons, subjects] = await Promise.all([
+      if (!term) {
+        return { terms, term: undefined, grades: [], lessons: [], subjects: [], forecast: null };
+      }
+      const [grades, lessons, subjects, forecast] = await Promise.all([
         api.grades.list({ term_id: term.id }),
         api.structure.listLessons({ term_id: term.id }),
         api.structure.listSubjects(),
+        api.forecast.mine(term.id),
       ]);
-      return { terms, term, grades, lessons, subjects };
+      return { terms, term, grades, lessons, subjects, forecast };
     },
     [today.iso, termChoice],
   );
   const data = load.data;
   const view = useMemo(() => {
     if (!data?.term) return null;
+    const forecasts = new Map(
+      (data.forecast?.subjects ?? []).map((subject) => [subject.subject_id, subject]),
+    );
     return {
       term: data.term,
       count: data.grades.length,
@@ -218,6 +312,8 @@ export function StudentJournal({ initial = {}, onTermChange }: StudentJournalPro
       change: recentChange(data.grades),
       records: subjectRecords(data.grades, data.lessons, data.subjects, locale),
       lessonTypes: new Map(data.lessons.map((lesson) => [lesson.id, lesson.lesson_type])),
+      forecasts,
+      scale: data.forecast?.scale,
     };
   }, [data, locale]);
 
@@ -283,6 +379,8 @@ export function StudentJournal({ initial = {}, onTermChange }: StudentJournalPro
               record={record}
               term={view.term}
               lessonTypes={view.lessonTypes}
+              forecast={view.forecasts.get(record.id)}
+              scale={view.scale}
               open={record.id === initial.subject}
               onOpenHistory={openHistory}
             />

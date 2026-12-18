@@ -28,7 +28,8 @@ def test_the_export_never_changes(built: dict[str, Any]) -> None:
 
 def test_objects_have_the_shape_of_the_api_answers(built: dict[str, Any]) -> None:
     for group in built["groups"]:
-        GroupOut.model_validate(group)
+        # The course depends on the day: the export keeps only the year of admission.
+        GroupOut.model_validate(group | {"course": None})
     for subject in built["subjects"]:
         SubjectOut.model_validate(subject)
     for lesson in built["lessons"]:

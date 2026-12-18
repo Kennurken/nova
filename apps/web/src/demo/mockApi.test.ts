@@ -430,6 +430,17 @@ describe("demoFetch over the whole demo university", () => {
     expect(chain.ok).toBe(true);
   });
 
+  it("DF11: honestly answers no mass-correction bursts in the demo, to the rectorate and admin only", async () => {
+    const admin = await signIn("demo.admin");
+    const anomalies = await send("GET", "/grades/anomalies", admin);
+    expect(anomalies.status).toBe(200);
+    expect(anomalies.body).toEqual([]);
+
+    const teacher = await signIn("t.abenov");
+    const forbidden = await send("GET", "/grades/anomalies", teacher);
+    expect(forbidden.status).toBe(403);
+  });
+
   it("refuses a grade from a teacher who doesn't teach the class", async () => {
     const { u, se1, lesson } = await fixture();
     const other = required(

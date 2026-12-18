@@ -17,6 +17,16 @@
       "resultBroken": "Check finished: chain broken at record no. {seq}.",
       "chainLabel": "Links of the record chain"
     },
+    "anomalies": {
+      "title": "Suspicious mass corrections",
+      "by": "{name}, {role}",
+      "period": "{started} – {ended}",
+      "changes": "Corrections",
+      "students": "Students",
+      "groups": "Groups",
+      "avgDelta": "Average shift",
+      "raisedLowered": "Raised {raised}, lowered {lowered}"
+    },
     "glance": {
       "title": "University at a glance",
       "groups": "Groups",

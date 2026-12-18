@@ -1,5 +1,13 @@
 import { useCallback, useEffect, useState, type DependencyList } from "react";
-import { authApi, gradesApi, ratingsApi, structureApi, studentsApi } from "../../lib/authStore";
+import {
+  authApi,
+  forecastApi,
+  gradesApi,
+  profilesApi,
+  ratingsApi,
+  structureApi,
+  studentsApi,
+} from "../../lib/authStore";
 import { useLocale } from "../../lib/i18n";
 import { todayIso } from "../../lib/weeks";
 
@@ -9,7 +17,9 @@ export const homeApi = {
   structure: structureApi,
   grades: gradesApi,
   students: studentsApi,
+  profiles: profilesApi,
   ratings: ratingsApi,
+  forecast: forecastApi,
 };
 export type HomeApi = typeof homeApi;
 

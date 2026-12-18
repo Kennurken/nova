@@ -133,6 +133,7 @@ services:
     restart: unless-stopped
     environment:
       API_DOMAIN: ${API_DOMAIN:?}
+      WEB_DOMAIN: ${WEB_DOMAIN:?}
     mem_limit: 96m
     ports:
       - "80:80"
@@ -140,6 +141,7 @@ services:
       - "443:443/udp"
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./web:/srv/web:ro
       - caddy-data:/data
       - caddy-config:/config
     networks:

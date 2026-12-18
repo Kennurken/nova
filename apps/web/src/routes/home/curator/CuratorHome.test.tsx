@@ -12,7 +12,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { renderWithProviders } from "../../../test/render";
 import { resetHomeEntrance } from "../entrance";
 import CuratorHome from "./CuratorHome";
-import { courseOf, planDay, relativeTime } from "./data";
+import { planDay, relativeTime } from "./data";
 
 const { structureApi, gradesApi, studentsApi, useToday } = vi.hoisted(() => ({
   structureApi: {
@@ -61,12 +61,16 @@ const GROUP = {
   code: "SE-24-1",
   department_id: "d",
   curator: { id: "me", full_name: "Я" },
+  admission_year: 2025,
+  course: 2,
 };
 const OTHER = {
   id: "g2",
   code: "SE-24-9",
   department_id: "d",
   curator: { id: "x", full_name: "Он" },
+  admission_year: 2025,
+  course: 2,
 };
 
 function lesson(over: Partial<LessonOut> = {}): LessonOut {
@@ -263,12 +267,6 @@ describe("CuratorHome", () => {
 });
 
 describe("curator data helpers", () => {
-  it("derives the course from the group code and the term", () => {
-    expect(courseOf("SE-24-1", { starts_on: "2026-09-01" })).toBe(3);
-    expect(courseOf("SE-24-1", { starts_on: "2026-01-12" })).toBe(2);
-    expect(courseOf("ABC", { starts_on: "2026-09-01" })).toBeNull();
-  });
-
   it("plans the next day, skipping past lessons", () => {
     const plan = planDay([lesson({ weekday: 3 })], TERM, "2026-12-08", 600, new Set(["g1"]));
     expect(plan?.kind).toBe("none");

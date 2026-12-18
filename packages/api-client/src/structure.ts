@@ -15,6 +15,10 @@ export interface GroupOut {
   code: string;
   department_id: string;
   curator: PersonRef | null;
+  /** `null`: not known. */
+  admission_year: number | null;
+  /** From `admission_year`, as of today. `null`: not known, not started yet, or graduated. */
+  course: number | null;
 }
 
 export interface MemberOut {

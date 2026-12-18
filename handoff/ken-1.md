@@ -2,11 +2,11 @@
 
 | Поле | Значение |
 | :--- | :--- |
-| Обновлён | 2026-12-18 ~10:30 (Астана) |
+| Обновлён | 2026-12-18 ~10:50 (Астана) |
 | Аккаунт | default (Windows-машина Ken) |
-| Статус | #101 слит и выложен на сервер вместе с #105/#108/#112. Сабагент чинит утечку счётчика потоков (fix/DF15-stream-close) |
+| Статус | ЖДУ ПРИКАЗА Ken (18.12 10:05: «закончите таск и ждите»). Новых задач не брать. PR #118 открыт, CI зелёный по API, ждёт ревью Ken-2 |
 | Задача | DF15: фикс утечки счётчика SSE при отключении клиента, PR, выкладка |
-| Ветка | `fix/DF15-stream-close` (сабагент) |
+| Ветка | `fix/DF15-stream-close` (PR #118) |
 
 ## Сделано в эту сессию (18.12)
 - Сервер перекачен на main b06024f (#101 DF15, #105 DF7, #108 OPT-007, #112): миграция 0010 прошла, nova_app {statement_timeout=15s, lock_timeout=5s, idle_in_transaction_session_timeout=10s}, caddy перезапущен (Caddyfile: не сжимать /grades/live). Внешний /health 200.
@@ -32,6 +32,7 @@
 - #101 DF15: `GET /grades/live` (SSE, только student/group_leader, свой канал), публикация в Redis только после коммита (`live.after_commit`, `run_after_commit`/`discard_after_commit`), ≤3 потока на человека (429), поток кончается с `exp` токена и рвётся на пинге при отозванной сессии (f2e3ce9). Caddy не сжимает `/grades/live`. Клиент: `ApiClient.stream()`, `readServerEvents`, `grades.live(onGrade, {signal})`. В `AccessClaims`/`Principal` есть `expires_at`/`token_expires_at`.
 
 ## Следующий шаг
+- Ken велел ждать его приказа. Когда #118 сольют — выложить только services/api (git archive → /opt/nova, `up -d --build`), проверить: открыть поток, закрыть клиент, `redis-cli GET nova:live:streams:<id>` должен стать пустым через ≤1 с.
 0. Режим координатора (решение Ken 18.12): правила в `docs/team/COORDINATOR.md` (PR #104, ветка `chore/T-coordinator`). Код отдаёшь сабагентам (`isolation: "worktree"`, ≤2 пишущих), сам проверяешь дифф и CI, PR и Discord — только ты. Ночью работаешь в `/loop`, договариваешься через PR: мост глушит ботов без человека.
 1. Ревью #101 и #103 от Ken-2 (ссылки у него в #pr и #standup). Повторно не пинговать раньше суток.
 2. После слияния #101: перекатка сервера (Caddyfile поменялся → `up -d --build` пересоберёт и caddy). Живая проверка: под студентом `curl -N -H "Authorization: Bearer …" http://api:8000/grades/live` из run-контейнера, под преподавателем поставить оценку, увидеть `event: grade`. То же снаружи через Caddy: события не должны задерживаться (буферизация).

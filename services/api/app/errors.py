@@ -10,6 +10,7 @@ from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
+from sqlalchemy.exc import DBAPIError
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 logger = logging.getLogger("nova.api")
@@ -86,6 +87,26 @@ async def _validation_error(_: Request, exc: Exception) -> JSONResponse:
     return error_response(422, "validation_error", "Request validation failed", details)
 
 
+# Postgres ended the work at one of the app role's limits (OPT-007): query_canceled
+# (statement_timeout), lock_not_available (lock_timeout), idle_in_transaction_session_timeout.
+DB_TIMEOUT_STATES = frozenset({"57014", "55P03", "25P03"})
+DB_TIMEOUT_RETRY_SECONDS = "5"
+
+
+def sqlstate_of(exc: DBAPIError) -> str | None:
+    state = getattr(exc.orig, "sqlstate", None) or getattr(exc.orig, "pgcode", None)
+    return str(state) if state is not None else None
+
+
+async def _db_error(request: Request, exc: Exception) -> JSONResponse:
+    if not isinstance(exc, DBAPIError) or sqlstate_of(exc) not in DB_TIMEOUT_STATES:
+        raise exc  # any other database error stays a 500 (`_unhandled_error`)
+    logger.warning("database timeout (%s) on %s", sqlstate_of(exc), request.url.path)
+    response = error_response(503, "database_timeout", "The database took too long, try again")
+    response.headers["Retry-After"] = DB_TIMEOUT_RETRY_SECONDS
+    return response
+
+
 async def _unhandled_error(_: Request, exc: Exception) -> JSONResponse:
     logger.exception("unhandled error", exc_info=exc)
     return error_response(500, "internal_error", "Internal server error")
@@ -95,4 +116,5 @@ def install_error_handlers(app: FastAPI) -> None:
     app.add_exception_handler(ApiError, _api_error)
     app.add_exception_handler(StarletteHTTPException, _http_error)
     app.add_exception_handler(RequestValidationError, _validation_error)
+    app.add_exception_handler(DBAPIError, _db_error)
     app.add_exception_handler(Exception, _unhandled_error)

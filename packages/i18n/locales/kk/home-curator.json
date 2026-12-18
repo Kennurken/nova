@@ -50,6 +50,12 @@
       "midterm1": "1-аралық бақылау",
       "midterm2": "2-аралық бақылау",
       "exam": "Емтихан"
+    },
+    "signals": {
+      "title": "Орташа балл төмендеп жатыр",
+      "change": "{before} \u2192 {recent}",
+      "drop": "\u2212{drop}",
+      "write": "{service}-ға жазу"
     }
   }
 }

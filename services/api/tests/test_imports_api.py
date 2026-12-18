@@ -245,6 +245,25 @@ async def test_csv_after_the_workbook_changes_nothing(
         assert applied.json()["credentials"] == []
 
 
+async def test_a_full_sheet_fits_in_the_app_role_limits(
+    client: httpx.AsyncClient, app_engine: AsyncEngine, owner_engine: AsyncEngine, tenants: Tenants
+) -> None:
+    """OPT-007: 2000 students (the sheet limit) means 2000 password hashes inside the
+    apply transaction, longer than the role's 10 s idle limit on a slow machine."""
+    rows = get_settings().import_max_rows_per_sheet
+    extra = rows - (len(SAMPLE["students"]) - 1)
+    data = sample_with(
+        students=[[f"student.bulk{n:04d}", f"Student Bulk {n}", "CS-21"] for n in range(extra)]
+    )
+    _, h = await admin_of(client, app_engine, owner_engine, tenants.a)
+
+    applied = await preview_and_apply(client, h, data)
+
+    assert applied.status_code == 200, applied.text
+    assert applied.json()["counts"]["students"]["created"] == rows
+    assert len(applied.json()["credentials"]) == rows + 4  # the students and the staff
+
+
 # --- the preview binds the apply --------------------------------------------------------
 
 

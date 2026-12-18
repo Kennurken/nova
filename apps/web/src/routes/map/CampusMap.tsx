@@ -1,4 +1,11 @@
-import type { BuildingOut, FloorPlanOut, PlanShape, RoomOut, TermOut } from "@nova/api-client";
+import type {
+  BuildingOut,
+  DayOut,
+  FloorPlanOut,
+  PlanShape,
+  RoomOut,
+  TermOut,
+} from "@nova/api-client";
 import { Link, useNavigate, useSearch } from "@tanstack/react-router";
 import {
   useCallback,
@@ -9,14 +16,14 @@ import {
   useState,
   type KeyboardEvent,
 } from "react";
-import { structureApi } from "../../lib/authStore";
+import { bookingsApi, structureApi } from "../../lib/authStore";
 import { useAuth } from "../../lib/useAuth";
 import { Button, buttonClass } from "../../ui/Button";
 import { cx } from "../../lib/cx";
 import { useLocale } from "../../lib/i18n";
 import { nextInDirection } from "../../lib/plan/geometry";
 import { floorOf, lessonsOn, roomClasses, roomNow, type RoomClass } from "../../lib/roomStatus";
-import { todayIso } from "../../lib/weeks";
+import { isoWeekday, todayIso } from "../../lib/weeks";
 import { PageHeader } from "../../ui/PageHeader";
 import { RoomPlate } from "../../ui/RoomPlate";
 import { PlanSkeleton } from "../../ui/PageSkeletons";
@@ -38,6 +45,32 @@ import { CloseButton, RoomDetails, RoomSheet } from "./RoomPanel";
 function nowMinutes(): number {
   const now = new Date();
   return now.getHours() * 60 + now.getMinutes();
+}
+
+/**
+ * Today's active bookings (DF2 tail) as classes, so the very same `roomNow()` that lights a
+ * plate up for a lesson also lights it up for a booked pair — no second status mechanism.
+ */
+function bookingClasses(day: DayOut): RoomClass[] {
+  const weekday = isoWeekday(day.date);
+  const classes: RoomClass[] = [];
+  for (const room of day.rooms) {
+    for (const cell of room.cells) {
+      if (cell.state !== "booking") continue;
+      const slot = day.slots.find((s) => s.number === cell.slot);
+      if (!slot) continue;
+      classes.push({
+        weekday,
+        starts_at: slot.starts_at,
+        ends_at: slot.ends_at,
+        week_parity: "all",
+        room: { id: room.room_id },
+        lesson_type: "lecture",
+        lessons: [],
+      });
+    }
+  }
+  return classes;
 }
 
 interface Loaded {
@@ -159,10 +192,39 @@ export function CampusMap() {
     () => (data?.term ? lessonsOn(data.classes, data.term, today) : []),
     [data, today],
   );
+
+  // Today's bookings of the visible building only (DF2 tail): a room elsewhere doesn't
+  // need its grid fetched just to paint a plate that is off-screen. Tagged with the
+  // building it was fetched for, so switching buildings never paints with stale data
+  // while the new one is still loading.
+  const [bookingsLoaded, setBookingsLoaded] = useState<{
+    buildingId: string;
+    classes: RoomClass[];
+  } | null>(null);
+  useEffect(() => {
+    if (!buildingId) return;
+    let cancelled = false;
+    bookingsApi
+      .day(today, buildingId)
+      .then((out) => {
+        if (!cancelled) setBookingsLoaded({ buildingId, classes: bookingClasses(out) });
+      })
+      .catch(() => {
+        if (!cancelled) setBookingsLoaded({ buildingId, classes: [] });
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [buildingId, today, reloadTick]);
+  const bookings = bookingsLoaded?.buildingId === buildingId ? bookingsLoaded.classes : [];
+
+  // A lesson or a booking, whichever is on: they never share a pair (booking a room a
+  // lesson already holds is refused), so the plate's single status reads either the same.
+  const occupied = useMemo(() => [...todays, ...bookings], [todays, bookings]);
   const minute = pickedTime ?? now;
   const statusOf = useCallback(
-    (roomId: string) => roomNow(roomId, todays, minute),
-    [todays, minute],
+    (roomId: string) => roomNow(roomId, occupied, minute),
+    [occupied, minute],
   );
   const roomNames = useMemo(
     () => new Map((data?.rooms ?? []).map((room) => [room.id, room.name])),
@@ -512,7 +574,9 @@ export function CampusMap() {
               <RoomDetails
                 room={selected}
                 where={whereOf(selected)}
-                now={statusOf(selected.id)}
+                // The lesson timetable only: the booking grid right below already shows
+                // the room's bookings in full, this status line is not touched by them.
+                now={roomNow(selected.id, todays, minute)}
                 classes={todays.filter((l) => l.room.id === selected.id)}
                 minute={minute}
                 headingId={headingId}

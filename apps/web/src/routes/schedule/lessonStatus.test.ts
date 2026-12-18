@@ -1,6 +1,6 @@
 import type { LessonOut } from "@nova/api-client";
 import { describe, expect, it } from "vitest";
-import { msToNextMinute, todayStatuses } from "./lessonStatus";
+import { lessonGaps, msToNextMinute, todayStatuses } from "./lessonStatus";
 
 const at = (hhmm: string) => {
   const [h = 0, m = 0] = hhmm.split(":").map(Number);
@@ -47,5 +47,35 @@ describe("today's lesson statuses", () => {
   it("ticks on the minute", () => {
     expect(msToNextMinute(new Date(2026, 11, 7, 10, 30, 15, 500))).toBe(44_500);
     expect(msToNextMinute(new Date(2026, 11, 7, 10, 30, 0, 0))).toBe(60_000);
+  });
+});
+
+describe("lessonGaps", () => {
+  it("measures the break between each pair of lessons, not before the first or after the last", () => {
+    const gaps = lessonGaps(day, null);
+    expect(gaps).toEqual([
+      { minutes: 10, current: false }, // a→b: 09:50–10:00
+      { minutes: 20, current: false }, // b→c: 11:20–11:40
+      { minutes: 60, current: false }, // c→d: 13:00–14:00
+    ]);
+  });
+
+  it("marks the break that now falls in, never a lesson's own time", () => {
+    expect(lessonGaps(day, at("11:30"))[1]).toEqual({ minutes: 20, current: true });
+    expect(lessonGaps(day, at("11:20"))[1]?.current).toBe(true); // the break's own first minute
+    expect(lessonGaps(day, at("11:40"))[1]?.current).toBe(false); // the next lesson's first minute
+    expect(lessonGaps(day, at("10:30"))[1]?.current).toBe(false); // inside lesson "b", not a break
+  });
+
+  it("gives no gap for back-to-back or overlapping lessons", () => {
+    const tight = [lesson("x", "08:30", "09:50"), lesson("y", "09:50", "11:10")];
+    expect(lessonGaps(tight, null)).toEqual([null]);
+    const overlapping = [lesson("x", "08:30", "10:00"), lesson("y", "09:50", "11:10")];
+    expect(lessonGaps(overlapping, null)).toEqual([null]);
+  });
+
+  it("is empty for zero or one lesson", () => {
+    expect(lessonGaps([], null)).toEqual([]);
+    expect(lessonGaps([lesson("a", "08:30", "09:50")], null)).toEqual([]);
   });
 });

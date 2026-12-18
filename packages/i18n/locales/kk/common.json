@@ -475,7 +475,9 @@
     "noClasses": "Сабақ жоқ",
     "emptyTitle": "Бұл аптада сабақ жоқ",
     "emptyText": "Басқа аптаны немесе топты таңдаңыз.",
-    "whereIs": "{room} аудиториясы картада"
+    "whereIs": "{room} аудиториясы картада",
+    "breakMinutes": "Үзіліс {minutes} мин",
+    "breakUntil": "Үзіліс, {time} дейін"
   },
   "map": {
     "title": "Карта",

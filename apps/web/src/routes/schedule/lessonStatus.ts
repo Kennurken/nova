@@ -38,3 +38,37 @@ export function todayStatuses(
 export function msToNextMinute(now: Date): number {
   return 60_000 - (now.getSeconds() * 1000 + now.getMilliseconds());
 }
+
+export interface LessonGap {
+  minutes: number;
+  /** `now` falls inside this break (only possible on today's column). */
+  current: boolean;
+}
+
+/**
+ * The break after each lesson but the last, in minutes (DF3: a window between pairs is
+ * part of the day too, not just empty space). `null` where one lesson starts the moment
+ * the one before it ends — nothing to draw. Two lessons that overlap (bad data) also
+ * get `null`: a negative gap has nothing to show.
+ */
+export function lessonGaps(
+  lessons: readonly LessonOut[],
+  nowMinutes: number | null,
+): (LessonGap | null)[] {
+  const sorted = [...lessons].sort((a, b) => a.starts_at.localeCompare(b.starts_at));
+  const result: (LessonGap | null)[] = [];
+  for (let i = 1; i < sorted.length; i++) {
+    const prev = sorted[i - 1];
+    const next = sorted[i];
+    if (!prev || !next) continue; // unreachable: i stays inside sorted's bounds
+    const from = minutesOf(prev.ends_at);
+    const to = minutesOf(next.starts_at);
+    const minutes = to - from;
+    if (minutes <= 0) {
+      result.push(null);
+      continue;
+    }
+    result.push({ minutes, current: nowMinutes !== null && nowMinutes >= from && nowMinutes < to });
+  }
+  return result;
+}

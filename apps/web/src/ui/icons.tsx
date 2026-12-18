@@ -98,6 +98,34 @@ export function HistoryIcon(props: IconProps) {
   );
 }
 
+/**
+ * Lesson type (DF3): the same three glyphs the map draws per room (`routes/map/PlanArt.tsx`),
+ * at icon weight. Shape carries the meaning, not colour — there is no "lecture colour".
+ */
+const LESSON_TYPE_PATH = {
+  lecture: "M2 3h12M3 3v7h10V3M8 10v3M5.5 13.5 8 11l2.5 2.5",
+  practice:
+    "M8 4.5C6.5 3.2 4.5 3 2 3v9c2.5 0 4.5.2 6 1.5 1.5-1.3 3.5-1.5 6-1.500V3c-2.5 0-4.5.2-6 1.500v9",
+  lab: "M6 2.500h4M6.8 2.500v4L3.2 12.200a1 1 0 0 0 .85 1.300h7.900a1 1 0 0 0 .85-1.300L9.2 6.500v-4M5 10h6",
+} as const;
+
+export function LessonTypeIcon({
+  kind,
+  ...props
+}: IconProps & { kind: keyof typeof LESSON_TYPE_PATH }) {
+  return (
+    <svg {...base} {...props}>
+      <path
+        d={LESSON_TYPE_PATH[kind]}
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
 /** Room status shapes: the shape differs per status, so colour is never the only cue. */
 export function StatusFreeIcon(props: IconProps) {
   return (

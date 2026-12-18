@@ -1,6 +1,6 @@
 import type { LessonOut, TermOut } from "@nova/api-client";
 import { Link } from "@tanstack/react-router";
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { structureApi } from "../../lib/authStore";
 import { cx } from "../../lib/cx";
 import { useLocale } from "../../lib/i18n";
@@ -8,12 +8,19 @@ import { animate } from "../../lib/motion";
 import { useAuth } from "../../lib/useAuth";
 import { addDaysIso, educationWeek, formatDayMonth, todayIso, weekStart } from "../../lib/weeks";
 import { Button } from "../../ui/Button";
+import { LessonTypeIcon } from "../../ui/icons";
 import { PageHeader } from "../../ui/PageHeader";
 import { RoomPlate } from "../../ui/RoomPlate";
 import { Select } from "../../ui/Select";
 import { WeekSkeleton } from "../../ui/PageSkeletons";
 import { EmptyState, ErrorState } from "../../ui/States";
-import { msToNextMinute, todayStatuses, type LessonStatus } from "./lessonStatus";
+import {
+  lessonGaps,
+  msToNextMinute,
+  todayStatuses,
+  type LessonGap,
+  type LessonStatus,
+} from "./lessonStatus";
 import type { ScheduleSearch } from "./links";
 import { MyBookings } from "./MyBookings";
 
@@ -315,6 +322,7 @@ export function Schedule({ initial, onSelectionChange }: ScheduleProps = {}) {
               {days.map((day) => {
                 const isToday = day.date === today;
                 const statuses = isToday ? todayStatuses(day.lessons, now) : null;
+                const gaps = lessonGaps(day.lessons, isToday ? now : null);
                 return (
                   <li
                     key={day.weekday}
@@ -340,15 +348,20 @@ export function Schedule({ initial, onSelectionChange }: ScheduleProps = {}) {
                       <p className="text-small text-sub">{t("schedule.noClasses")}</p>
                     ) : (
                       <ul className="grid gap-8">
-                        {day.lessons.map((lesson) => (
-                          <LessonItem
-                            key={lesson.id}
-                            lesson={lesson}
-                            status={statuses?.get(lesson.id) ?? null}
-                            showGroup={groupId === ALL}
-                            showTeacher={lesson.teacher.id !== me?.id}
-                          />
-                        ))}
+                        {day.lessons.map((lesson, i) => {
+                          const gap = i > 0 ? gaps[i - 1] : undefined;
+                          return (
+                            <Fragment key={lesson.id}>
+                              {gap ? <GapRow gap={gap} until={lesson.starts_at} /> : null}
+                              <LessonItem
+                                lesson={lesson}
+                                status={statuses?.get(lesson.id) ?? null}
+                                showGroup={groupId === ALL}
+                                showTeacher={lesson.teacher.id !== me?.id}
+                              />
+                            </Fragment>
+                          );
+                        })}
                       </ul>
                     )}
                   </li>
@@ -363,6 +376,39 @@ export function Schedule({ initial, onSelectionChange }: ScheduleProps = {}) {
 }
 
 type Translate = ReturnType<typeof useLocale>["t"];
+
+/** Longest break worth drawing at its real size, so a lunch break never pushes a short
+ * day far below its neighbours; a gap always reads as at least a thin line. */
+const GAP_MAX_PX = 64;
+const GAP_MIN_PX = 10;
+/** Below this, the break is too short to caption without crowding the column. */
+const GAP_LABEL_MINUTES = 15;
+
+/** A window between two pairs (DF3): height follows real minutes, "сейчас" only here if
+ * `now` is actually in the break (a class itself already shows "Идёт" on its own card). */
+function GapRow({ gap, until }: { gap: LessonGap; until: string }) {
+  const { t } = useLocale();
+  const height = Math.min(GAP_MAX_PX, Math.max(GAP_MIN_PX, gap.minutes));
+  const showLabel = gap.current || gap.minutes >= GAP_LABEL_MINUTES;
+  return (
+    <li
+      aria-hidden={!showLabel}
+      style={{ minHeight: `${height}px` }}
+      className={cx(
+        "grid content-center justify-items-center rounded-sm",
+        gap.current && "inset-ring-2 inset-ring-signal bg-signal-tint",
+      )}
+    >
+      {showLabel ? (
+        <p className={cx("text-micro font-semibold", gap.current ? "text-signal" : "text-sub")}>
+          {gap.current
+            ? t("schedule.breakUntil", { time: until })
+            : t("schedule.breakMinutes", { minutes: gap.minutes })}
+        </p>
+      ) : null}
+    </li>
+  );
+}
 
 /** "Идёт, до 13:00" for the lesson on now, "Через 20 мин" for the next one today. */
 export function statusLine(status: LessonStatus | null, t: Translate): string | null {
@@ -439,10 +485,13 @@ function LessonItem({
       >
         {lesson.subject.name}
       </p>
-      <p className="text-small text-sub">
-        {t(`lessonType.${lesson.lesson_type}`)}
-        {showGroup ? ` · ${lesson.group.code}` : ""}
-        {lesson.week_parity !== "all" ? ` · ${t(`schedule.only.${lesson.week_parity}`)}` : ""}
+      <p className="flex items-center gap-4 text-small text-sub">
+        <LessonTypeIcon kind={lesson.lesson_type} className="shrink-0" />
+        <span>
+          {t(`lessonType.${lesson.lesson_type}`)}
+          {showGroup ? ` · ${lesson.group.code}` : ""}
+          {lesson.week_parity !== "all" ? ` · ${t(`schedule.only.${lesson.week_parity}`)}` : ""}
+        </span>
       </p>
       {showTeacher && lesson.teacher.full_name ? (
         <p className="text-small text-sub">{shortName(lesson.teacher.full_name)}</p>

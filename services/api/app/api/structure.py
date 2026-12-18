@@ -6,7 +6,7 @@ outside the caller's scope is never loaded and answers exactly like a missing ro
 """
 
 import uuid
-from datetime import date, time
+from datetime import UTC, date, datetime, time
 from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends, Query, Request, status
@@ -21,6 +21,7 @@ from app.auth.realm import USERS, ClientInfo, audit
 from app.db.models import Building
 from app.errors import ApiError, ErrorBody
 from app.grades.models import Grade
+from app.structure.courses import course_on
 from app.structure.models import (
     Department,
     Faculty,
@@ -273,6 +274,8 @@ class GroupOut(BaseModel):
     code: str
     department_id: uuid.UUID
     curator: PersonRef | None
+    admission_year: int | None  # NULL in the database: not known
+    course: int | None  # `course_on` today; null when not known, not started or graduated
 
 
 class MemberOut(BaseModel):
@@ -286,6 +289,7 @@ def _groups_query() -> Select[*tuple[Any, ...]]:
         StudyGroup.id,
         StudyGroup.code,
         StudyGroup.department_id,
+        StudyGroup.admission_year,
         User.id.label("curator_id"),
         User.full_name.label("curator_name"),
     ).outerjoin(User, User.id == StudyGroup.curator_id)
@@ -302,6 +306,8 @@ def _group_out(row: Row[Any]) -> GroupOut:
             if row.curator_id is None
             else PersonRef(id=row.curator_id, full_name=row.curator_name)
         ),
+        admission_year=row.admission_year,
+        course=course_on(row.admission_year, datetime.now(UTC).date()),
     )
 
 

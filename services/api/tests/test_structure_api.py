@@ -11,7 +11,7 @@ change data get their own fresh world, so nothing leaks between tests.
 import uuid
 from collections.abc import AsyncIterator, Callable
 from dataclasses import dataclass, field
-from datetime import time
+from datetime import UTC, datetime, time
 from typing import Any
 
 import httpx
@@ -22,6 +22,7 @@ from sqlalchemy.ext.asyncio import AsyncEngine
 
 from app.main import create_app
 from app.security import ratelimit
+from app.structure.courses import course_on
 from tests.auth_helpers import Account, bearer, client_for, make_platform_admin, sign_in
 from tests.conftest import Tenants, insert_building
 from tests.structure_helpers import Campus, insert, seed_campus, set_tenant
@@ -465,6 +466,8 @@ async def test_lesson_and_group_shapes(client: httpx.AsyncClient, world: World) 
         "code": "CS-21",
         "department_id": str(c.dept_a),
         "curator": {"id": str(c.curator_a.id), "full_name": names[c.curator_a.id]},
+        "admission_year": None,  # the campus leaves the year unknown
+        "course": None,
     }
     no_curator = (await get(client, h, f"/structure/groups/{c.group_a2}")).json()
     assert no_curator["curator"] is None
@@ -778,6 +781,29 @@ async def test_pagination_pages_through_a_stable_order(
     assert [i["id"] for i in page.json()] == [
         str(lesson_ids(world.a)[k]) for k in LESSON_ORDER[1:3]
     ]
+
+
+async def test_groups_carry_the_year_of_admission_and_the_course(
+    client: httpx.AsyncClient, fresh: World, app_engine: AsyncEngine
+) -> None:
+    c = fresh.a
+    today = datetime.now(UTC).date()
+    admitted = today.year - 1
+    async with app_engine.begin() as conn:
+        await set_tenant(conn, c.university_id)
+        await conn.execute(
+            text("UPDATE study_groups SET admission_year = :y WHERE id = :id"),
+            {"y": admitted, "id": c.group_a1},
+        )
+    h = await fresh.h(client, c.admin)
+    groups = {g["code"]: g for g in (await get(client, h, "/structure/groups")).json()}
+    assert groups["CS-21"]["admission_year"] == admitted
+    assert groups["CS-21"]["course"] == course_on(admitted, today)
+    assert groups["CS-21"]["course"] is not None
+    assert groups["CS-22"]["admission_year"] is None
+    assert groups["CS-22"]["course"] is None
+    one = (await get(client, h, f"/structure/groups/{c.group_a1}")).json()
+    assert (one["admission_year"], one["course"]) == (admitted, course_on(admitted, today))
 
 
 # --- PUT curator ----------------------------------------------------------------------

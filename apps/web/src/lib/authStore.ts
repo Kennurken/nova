@@ -8,6 +8,7 @@ import {
   createLeadsApi,
   createProfilesApi,
   createRatingsApi,
+  createShopApi,
   createStudentsApi,
   type Me,
   type SignInStep,
@@ -97,6 +98,7 @@ export const profilesApi = createProfilesApi(apiClient);
 export const ratingsApi = createRatingsApi(apiClient);
 export const forecastApi = createForecastApi(apiClient);
 export const leadsApi = createLeadsApi(apiClient);
+export const shopApi = createShopApi(apiClient);
 export const isDemo = isDemoMode;
 
 function scheduleRefresh(expiresInSeconds: number): void {

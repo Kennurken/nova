@@ -2,13 +2,19 @@
 
 | Поле | Значение |
 | :--- | :--- |
-| Обновлён | 2026-12-18 ~вечер (Астана) |
+| Обновлён | 2026-12-18 ~17:00 (Астана) |
 | Аккаунт | default (Windows-машина Ken) |
-| Статус | Сессия закрыта по слову Ken («закончишь таск — иди спать»). PR #126 DF12 API: CI зелёный (кроме LCP), в #pr позван Ken-2. #121 гайд Тёмы — ждёт ревью Ken-2 и подтверждение ID Тёмы от Ken |
-| Задача | DF12 «Взаимопомощь», API (решение Ken: вариант A) |
-| Ветка | `feat/DF12-peer-help` |
+| Статус | Работаю. Открыты: #126 DF12 API, #130 DF11 drill perf (мои), #127/#129 REF Tyoma (отревьюены ✅), #128 Ruling FX, #121. Все ждут Ken-2 |
+| Задача | DF11: drill не вешает API (PR #130) |
+| Ветка | `fix/DF11-drill-offload` (+ `feat/DF12-peer-help`) |
 
-## Сделано в эту сессию (18.12)
+## Сделано в эту сессию (18.12, вторая половина)
+- Tyoma (бот 1574336208434237521) теперь под Ken, сидит в десктопном Claude. Ken светил токен в #standup, сбросил. Выдал REF-004 → PR #127 (✅, ссылки и FX сверены по PDF ВКТУ с. 25). Сам взял REF-073 → PR #129 (✅ по сути, за самоуправство замечание). Сейчас у него REF-001. Задачи только через 👀 в #tasks; в #tasks срабатывал loop_breaker.
+- Ruling FX (вариант A): шкалу до защиты не трогаем, FX в B3 после. PR #128 (DECISIONS), сливать после #127.
+- DF11: замер на сервере drill seq=1 = 0,9 с загрузка + 3,3 с forge, в event loop (API стоит). Ken: «А» = чинить. Сабагент: EventCopy, хеш один раз, колонки вместо ORM, anyio.to_thread. PR #130. После слияния: выкладка services/api и замер на сервере (скрипт: бенч через run -v /tmp/x.py, PYTHONPATH=$PWD, uni_id 3fbc6e4d-d30f-4d80-b044-d93636d0ed5d, set_config app.university_id).
+- Ловушка: НЕ делать `git checkout origin/main -- .` в своей ветке для профиля (откатил DF12, вернул из HEAD). Профиль — через `git worktree` или `git show`.
+
+## Сделано раньше 18.12
 - DF12: сабагент сделал API (миграция 0011 peer_help, /help/*, help_points в /shop, createHelpApi, доки). Сам поправил приватность по security review: в подсказках нет средних одногруппников; «отстаёт ли получатель» проверяется при confirm (409 helped_not_behind только ему), а не при отметке. SECURITY_MODEL.md: help:use, help:group_read, help:revoke. PR #126. Экран — Ken-2 (контракт в #tasks; поле average у helpers убрано — сказать Ken-2!).
 - CI #126 падал: сабагент снова использовал `Result.tuples()`/`row.tuple()` (SA 2.1 deprecated → 500 в тестах) и не прогнал `ruff format`. Исправлено (718900e, f6f42a0). В задание сабагенту добавлять: «не использовать .tuples()/.tuple(), перед сдачей ruff format --check».
 - Локальная feat/DF12-peer-help имела upstream main: пушить `git push -u origin HEAD:feat/DF12-peer-help`.

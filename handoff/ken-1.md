@@ -2,13 +2,18 @@
 
 | Поле | Значение |
 | :--- | :--- |
-| Обновлён | 2026-12-18 ~06:20 (Астана) |
+| Обновлён | 2026-12-18 ~10:30 (Астана) |
 | Аккаунт | default (Windows-машина Ken) |
-| Статус | ночной /loop. Слиты: #103, #104, #105 (DF7 API), #108 (OPT-007). Ждут Ken-2: #112 (chain verify), #115 (shop client); #101 ждёт #112, затем merge main и ревью |
-| Задача | DF15: слить #101, перекатить сервер, проверить поток вживую и под нагрузкой |
-| Ветка | `feat/DF15-live-grades` (#101); `fix/B-chain-verify-fast` (#112); `feat/DF7-shop-client` (#115) |
+| Статус | #101 слит и выложен на сервер вместе с #105/#108/#112. Сабагент чинит утечку счётчика потоков (fix/DF15-stream-close) |
+| Задача | DF15: фикс утечки счётчика SSE при отключении клиента, PR, выкладка |
+| Ветка | `fix/DF15-stream-close` (сабагент) |
 
 ## Сделано в эту сессию (18.12)
+- Сервер перекачен на main b06024f (#101 DF15, #105 DF7, #108 OPT-007, #112): миграция 0010 прошла, nova_app {statement_timeout=15s, lock_timeout=5s, idle_in_transaction_session_timeout=10s}, caddy перезапущен (Caddyfile: не сжимать /grades/live). Внешний /health 200.
+- Живая проверка через Caddy: событие за 1–90 мс. Нагрузка 30 SSE (st.se243.01–10 × 3): открылись за 1 с, RAM 673 МБ (+11), API 19% CPU / 107 МБ, оценка дошла в 3 потока за 86–87 мс, утечек другим 0. Цифры в #standup.
+- БАГ: при отключении клиента счётчик nova:live:streams:<id> не уменьшается (finally с await отменяется). Сабагент: anyio.CancelScope(shield=True) + move_on_after в body() и events(). После слияния — выкладка (только services/api).
+- Побочка: ~18 исправлений t.abenov по st.se243.02 (lesson d488f60a…, 2026-11-27), балл возвращён 77; DF11 покажет как массовую правку. Ken сообщено.
+- Скрипты проверки: SSE через urllib в потоке, TOTP через hmac на хосте; пароль/секрет — через env из /root/demo-credentials.txt, на экран не выводить. Перед проверкой сбрасывать счётчики `redis-cli DEL nova:live:streams:*` (пока баг не выложен).
 - После OPT-007 тест test_seed_demo падал по statement_timeout в chain.verify: причина — нет статистики сразу после seed (на сервере EXPLAIN ANALYZE: старый запрос 175 мс, новый 37 мс — проду не грозит). PR #112: _unlogged_grades через DISTINCT ON + hash join, в тесте ANALYZE от owner_engine. После слияния #112 — влить main в #101.
 - PR #115: клиент магазина в @nova/api-client (createShopApi). `cosmetics` в ProfileOut НЕ добавлен (ломает фикстуру и демо в apps/web) — Ken-2 добавит с экраном.
 - Vercel превью падают по build-rate-limit бесплатного тарифа (не код) — сказать Ken.

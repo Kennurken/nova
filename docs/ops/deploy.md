@@ -85,11 +85,25 @@ docker compose -f infra/docker-compose.prod.yml --env-file infra/.env.prod \
 
 ### Веб
 
-В проекте Vercel, который смотрит в настоящий API: `VITE_API_URL=https://<API_DOMAIN>`, `VITE_DEMO` не задан. Демо-проект на `nova-demo-delta.vercel.app` остаётся с `VITE_DEMO=1`. Домен настоящего веба добавить в `CORS_ORIGINS` и перезапустить API:
+Настоящий веб отдаёт тот же Caddy, на своём имени `WEB_DOMAIN` (например `nova.<API_DOMAIN>`), чтобы пути приложения (`/grades`, `/schedule`) не пересекались с путями API. Собирается не на сервере: на одном ядре сборка остановила бы API.
+
+1. На своей машине, из корня репозитория:
 
 ```bash
-docker compose -f infra/docker-compose.prod.yml --env-file infra/.env.prod up -d api
+VITE_API_URL=https://<API_DOMAIN> pnpm --filter @nova/web build   # VITE_DEMO не задавать
+tar -czf web.tgz -C apps/web/dist .
+scp web.tgz root@<сервер>:/tmp/
 ```
+
+2. На сервере: заменить файлы целиком (старые хеши из `assets` не нужны). Caddy читает каталог при каждом запросе, перезапуск не нужен:
+
+```bash
+cd /opt/nova/infra && rm -rf web && mkdir web && tar -xzf /tmp/web.tgz -C web && rm /tmp/web.tgz
+```
+
+3. Один раз: `WEB_DOMAIN=…` в `infra/.env.prod`, `https://<WEB_DOMAIN>` в `CORS_ORIGINS`, затем `docker compose -f docker-compose.prod.yml --env-file .env.prod up -d` (пересоздаст caddy и api).
+
+Файлы из `/assets/` кешируются навсегда (в имени хеш), остальное (`index.html`, манифест) браузер перепроверяет при каждой загрузке, поэтому новая выкладка видна сразу. Демо-режим на `nova-demo-delta.vercel.app` (`VITE_DEMO=1`) остаётся запасным вариантом.
 
 ## Ограничения демо-сервера
 

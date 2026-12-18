@@ -23,3 +23,6 @@ coverage/
 
 # Vercel CLI link
 .vercel
+
+# The built web app, copied in at deploy (docs/ops/deploy.md)
+infra/web/

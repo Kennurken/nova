@@ -36,6 +36,13 @@ function farthest(field: ParticleField, shape: Shape) {
 
 const widthOf = (field: ParticleField) => Math.max(...field.x) - Math.min(...field.x);
 
+/**
+ * The figure now rests turned slightly, not flat (DF17 refresh): "at rest" is a small,
+ * fixed, generous distance from the raw shape, not zero. This bound is loose on purpose
+ * so a tweak to the resting angle does not make the test flaky.
+ */
+const RESTING_OFFSET = 15;
+
 describe("samplePoints", () => {
   it("covers the filled part with about the asked number of points", () => {
     const { points, step } = samplePoints(mask(), 100, 80, 150);
@@ -67,10 +74,11 @@ describe("linksOf", () => {
 });
 
 describe("ParticleField", () => {
-  it("gathers into the shape and comes to rest", () => {
+  it("gathers into the shape and comes to rest, turned by its resting tilt", () => {
     const { field, shape, steps } = settled();
     expect(steps).toBeLessThan(400);
-    expect(farthest(field, shape)).toBe(0);
+    expect(farthest(field, shape)).toBeGreaterThan(0);
+    expect(farthest(field, shape)).toBeLessThan(RESTING_OFFSET);
   });
 
   it("parts around the pointer and closes again once it leaves", () => {
@@ -95,7 +103,7 @@ describe("ParticleField", () => {
 });
 
 describe("turn", () => {
-  it("goes edge-on, shows near and far dots, and ends exactly where it began", () => {
+  it("goes edge-on, shows near and far dots, and ends back at its resting tilt", () => {
     const { field, shape } = settled();
     const front = widthOf(field);
     field.turn();
@@ -113,8 +121,9 @@ describe("turn", () => {
     expect(narrowest).toBeLessThan(front * 0.3);
     expect(nearest).toBeGreaterThan(1.1);
     expect(furthest).toBeLessThan(0.9);
-    expect([...field.scale].every((scale) => scale === 1)).toBe(true);
-    expect(farthest(field, shape)).toBeLessThan(1);
+    // Back at the resting tilt, not flat: scale sits close to 1, not pinned to it.
+    expect([...field.scale].every((scale) => Math.abs(scale - 1) < 0.1)).toBe(true);
+    expect(farthest(field, shape)).toBeLessThan(RESTING_OFFSET);
   });
 
   it("changes the shape while edge-on and gathers into the new one", () => {
@@ -125,9 +134,9 @@ describe("turn", () => {
     expect(field.shape).toBe(shape);
     for (let i = 0; i < TURN_TICKS; i += 1) field.tick();
     expect(field.shape).toBe(next);
-    expect(farthest(field, next)).toBeLessThan(6);
+    expect(farthest(field, next)).toBeLessThan(6 + RESTING_OFFSET);
     for (let i = 0; i < 300; i += 1) field.tick();
-    expect(farthest(field, next)).toBeLessThan(1);
+    expect(farthest(field, next)).toBeLessThan(RESTING_OFFSET);
   });
 
   it("still parts around the pointer on the way round", () => {

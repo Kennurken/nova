@@ -103,8 +103,15 @@ const DAMPING = 0.86;
 const PUSH = 5.5;
 /** Below this speed and distance (px) every dot counts as home, and the loop may stop. */
 const REST = 0.06;
-/** A full turn in 60 Hz steps: 1.8 s. */
-export const TURN_TICKS = 108;
+/** A full turn in 60 Hz steps: 2.5 s. */
+export const TURN_TICKS = 150;
+
+/**
+ * How far the figure rests from facing the reader (DF17 refresh, Ken 2026-12-18): enough
+ * to read as turned toward the copy beside it, not merely flat. A positive angle brings
+ * the left edge forward and lets the right edge recede, so the figure faces left.
+ */
+const REST_ANGLE = Math.PI / 12;
 
 export class ParticleField {
   readonly count: number;
@@ -270,10 +277,12 @@ export class ParticleField {
   private project(carry: boolean) {
     const { shape, x, y, hx, hy, scale, depth, width, height } = this;
     if (!shape) return;
-    const angle = this.angle();
+    // The turn's own progress stays 0 at rest (the swap threshold below reads it
+    // unchanged); the rendered angle adds the figure's resting tilt on top of it.
+    const angle = this.angle() + REST_ANGLE;
     const sin = Math.sin(angle);
     const cos = Math.cos(angle);
-    // Flat when it faces the reader, so a resting letter is exactly the letter.
+    // A sliver of thickness remains even at rest, from the resting tilt alone.
     const thickness = Math.sin(angle / 2) * Math.min(width, height) * 0.07;
     const focal = width * 1.2;
     for (let i = 0; i < this.count; i += 1) {

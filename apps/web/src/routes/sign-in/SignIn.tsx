@@ -9,12 +9,7 @@ import { NewPasswordStep } from "./NewPasswordStep";
 import { RecoveryCodes } from "./RecoveryCodes";
 import { SignInLayout } from "./SignInLayout";
 import { DemoHintPlaceholder, QuickSignInPlaceholder } from "./DemoPlaceholders";
-import {
-  SHOWCASE_ENABLED,
-  SHOWCASE_TOTP_ENABLED,
-  ShowcaseSignIn,
-  ShowcaseTotpCode,
-} from "./ShowcaseSignIn";
+import { SHOWCASE_ENABLED, ShowcaseSignIn } from "./ShowcaseSignIn";
 import { StepStage, type StageDirection } from "./StepStage";
 import { TotpStep } from "./TotpStep";
 
@@ -142,9 +137,7 @@ export function SignIn() {
                       <DemoTotpCode login={login} onFill={fill} />
                     </Suspense>
                   )
-                : SHOWCASE_TOTP_ENABLED
-                  ? (fill) => <ShowcaseTotpCode login={login} onFill={fill} />
-                  : undefined
+                : undefined
             }
           />
         );

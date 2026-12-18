@@ -1,5 +1,4 @@
-import { useEffect, useId, useState } from "react";
-import { currentCode, secondsRemaining } from "../../demo/totp";
+import { useId } from "react";
 import { useLocale } from "../../lib/i18n";
 import { buttonClass } from "../../ui/Button";
 
@@ -76,76 +75,6 @@ export function ShowcaseSignIn({ login, onPick }: ShowcaseSignInProps) {
           );
         })}
       </div>
-    </div>
-  );
-}
-
-/**
- * `VITE_SHOWCASE_TOTP` is `login:SECRET,login:SECRET` (base32, as in the authenticator
- * link). Owner's decision for the defense server (2026-12-18): staff codes shown on the
- * TOTP step like in the demo build. Anyone who opens the build can read these secrets;
- * rotate them after the defense (`seed-demo` sets new ones).
- */
-export function parseShowcaseTotp(raw: string | undefined): Map<string, string> {
-  const secrets = new Map<string, string>();
-  for (const pair of (raw ?? "").split(",")) {
-    const [login, secret] = pair.split(":").map((part) => part.trim());
-    if (login && secret && /^[A-Z2-7]+=*$/i.test(secret)) {
-      secrets.set(login.toLowerCase(), secret.toUpperCase());
-    }
-  }
-  return secrets;
-}
-
-const TOTP_SECRETS = parseShowcaseTotp(import.meta.env.VITE_SHOWCASE_TOTP as string | undefined);
-
-export const SHOWCASE_TOTP_ENABLED = TOTP_SECRETS.size > 0;
-
-export interface ShowcaseTotpCodeProps {
-  login: string;
-  onFill: (code: string) => void;
-}
-
-/** The live code of the staff account signing in, with seconds left and "Fill". */
-export function ShowcaseTotpCode({ login, onFill }: ShowcaseTotpCodeProps) {
-  const { t } = useLocale();
-  const secret = TOTP_SECRETS.get(login.trim().toLowerCase()) ?? null;
-  const [code, setCode] = useState<string | null>(null);
-  const [seconds, setSeconds] = useState(() => secondsRemaining());
-  useEffect(() => {
-    if (!secret) return;
-    let cancelled = false;
-    const tick = () => {
-      setSeconds(secondsRemaining());
-      void currentCode(secret).then((next) => {
-        if (!cancelled) setCode(next);
-      });
-    };
-    tick();
-    const id = setInterval(tick, 1000);
-    return () => {
-      cancelled = true;
-      clearInterval(id);
-    };
-  }, [secret]);
-  if (!secret || !code) return null;
-  return (
-    <div className="flex flex-wrap items-center gap-12 rounded-md border border-line bg-paper px-12 py-8 text-small text-sub">
-      <span>{t("demo.codeFor")}</span>
-      <code className="font-mono text-body font-bold tracking-wide text-ink tabular-nums">
-        {code}
-      </code>
-      <span className="tabular-nums" aria-hidden="true">
-        {seconds}s
-      </span>
-      <span className="sr-only">{t("demo.totp", { code, seconds })}</span>
-      <button
-        type="button"
-        onClick={() => onFill(code)}
-        className="ml-auto rounded-sm px-8 py-4 font-medium text-signal hover:bg-signal-tint"
-      >
-        {t("demo.fill")}
-      </button>
     </div>
   );
 }

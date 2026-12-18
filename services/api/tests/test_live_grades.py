@@ -2,8 +2,8 @@
 after commit, a rolled-back one never does, and streams are limited per person.
 
 The stream endpoint itself is not read here: the in-process test client buffers a whole
-response, and a stream lasts as long as an access token. Its pieces are covered here
-and in tests/test_live_rules.py.
+response, and a stream lasts as long as an access token. Its pieces, `live.relay` among
+them, are covered here and in tests/test_live_rules.py.
 """
 
 import asyncio
@@ -12,9 +12,11 @@ import uuid
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
+import anyio
 import httpx
 import pytest
 from fastapi import FastAPI
+from redis.asyncio import Redis
 from sqlalchemy.ext.asyncio import AsyncEngine
 
 from app.auth.deps import Principal, get_tenant_session, session_still_valid
@@ -143,6 +145,38 @@ async def test_the_stream_counter_ttl_survives_refusals_and_stale_keys(database:
     finally:
         await redis.delete(key)
         await redis.aclose()
+
+
+async def subscribers(redis: Redis, name: str) -> int:
+    """PUBSUB NUMSUB of one channel."""
+    return sum(int(count) for _, count in await redis.pubsub_numsub(name))
+
+
+async def test_a_client_going_away_releases_the_counter_and_the_subscription(
+    database: object,
+) -> None:
+    me = uuid.uuid4()
+    key = f"nova:live:streams:{me}"
+    name = live.channel(uuid.uuid4(), me)
+    probe = live.client()
+    redis = live.client()  # the stream's own connection, closed by the stream
+    try:
+        await live.open_stream(redis, me, 60)
+        assert await probe.get(key) == b"1"
+        chunks: list[str] = []
+        # Starlette cancels the response's scope when the client disconnects.
+        with anyio.CancelScope() as scope:
+            async for chunk in live.relay(redis, me, name, lifetime=60):
+                chunks.append(chunk)
+                assert await subscribers(probe, name) == 1
+                scope.cancel()
+        assert scope.cancelled_caught
+        assert chunks == [": connected\n\n"]
+        assert await probe.exists(key) == 0  # not held until the TTL
+        assert await subscribers(probe, name) == 0
+    finally:
+        await probe.delete(key)
+        await probe.aclose()
 
 
 async def test_only_students_open_the_stream(client: httpx.AsyncClient, world: World) -> None:

@@ -15,7 +15,6 @@ an event, and the database refuses to commit one (trigger in migration 0005).
 """
 
 import uuid
-from collections.abc import AsyncIterator
 from datetime import UTC, date, datetime, timedelta
 from typing import Annotated, Any, Literal
 
@@ -566,18 +565,15 @@ async def live_grades(user: LiveReader) -> StreamingResponse:
         await redis.aclose()
         raise
 
-    async def body() -> AsyncIterator[str]:
-        try:
-            async for chunk in live.events(
-                redis, name, lifetime=ttl, still_valid=lambda: session_still_valid(user)
-            ):
-                yield chunk
-        finally:
-            await live.close_stream(redis, user.account_id)
-            await redis.aclose()
-
     return StreamingResponse(
-        body(),
+        # Releases the counter and the connection even when the client goes away.
+        live.relay(
+            redis,
+            user.account_id,
+            name,
+            lifetime=ttl,
+            still_valid=lambda: session_still_valid(user),
+        ),
         media_type="text/event-stream",
         # No caching, and no buffering in a proxy: each event goes out at once.
         headers={"Cache-Control": "no-store", "X-Accel-Buffering": "no"},

@@ -1,5 +1,5 @@
 import { withReload } from "../../lib/chunkReload";
-import { lazy, Suspense, type ReactNode } from "react";
+import { lazy, Suspense, useEffect, type ReactNode } from "react";
 import { useLocale } from "../../lib/i18n";
 import { SignInLanguage } from "./SignInLanguage";
 
@@ -59,6 +59,9 @@ export interface SignInLayoutProps {
 /** Split screen of direction A: the form on the left, the room panel on the right; one column below 900 px. */
 export function SignInLayout({ children }: SignInLayoutProps) {
   const { t } = useLocale();
+  useEffect(() => {
+    document.title = `${t("action.signIn")} | ${t("app.name")}`;
+  }, [t]);
   return (
     <div className="grid min-h-page stack:grid-cols-[minmax(0,480px)_1fr]">
       <main className="grid content-center gap-20 bg-surface px-20 py-32 stack:px-48">

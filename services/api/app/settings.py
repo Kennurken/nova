@@ -4,7 +4,7 @@ import re
 from functools import lru_cache
 from typing import Final, Literal
 
-from pydantic import Field, SecretStr, field_validator
+from pydantic import Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from app.security.cloudflare import CLOUDFLARE_NETWORKS
@@ -84,6 +84,11 @@ class Settings(BaseSettings):
     leads_max_per_ip: int = 5
     leads_window_seconds: int = 3600
     totp_max_failures: int = 5
+    # Owner's decision for the defense (2026-12-18): staff of a university sign in with the
+    # password alone on the demo server. Refused in any environment but "demo", and the
+    # platform admin keeps TOTP. Accounts that already have TOTP must have it cleared too
+    # (docs/ops/deploy.md), otherwise they are still asked for the code.
+    demo_staff_without_totp: bool = False
 
     # Structure import (B2). Hard limits on what one uploaded file may cost the server.
     import_max_bytes: int = Field(default=2 * 1024 * 1024, ge=1024, le=20 * 1024 * 1024)
@@ -109,6 +114,12 @@ class Settings(BaseSettings):
     def _plain_origins(cls, value: str) -> str:
         parse_origins(value)  # raises on wildcards, paths and plaintext hosts
         return value
+
+    @model_validator(mode="after")
+    def _totp_off_only_in_demo(self) -> "Settings":
+        if self.demo_staff_without_totp and self.environment != "demo":
+            raise ValueError("DEMO_STAFF_WITHOUT_TOTP is allowed only with ENVIRONMENT=demo")
+        return self
 
     @property
     def allowed_origins(self) -> tuple[str, ...]:

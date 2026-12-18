@@ -57,6 +57,7 @@ ALL_TABLES = {
     "room_bookings",
     "shop_purchases",
     "shop_equipped",
+    "peer_help",
 }
 
 

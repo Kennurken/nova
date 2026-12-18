@@ -10,6 +10,7 @@ from app.api.bookings import router as bookings_router
 from app.api.forecast import router as forecast_router
 from app.api.grades import router as grades_router
 from app.api.health import router as health_router
+from app.api.help import router as help_router
 from app.api.imports import router as imports_router
 from app.api.leads import router as leads_router
 from app.api.platform import router as platform_router
@@ -80,6 +81,7 @@ def create_app() -> FastAPI:
     app.include_router(bookings_router)
     app.include_router(forecast_router)
     app.include_router(shop_router)
+    app.include_router(help_router)
     return app
 
 

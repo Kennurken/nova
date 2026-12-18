@@ -1,5 +1,6 @@
 import type { Role } from "@nova/types";
 import type { ApiClient, QueryValue } from "./index.js";
+import { watchLiveGrades, type LiveGradesOptions } from "./live.js";
 
 /** The params interface above is a plain object of `QueryValue`s; TS just needs telling. */
 function query(params: object): Record<string, QueryValue> {
@@ -157,6 +158,9 @@ export function createGradesApi(client: ApiClient) {
     /** Mass corrections, latest first. `days` 1..365, 30 by default. Rectorate, admin. */
     anomalies: (days?: number) =>
       client.get<GradeBurst[]>("/grades/anomalies", { query: query({ days }) }),
+    /** DF15: my new grades as they are saved, until `signal` aborts. Students only. */
+    live: (onGrade: (grade: GradeOut) => void, options?: LiveGradesOptions) =>
+      watchLiveGrades(client, onGrade, options),
   };
 }
 

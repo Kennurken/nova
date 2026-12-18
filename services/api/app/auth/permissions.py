@@ -51,6 +51,8 @@ class Permission(StrEnum):
     ROOMS_BOOK = "rooms:book"
     # DF9: a student's own final-grade forecast, and the staff's "whose average fell".
     FORECAST_READ = "forecast:read"
+    # DF15: my own new grades, live.
+    GRADES_LIVE = "grades:live"
     GRADE_SIGNALS_READ = "grades:signals"
     # DF7: a student's own shop: balance, purchases, what they wear. One's own only.
     SHOP_USE = "shop:use"
@@ -90,6 +92,7 @@ GRANTS: Final[dict[Permission, frozenset[UniversityRole]]] = {
     Permission.BOOKINGS_READ: _EVERYONE,
     Permission.ROOMS_BOOK: frozenset({"teacher", "curator", "university_admin"}),
     Permission.FORECAST_READ: STUDENTS,
+    Permission.GRADES_LIVE: STUDENTS,
     # Everyone who already sees the group's averages in the rating, minus the students.
     Permission.GRADE_SIGNALS_READ: frozenset(
         {"teacher", "curator", "dean_office", "rectorate", "university_admin"}

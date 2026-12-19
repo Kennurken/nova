@@ -4,6 +4,7 @@ import { shopApi } from "../../lib/authStore";
 import { cx } from "../../lib/cx";
 import { useLocale } from "../../lib/i18n";
 import { skinOf, wearTheme } from "../../lib/skin";
+import { themeArt } from "../../lib/themeArt";
 import { Avatar } from "../../ui/Avatar";
 import { Button } from "../../ui/Button";
 import { PageHeader } from "../../ui/PageHeader";
@@ -62,10 +63,13 @@ function ItemCard({
         <span
           aria-hidden="true"
           data-skin={skinOf(item.id) ?? undefined}
-          className="flex h-48 overflow-hidden rounded-sm"
+          className="flex h-[72px] overflow-hidden rounded-sm"
         >
           <span className="w-[22%] bg-rail" />
-          <span className="flex flex-1 items-end bg-grad-hero p-8">
+          <span
+            style={themeArt(item.id) ?? undefined}
+            className="flex flex-1 items-end bg-grad-hero p-8"
+          >
             <span className="h-8 w-32 rounded-full bg-signal inset-ring inset-ring-on-grad" />
           </span>
         </span>

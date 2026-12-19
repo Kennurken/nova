@@ -77,6 +77,24 @@ export function seededFrame(studentId: string): string | null {
   return SEEDED_FRAMES[number] ?? null;
 }
 
+/** Themes some of them wear, so the rating shows its pictures (DSN-117). */
+const SEEDED_THEMES: Readonly<Record<number, string>> = {
+  4: "theme.cosmos",
+  6: "theme.forest",
+  8: "theme.aurora",
+  13: "theme.midnight",
+  14: "theme.cosmos",
+  17: "theme.cosmos",
+  18: "theme.aurora",
+  21: "theme.forest",
+  23: "theme.midnight",
+};
+
+export function seededTheme(studentId: string): string | null {
+  const number = Number(studentById(studentId)?.login.split(".").at(-1));
+  return SEEDED_THEMES[number] ?? null;
+}
+
 export class ShopError extends Error {
   constructor(
     readonly status: number,
@@ -94,21 +112,30 @@ interface Stored {
 
 /**
  * `pointsEarned` is injectable so tests can give a student a balance without real grades.
- * `frameOf` is a frame bought before the demo starts; it must be affordable, like any other.
+ * `frameOf` and `themeOf` are bought before the demo starts; both together must be affordable,
+ * like any other purchase, or only the frame is worn.
  */
 export function createShopStore(
   pointsEarned: (studentId: string) => number = earnedFor,
   frameOf: (studentId: string) => string | null = () => null,
+  themeOf: (studentId: string) => string | null = () => null,
 ) {
   const rows = new Map<string, Stored>();
   const row = (studentId: string): Stored => {
     let found = rows.get(studentId);
     if (!found) {
-      const wanted = BY_ID.get(frameOf(studentId) ?? "");
-      const frame = wanted && pointsEarned(studentId) >= wanted.price ? wanted.id : null;
+      let left = pointsEarned(studentId);
+      const bought = (id: string | null): string | null => {
+        const wanted = BY_ID.get(id ?? "");
+        if (!wanted || left < wanted.price) return null;
+        left -= wanted.price;
+        return wanted.id;
+      };
+      const frame = bought(frameOf(studentId));
+      const theme = bought(themeOf(studentId));
       found = {
-        owned: new Set(frame ? [frame] : []),
-        equipped: { theme: null, frame, portfolio: null },
+        owned: new Set([frame, theme].filter((id) => id !== null)),
+        equipped: { theme, frame, portfolio: null },
       };
       rows.set(studentId, found);
     }

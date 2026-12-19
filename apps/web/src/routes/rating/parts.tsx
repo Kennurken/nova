@@ -11,10 +11,13 @@ export const oneDecimal = (value: number, locale: string) =>
 export function StudentName({
   entry,
   me,
+  onArt = false,
   className,
 }: {
   entry: Pick<RatingEntry, "student_id" | "full_name">;
   me?: string | undefined;
+  /** The name lies on the art of a theme. */
+  onArt?: boolean;
   className?: string;
 }) {
   const t = useT();
@@ -28,7 +31,10 @@ export function StudentName({
       <Link
         to="/students/$studentId"
         params={{ studentId: entry.student_id }}
-        className="rounded-sm font-semibold text-ink underline-offset-4 after:absolute after:inset-0 hover:underline"
+        className={cx(
+          "rounded-sm font-semibold underline-offset-4 after:absolute after:inset-0 hover:underline",
+          onArt ? "text-on-grad" : "text-ink",
+        )}
       >
         {entry.full_name}
       </Link>
@@ -41,11 +47,12 @@ export function StudentName({
   );
 }
 
-/** The red mark of an average below the line: an icon and the word, never colour alone. */
+/** The red mark of an average below the line: an icon and the word, never colour alone. Its
+ * own ground keeps the red readable on the art of a theme. */
 export function AttentionMark() {
   const t = useT();
   return (
-    <span className="inline-flex items-center gap-4 rounded-sm border border-busy px-6 py-2 text-small font-semibold text-busy">
+    <span className="inline-flex items-center gap-4 rounded-sm border border-busy bg-surface px-6 py-2 text-small font-semibold text-busy">
       <AlertIcon />
       {t("rating.attention")}
     </span>

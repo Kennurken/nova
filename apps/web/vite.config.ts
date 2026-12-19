@@ -9,5 +9,7 @@ export default defineConfig({
     environment: "jsdom",
     setupFiles: ["./src/test/setup.ts"],
     css: false,
+    // Longer than one wait of Testing Library (src/test/setup.ts), so its message is the one shown.
+    testTimeout: 20_000,
   },
 });

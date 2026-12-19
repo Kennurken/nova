@@ -58,6 +58,17 @@
         "magazine": "Glossy",
         "gallery": "Gallery"
       }
+    },
+    "about": {
+      "theme": "Changes the colours of the site for you and of your profile for everyone who opens it.",
+      "frame": "Surrounds your photo in the profile, the rating and the group list.",
+      "portfolio": "Changes how your profile shows your projects. The projects and their words stay the same."
+    },
+    "look": {
+      "minimal": "Only large titles and text, in one column.",
+      "grid": "Cards with covers, in rows.",
+      "magazine": "The first project large, the others in a column beside it.",
+      "gallery": "Wide cards that scroll sideways."
     }
   }
 }

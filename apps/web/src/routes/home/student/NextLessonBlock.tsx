@@ -18,7 +18,7 @@ import { StatusChip } from "../../../ui/StatusChip";
 import { FloorPlan, floorLayout } from "../../map/FloorPlan";
 import { shortName } from "../../schedule/Schedule";
 import { HomeBlock } from "../HomeBlock";
-import { currentTerm } from "../HomeHero";
+import { currentTerm } from "../term";
 import { useHomeEntrance } from "../entrance";
 import { useHomeLoad, useToday } from "../useHomeLoad";
 import { minutesLeft, minutesUntil, nextLesson, type NextLesson } from "./lessons";

@@ -409,6 +409,7 @@
       "groupLabel": "Группа",
       "loginLabel": "Логин",
       "curatorLabel": "Куратор",
+      "whatsappNone": "Номер не указан или скрыт",
       "tabsLabel": "Разделы карточки",
       "gradesTab": "Оценки",
       "scheduleTab": "Расписание",

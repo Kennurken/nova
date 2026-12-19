@@ -7,7 +7,7 @@ import { lessonsOn, minutesOf } from "../../../lib/roomStatus";
 import { buttonClass } from "../../../ui/Button";
 import { RoomPlate } from "../../../ui/RoomPlate";
 import { HomeBlock } from "../HomeBlock";
-import { currentTerm } from "../HomeHero";
+import { currentTerm } from "../term";
 import { useHomeEntrance } from "../entrance";
 import { useHomeLoad, useToday } from "../useHomeLoad";
 import { RowsSkeleton } from "./skeletons";

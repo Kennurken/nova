@@ -1,10 +1,11 @@
-import type { Me, TermOut } from "@nova/api-client";
+import type { Me } from "@nova/api-client";
 import { Suspense, lazy, useEffect, useLayoutEffect, useRef } from "react";
 import { withReload } from "../../lib/chunkReload";
 import { useNarrow } from "../../lib/useNarrow";
 import { useLocale } from "../../lib/i18n";
 import { animate, staggerDelay } from "../../lib/motion";
 import { useHomeEntrance } from "./entrance";
+import { currentTerm } from "./term";
 import { useHomeLoad, useToday } from "./useHomeLoad";
 
 /**
@@ -14,11 +15,6 @@ import { useHomeLoad, useToday } from "./useHomeLoad";
 export function firstNameOf(me: Pick<Me, "full_name" | "login">): string {
   const words = (me.full_name ?? "").trim().split(/\s+/).filter(Boolean);
   return words[1] ?? me.login;
-}
-
-/** The term that is running today, or the first one the server returned. */
-export function currentTerm(terms: readonly TermOut[]): TermOut | undefined {
-  return terms.find((term) => term.week !== null) ?? terms[0];
 }
 
 type Daypart = "Morning" | "Day" | "Evening";

@@ -1,4 +1,4 @@
-import { screen, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -6,17 +6,26 @@ import { useLocale } from "../../lib/i18n";
 import { renderWithProviders } from "../../test/render";
 import { Students } from "./Students";
 
-const { studentsApi, structureApi, gradesApi } = vi.hoisted(() => ({
+const { studentsApi, structureApi, gradesApi, profilesApi, ratingsApi } = vi.hoisted(() => ({
   studentsApi: { search: vi.fn(), get: vi.fn() },
   structureApi: {
     listGroups: vi.fn(),
     listSubjects: vi.fn(),
     listLessons: vi.fn(),
     listMembers: vi.fn(),
+    listTerms: vi.fn(),
   },
   gradesApi: { list: vi.fn() },
+  profilesApi: { get: vi.fn() },
+  ratingsApi: { group: vi.fn() },
 }));
-vi.mock("../../lib/authStore", () => ({ studentsApi, structureApi, gradesApi }));
+vi.mock("../../lib/authStore", () => ({
+  studentsApi,
+  structureApi,
+  gradesApi,
+  profilesApi,
+  ratingsApi,
+}));
 
 const LONG_NAME = "Жұмабекқызы Әйгерім-Айнұр Нұрсұлтанқызы Қожахметова-Сәрсенбаева";
 
@@ -28,7 +37,24 @@ const ALIKHAN = {
   group_code: "SE-24-1",
 };
 
+const PHOTO = "data:image/jpeg;base64,AAAA";
+
+/** The profile as the API answers it to staff: hidden contacts come as null. */
+function mockProfile(whatsapp: string | null) {
+  profilesApi.get.mockResolvedValue({
+    photo: PHOTO,
+    contacts: {
+      github: null,
+      linkedin: null,
+      telegram: null,
+      whatsapp: whatsapp ? { value: whatsapp, public: true } : null,
+    },
+    cosmetics: { theme: null, frame: "frame.gold", portfolio: null },
+  });
+}
+
 function mockCard() {
+  mockProfile("77001234567");
   studentsApi.get.mockResolvedValue({
     ...ALIKHAN,
     curator_id: "c1",
@@ -111,6 +137,10 @@ beforeEach(() => {
     ),
   );
   studentsApi.search.mockResolvedValue([]);
+  structureApi.listTerms.mockResolvedValue([{ id: "t1", week: 3 }]);
+  ratingsApi.group.mockResolvedValue({
+    entries: [{ student_id: "s1", photo: PHOTO, frame: "frame.gold" }],
+  });
 });
 
 /** A button standing in for the language switch in the shell. */
@@ -344,6 +374,51 @@ describe("Students: roster only (no students:search)", () => {
     renderWithProviders(<Students />);
     expect(await screen.findByText("Сапарова Дана")).toBeTruthy();
     expect(screen.queryByRole("button", { name: /Сапарова/ })).toBeNull();
+  });
+});
+
+describe("Students: faces and WhatsApp (DSN-115)", () => {
+  it("shows the photo and the frame beside the name, initials for the rest", async () => {
+    const { container } = renderWithProviders(<Students />);
+    const row = await screen.findByRole("button", { name: /Ахметов Алихан/ });
+    await waitFor(() => expect(row.querySelector("img")?.getAttribute("src")).toBe(PHOTO));
+    expect(row.querySelector("img")?.className).toContain("--color-gold");
+    // One request for the whole group, not one per student.
+    expect(ratingsApi.group).toHaveBeenCalledTimes(1);
+    expect(ratingsApi.group).toHaveBeenCalledWith("g1", "t1");
+    expect(container.querySelector("#student-row-s2")?.textContent).toContain("ЖӘ");
+  });
+
+  it("keeps the list when the faces do not load", async () => {
+    ratingsApi.group.mockRejectedValue(new Error("down"));
+    renderWithProviders(<Students />);
+    const row = await screen.findByRole("button", { name: /Ахметов Алихан/ });
+    await waitFor(() => expect(ratingsApi.group).toHaveBeenCalled());
+    expect(row.textContent).toContain("АА");
+    expect(screen.queryByRole("button", { name: "Повторить" })).toBeNull();
+  });
+
+  it("links to the WhatsApp number the student shows", async () => {
+    mockCard();
+    renderWithProviders(<Students student="s1" />);
+    const link = await screen.findByRole("link", { name: /\+7 700 123 45 67/ });
+    expect(link.getAttribute("href")).toBe("https://wa.me/77001234567");
+  });
+
+  it("says so in words when the number is absent or hidden", async () => {
+    mockCard();
+    mockProfile(null);
+    renderWithProviders(<Students student="s1" />);
+    expect(await screen.findByText("Номер не указан или скрыт")).toBeTruthy();
+    expect(screen.queryByRole("link", { name: /700/ })).toBeNull();
+  });
+
+  it("opens the card without the profile when that fails", async () => {
+    mockCard();
+    profilesApi.get.mockRejectedValue(new Error("down"));
+    renderWithProviders(<Students student="s1" />);
+    expect(await screen.findByText("Касымова Сауле Нурлановна")).toBeTruthy();
+    expect(screen.queryByText("WhatsApp")).toBeNull();
   });
 });
 

@@ -409,6 +409,7 @@
       "groupLabel": "Group",
       "loginLabel": "Login",
       "curatorLabel": "Curator",
+      "whatsappNone": "No number, or it is hidden",
       "tabsLabel": "Card sections",
       "gradesTab": "Grades",
       "scheduleTab": "Schedule",

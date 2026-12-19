@@ -19,7 +19,7 @@ import { TableSkeleton } from "../../ui/PageSkeletons";
 import { Panel } from "../../ui/Panel";
 import { Select } from "../../ui/Select";
 import { EmptyState, ErrorState } from "../../ui/States";
-import { currentTerm } from "../home/HomeHero";
+import { currentTerm } from "../home/term";
 import { homeApi, useHomeLoad, useToday } from "../home/useHomeLoad";
 import { LOW_POINTS } from "./GradeCell";
 import { GradeHistoryPanel } from "./GradeHistoryPanel";

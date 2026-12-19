@@ -9,7 +9,7 @@ import { RatingSkeleton } from "../../ui/PageSkeletons";
 import { Panel } from "../../ui/Panel";
 import { Select } from "../../ui/Select";
 import { EmptyState, ErrorState } from "../../ui/States";
-import { currentTerm } from "../home/HomeHero";
+import { currentTerm } from "../home/term";
 import { useHomeLoad, useToday } from "../home/useHomeLoad";
 import type { RatingSearch } from "./links";
 import { AttentionMark, oneDecimal, StudentName } from "./parts";

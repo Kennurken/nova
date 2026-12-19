@@ -61,6 +61,8 @@ class Permission(StrEnum):
     HELP_USE = "help:use"
     HELP_GROUP_READ = "help:group_read"
     HELP_REVOKE = "help:revoke"
+    # B6: drawing floor plans in the map editor (U5). Reading them is DIRECTORY_READ.
+    MAP_EDIT = "map:edit"
 
 
 _EVERYONE: Final = frozenset(UNIVERSITY_ROLES)
@@ -111,6 +113,8 @@ GRANTS: Final[dict[Permission, frozenset[UniversityRole]]] = {
     # The curator of the group or a teacher of the subject in it (checked by row in
     # app/api/help.py), and the admin; the dean's office and the rectorate only read.
     Permission.HELP_REVOKE: frozenset({"teacher", "curator", "university_admin"}),
+    # The admin only for now; whether the rectorate edits too is Ken's call (docs/plans/U5.md).
+    Permission.MAP_EDIT: _ADMIN,
 }
 
 # Marker attribute on dependencies produced by `permit`, read by the route coverage test.

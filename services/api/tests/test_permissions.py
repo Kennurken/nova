@@ -107,6 +107,7 @@ def test_explicit_grants() -> None:
         "university_admin",
     ]
     assert holders(Permission.HELP_REVOKE) == ["teacher", "curator", "university_admin"]
+    assert holders(Permission.MAP_EDIT) == ["university_admin"]
     assert not allowed("platform_admin", Permission.DIRECTORY_READ)
     assert not allowed("", Permission.DIRECTORY_READ)
 

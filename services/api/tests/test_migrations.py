@@ -58,6 +58,7 @@ ALL_TABLES = {
     "shop_purchases",
     "shop_equipped",
     "peer_help",
+    "floor_plans",
 }
 
 

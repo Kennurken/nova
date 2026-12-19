@@ -3,6 +3,7 @@ import { useLayoutEffect, useRef } from "react";
 import { cx } from "../../lib/cx";
 import { useLocale } from "../../lib/i18n";
 import { animate } from "../../lib/motion";
+import { themeArt } from "../../lib/themeArt";
 import { PlacedAvatar } from "./PlacedAvatar";
 import { oneDecimal, StudentName } from "./parts";
 
@@ -73,6 +74,8 @@ export function Podium({
         const average = people[0]?.average;
         if (average === undefined || average === null) return null;
         const { box, step, sub } = STEPS[place];
+        // A shared step belongs to nobody, so it stays plain.
+        const art = people.length === 1 ? themeArt(people[0]?.theme) : null;
         return (
           <li key={place} className={cx("grid min-w-0 gap-10", box)}>
             <ul className="grid gap-12">
@@ -94,6 +97,8 @@ export function Podium({
               ))}
             </ul>
             <div
+              data-testid={`step-${place}`}
+              style={art ?? undefined}
               className={cx(
                 "grid content-start justify-items-center gap-4 rounded-t-lg pt-12 text-on-plate",
                 step,
@@ -103,7 +108,12 @@ export function Podium({
                 <span aria-hidden="true">{place}</span>
                 <span className="sr-only">{t("rating.place", { place })}</span>
               </span>
-              <span className={cx("text-small tabular-nums stack:text-body", sub)}>
+              <span
+                className={cx(
+                  "text-small tabular-nums stack:text-body",
+                  art ? "text-on-grad" : sub,
+                )}
+              >
                 <span className="sr-only">{t("homeStudent.average")}: </span>
                 {oneDecimal(average, locale)}
               </span>

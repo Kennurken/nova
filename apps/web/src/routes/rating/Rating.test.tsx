@@ -139,6 +139,39 @@ describe("Rating for the staff", () => {
     expect((await item("E"))?.textContent).toContain("СE");
   });
 
+  it("lays the art of the worn theme under the row, the step and the own place", async () => {
+    api.ratings.group.mockResolvedValue(
+      rating([
+        row("A", 1, 91, { theme: "theme.cosmos" }),
+        row("B", 2, 88, { theme: "theme.aurora" }),
+        row("C", 2, 88),
+        row("D", 4, 44, { theme: "theme.forest" }),
+        row("E", 5, 42, { theme: "theme.gone" }),
+        row("F", 6, 41),
+      ]),
+    );
+    const { unmount } = renderWithProviders(<Rating />);
+    const item = async (id: string) =>
+      (await screen.findByRole("link", { name: `Студент ${id}` })).closest("li") as HTMLElement;
+    const themed = await item("D");
+    expect(themed.style.backgroundImage).toContain("forest");
+    // Dark ground in both themes of the site, and the red mark on a ground of its own.
+    expect(themed.dataset["theme"]).toBe("dark");
+    expect(within(themed).getByText("Внимание").className).toContain("bg-surface");
+    // An unknown theme and an answer without the field (an older API) are plain rows.
+    for (const id of ["E", "F"]) {
+      expect((await item(id)).style.backgroundImage).toBe("");
+      expect((await item(id)).dataset["theme"]).toBeUndefined();
+    }
+    expect(screen.getByTestId("step-1").style.backgroundImage).toContain("cosmos");
+    // Two people share the second step: it is nobody's.
+    expect(screen.getByTestId("step-2").style.backgroundImage).toBe("");
+    unmount();
+    renderWithProviders(<Rating studentId="D" />);
+    const own = await screen.findByRole("region", { name: "Ваше место" });
+    expect(own.style.backgroundImage).toContain("forest");
+  });
+
   it("gives no award for a place below the podium line", async () => {
     api.ratings.group.mockResolvedValue(rating([row("A", 1, 45), row("B", 2, 40)]));
     const { container } = renderWithProviders(<Rating />);

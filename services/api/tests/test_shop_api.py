@@ -211,6 +211,9 @@ async def test_a_purchase_does_not_move_the_rating(client: httpx.AsyncClient, wo
         )
         assert response.status_code == 200, response.text
         body: Json = response.json()
+        # What is worn shows in the rating (DSN-117); places and averages must not move.
+        for entry in body["entries"]:
+            entry.pop("theme")
         return body
 
     async def journal() -> list[Json]:

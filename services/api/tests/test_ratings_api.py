@@ -138,6 +138,7 @@ async def test_a_classmate_gets_the_podium_and_nothing_about_the_rest(
         "hidden": True,
         "photo": None,
         "frame": None,
+        "theme": None,
     }
 
     # The student with the mark sees it, and the podium above.
@@ -295,6 +296,29 @@ async def test_the_frame_shows_on_every_row(client: httpx.AsyncClient, world: Wo
     assert podium["frame"] == "frame.simple"
     assert (rest["student_id"], rest["hidden"]) == (str(c.student_a1b.id), True)
     assert rest["frame"] == "frame.simple"
+
+
+async def test_the_theme_shows_on_every_row(client: httpx.AsyncClient, world: World) -> None:
+    c = world.a
+    # 10 shop points each, the price of `theme.midnight`. a1b stays off the podium.
+    await give(client, world, TEN_POINTS)
+    await give(client, world, (*TEN_POINTS, 10, 10, 10, 10), student="student_a1b")
+    for row in (await rating(client, world, "student_a1", c.group_a1)).json()["entries"]:
+        assert row["theme"] is None
+
+    for student in ("student_a1", "student_a1b"):
+        assert (await buy(client, world, "theme.midnight", student)).status_code == 201
+        response = await client.put(
+            "/shop/equipped",
+            json={"kind": "theme", "item_id": "theme.midnight"},
+            headers=await world.h(client, getattr(c, student)),
+        )
+        assert response.status_code == 200, response.text
+    podium, rest = (await rating(client, world, "student_a1", c.group_a1)).json()["entries"]
+    assert (podium["student_id"], podium["podium"]) == (str(c.student_a1.id), True)
+    assert (podium["theme"], podium["frame"]) == ("theme.midnight", None)
+    assert (rest["student_id"], rest["hidden"]) == (str(c.student_a1b.id), True)
+    assert (rest["theme"], rest["frame"]) == ("theme.midnight", None)
 
 
 def test_the_photo_budget_skips_a_big_photo_and_takes_a_smaller_one() -> None:

@@ -60,7 +60,7 @@
       }
     },
     "about": {
-      "theme": "Changes the colours of the site for you and of your profile for everyone who opens it.",
+      "theme": "Changes the colours of the site for you and of your profile for everyone who opens it. In the rating your name gets the picture of the theme behind it.",
       "frame": "Surrounds your photo in the profile, the rating and the group list.",
       "portfolio": "Changes how your profile shows your projects. The projects and their words stay the same."
     },

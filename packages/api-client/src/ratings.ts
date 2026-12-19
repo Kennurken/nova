@@ -18,6 +18,8 @@ export interface RatingEntry {
   photo: string | null;
   /** The worn shop frame (DF7), as `cosmetics.frame` of the profile. Absent in older answers. */
   frame?: string | null;
+  /** The worn shop theme (DSN-117), as `cosmetics.theme` of the profile. Absent in older answers. */
+  theme?: string | null;
 }
 
 export interface GroupRatingOut {

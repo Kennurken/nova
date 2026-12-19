@@ -3,6 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { cx } from "../../lib/cx";
 import { useLocale } from "../../lib/i18n";
+import { themeArt } from "../../lib/themeArt";
 import { buttonClass } from "../../ui/Button";
 import { PageHeader } from "../../ui/PageHeader";
 import { RatingSkeleton } from "../../ui/PageSkeletons";
@@ -19,10 +20,17 @@ import { Podium } from "./Podium";
 /** A student's own result: the place, the average, and the mark if there is one. */
 function OwnPlace({ entry, rating }: { entry: RatingEntry; rating: GroupRatingOut }) {
   const { t, locale } = useLocale();
+  const art = themeArt(entry.theme);
+  const label = cx("text-small", art ? "text-on-grad" : "text-sub");
   return (
     <section
       aria-label={t("rating.yours")}
-      className="grid max-w-[44rem] gap-12 rounded-lg border border-line bg-surface p-16 stack:p-20"
+      data-theme={art ? "dark" : undefined}
+      style={art ?? undefined}
+      className={cx(
+        "grid max-w-[44rem] gap-12 rounded-lg border border-line p-16 stack:p-20",
+        art ? "text-on-grad" : "bg-surface",
+      )}
     >
       {entry.place === null ? (
         <p>{t("rating.waitingYours", { min: rating.min_grades })}</p>
@@ -31,13 +39,13 @@ function OwnPlace({ entry, rating }: { entry: RatingEntry; rating: GroupRatingOu
           <PlacedAvatar entry={entry} className="w-[56px]" />
           <dl className="flex flex-wrap gap-x-48 gap-y-12">
             <div>
-              <dt className="text-small text-sub">{t("rating.yours")}</dt>
+              <dt className={label}>{t("rating.yours")}</dt>
               <dd className="text-page-title font-bold tabular-nums">
                 {t("rating.yoursOf", { place: entry.place, total: rating.entries.length })}
               </dd>
             </div>
             <div>
-              <dt className="text-small text-sub">{t("homeStudent.average")}</dt>
+              <dt className={label}>{t("homeStudent.average")}</dt>
               <dd className="text-page-title font-bold tabular-nums">
                 {oneDecimal(entry.average ?? 0, locale)}
               </dd>
@@ -61,20 +69,38 @@ function OwnPlace({ entry, rating }: { entry: RatingEntry; rating: GroupRatingOu
 /** One of the people below the podium. Without a result (hidden from a classmate) only the name. */
 function Row({ entry, min }: { entry: RatingEntry; min: number }) {
   const { t, locale } = useLocale();
+  const art = themeArt(entry.theme);
   return (
-    <li className="relative flex min-h-[56px] items-center gap-12 rounded-md border border-line bg-surface px-12 py-8 transition-colors duration-state hover:border-line-strong">
+    <li
+      data-theme={art ? "dark" : undefined}
+      style={art ?? undefined}
+      className={cx(
+        // Tall enough for the art to be a picture and not a stripe, the same for every row.
+        "relative flex min-h-[68px] items-center gap-12 rounded-md border px-12 py-8 transition-colors duration-state",
+        art
+          ? "border-line-strong text-on-grad hover:border-on-grad"
+          : "border-line bg-surface hover:border-line-strong",
+      )}
+    >
       {entry.place === null ? null : (
-        <span className="w-28 shrink-0 text-right text-lead font-bold text-sub tabular-nums">
+        <span
+          className={cx(
+            "w-28 shrink-0 text-right text-lead font-bold tabular-nums",
+            art ? "text-on-grad" : "text-sub",
+          )}
+        >
           <span aria-hidden="true">{entry.place}</span>
           <span className="sr-only">{t("rating.place", { place: entry.place })}</span>
         </span>
       )}
       <PlacedAvatar entry={entry} className="w-[40px]" />
       <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-12 gap-y-4">
-        <StudentName entry={entry} />
+        <StudentName entry={entry} onArt={art !== null} />
         {entry.attention ? <AttentionMark /> : null}
         {entry.place === null && !entry.hidden ? (
-          <span className="text-small text-sub">{t("rating.waiting", { min })}</span>
+          <span className={cx("text-small", art ? "text-on-grad" : "text-sub")}>
+            {t("rating.waiting", { min })}
+          </span>
         ) : null}
       </span>
       {entry.average === null ? null : (

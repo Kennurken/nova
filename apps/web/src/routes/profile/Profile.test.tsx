@@ -61,7 +61,7 @@ describe("Profile", () => {
     const github = screen.getByRole("link", { name: /octocat/ });
     expect(github.getAttribute("href")).toEqual("https://github.com/octocat");
     expect(github.getAttribute("rel")).toEqual(expect.stringContaining("noopener"));
-    expect(screen.getByRole("link", { name: /example\.com/ }).getAttribute("href")).toEqual(
+    expect(screen.getByRole("link", { name: /открыть проект/i }).getAttribute("href")).toEqual(
       "https://www.example.com/bus",
     );
     expect(screen.queryByRole("button", { name: "Изменить профиль" })).toBeNull();
@@ -101,7 +101,7 @@ describe("Profile", () => {
       const titles = within(list).getAllByRole("heading", { level: 3 });
       expect(titles.map((title) => title.textContent)).toEqual(projects.map((p) => p.title));
       expect(within(list).getByText("Общий поиск")).toBeTruthy();
-      expect(within(list).getByRole("link", { name: /example\.com/ })).toBeTruthy();
+      expect(within(list).getByRole("link", { name: /открыть проект/i })).toBeTruthy();
     },
   );
 

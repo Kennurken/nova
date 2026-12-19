@@ -2,6 +2,9 @@ import { Link, Outlet, useRouter, useRouterState } from "@tanstack/react-router"
 import { useEffect, useId, useRef } from "react";
 import { cx } from "../lib/cx";
 import { useLocale } from "../lib/i18n";
+import { isStudent } from "../lib/roles";
+import { useOwnSkin } from "../lib/skin";
+import { useAuth } from "../lib/useAuth";
 import {
   AccountCard,
   DemoPilotLink,
@@ -130,6 +133,8 @@ export function AppShell() {
   const { drawer, opener, open, close } = useDrawer();
   const pending = useRouterState({ select: (state) => state.status === "pending" });
   useFocusPageOnNavigate();
+  const { me } = useAuth();
+  useOwnSkin(isStudent(me?.role) ? me?.id : undefined);
 
   return (
     <div className="min-h-page stack:grid stack:grid-cols-[var(--spacing-sidebar)_minmax(0,1fr)]">

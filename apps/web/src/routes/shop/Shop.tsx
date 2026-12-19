@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { shopApi } from "../../lib/authStore";
 import { cx } from "../../lib/cx";
 import { useLocale } from "../../lib/i18n";
+import { skinOf, wearTheme } from "../../lib/skin";
 import { Avatar } from "../../ui/Avatar";
 import { Button } from "../../ui/Button";
 import { PageHeader } from "../../ui/PageHeader";
@@ -54,6 +55,19 @@ function ItemCard({
         equipped ? "bg-signal-tint inset-ring-2 inset-ring-signal" : "inset-ring inset-ring-line",
       )}
     >
+      {item.kind === "theme" ? (
+        // The theme's own colours: what the site will look like, before it is bought.
+        <span
+          aria-hidden="true"
+          data-skin={skinOf(item.id) ?? undefined}
+          className="flex h-48 overflow-hidden rounded-sm"
+        >
+          <span className="w-[22%] bg-rail" />
+          <span className="flex flex-1 items-end bg-grad-hero p-8">
+            <span className="h-8 w-32 rounded-full bg-signal inset-ring inset-ring-on-grad" />
+          </span>
+        </span>
+      ) : null}
       <div className="flex items-start gap-10">
         {item.kind === "frame" ? (
           <Avatar name={name} photo={null} ring={frameRing(item.id)} className="w-[36px]" />
@@ -150,6 +164,7 @@ export function Shop() {
     try {
       const next = await call();
       setShop(next);
+      if (item.kind === "theme") wearTheme(next.equipped.theme);
       toast(t(`shop.${toastKey}`, { name: itemName(t, item.id) }));
     } catch (error) {
       setProblem({ id: item.id, text: t(`shop.error.${errorCode(error)}`) });

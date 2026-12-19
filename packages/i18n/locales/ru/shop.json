@@ -21,14 +21,14 @@
     },
     "action": {
       "buy": "Купить",
-      "equip": "Надеть",
+      "equip": "Применить",
       "unequip": "Снять",
       "buyItem": "Купить «{name}»",
-      "equipItem": "Надеть «{name}»",
+      "equipItem": "Применить «{name}»",
       "unequipItem": "Снять «{name}»"
     },
     "bought": "Куплено: «{name}»",
-    "equipped": "Надето: «{name}»",
+    "equipped": "Применено: «{name}»",
     "unequipped": "Снято: «{name}»",
     "error": {
       "already_owned": "Это уже куплено.",

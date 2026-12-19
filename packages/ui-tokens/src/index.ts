@@ -172,7 +172,10 @@ const quietGradient = ({ stops }: Gradients) =>
  * `--glow-signal`.
  */
 export function gradientVariables(theme: Theme = "light"): Record<string, string> {
-  const g = gradients[theme];
+  return gradientSet(gradients[theme]);
+}
+
+function gradientSet(g: Gradients): Record<string, string> {
   return {
     "--grad-hero": heroGradient(g),
     "--grad-quiet": quietGradient(g),
@@ -183,6 +186,216 @@ export function gradientVariables(theme: Theme = "light"): Record<string, string
     "--glow-signal": g.glow,
   };
 }
+
+/**
+ * Looks sold in the shop (DF7): a student's purchased theme recolours the accent, the
+ * sidebar and the gradients. Text, page, panels and status colours stay, so a look never
+ * changes what a colour means. Worn as `data-skin` on any element, in both themes.
+ */
+export const SKINS = ["midnight", "forest", "aurora", "cosmos"] as const;
+export type Skin = (typeof SKINS)[number];
+
+type SkinColor =
+  | "signal"
+  | "signalHover"
+  | "signalTint"
+  | "signalRing"
+  | "onSignal"
+  | "rail"
+  | "railRaised"
+  | "railHover"
+  | "railLine";
+
+export interface SkinLook {
+  color: Readonly<Record<SkinColor, string>>;
+  gradients: Gradients;
+}
+
+export const skins: Readonly<Record<Skin, Readonly<Record<Theme, SkinLook>>>> = {
+  midnight: {
+    light: {
+      color: {
+        signal: "#4338A8",
+        signalHover: "#352B8C",
+        signalTint: "#F0EFFB",
+        signalRing: "#DAD7F5",
+        onSignal: "#FFFFFF",
+        rail: "#1B1740",
+        railRaised: "#2A2559",
+        railHover: "#231F4D",
+        railLine: "#322C66",
+      },
+      gradients: {
+        stops: { ink: "#14103F", signal: "#4338A8", teal: "#2B2470" },
+        onGrad: "#FFFFFF",
+        onGradSub: "#E6EDFB",
+        accent: { from: "#4338A8", to: "#7A4FC0" },
+        tile: { from: "#F0EFFB", to: "#FFFFFF" },
+        glow: "rgba(67, 56, 168, 0.32)",
+      },
+    },
+    dark: {
+      color: {
+        signal: "#A9A2F5",
+        signalHover: "#C0BBF9",
+        signalTint: "#25234A",
+        signalRing: "#3B3873",
+        onSignal: "#12102B",
+        rail: "#0D0B21",
+        railRaised: "#1F1B42",
+        railHover: "#17142F",
+        railLine: "#262150",
+      },
+      gradients: {
+        stops: { ink: "#0B0926", signal: "#34298A", teal: "#241C63" },
+        onGrad: "#FFFFFF",
+        onGradSub: "#CFDBF3",
+        accent: { from: "#A9A2F5", to: "#C9A2F5" },
+        tile: { from: "#25234A", to: "#18212A" },
+        glow: "rgba(169, 162, 245, 0.34)",
+      },
+    },
+  },
+  forest: {
+    light: {
+      color: {
+        signal: "#4D6B12",
+        signalHover: "#3D560C",
+        signalTint: "#F2F6E6",
+        signalRing: "#DCE7BF",
+        onSignal: "#FFFFFF",
+        rail: "#1C2610",
+        railRaised: "#2B381B",
+        railHover: "#253117",
+        railLine: "#344322",
+      },
+      gradients: {
+        stops: { ink: "#1C2A08", signal: "#4D6B12", teal: "#2F4A2A" },
+        onGrad: "#FFFFFF",
+        onGradSub: "#E6EDFB",
+        accent: { from: "#4D6B12", to: "#8A6A00" },
+        tile: { from: "#F2F6E6", to: "#FFFFFF" },
+        glow: "rgba(77, 107, 18, 0.32)",
+      },
+    },
+    dark: {
+      color: {
+        signal: "#B3CF6A",
+        signalHover: "#C6DD8A",
+        signalTint: "#263015",
+        signalRing: "#3E4E20",
+        onSignal: "#141B06",
+        rail: "#0C1207",
+        railRaised: "#1D2812",
+        railHover: "#151D0D",
+        railLine: "#242F17",
+      },
+      gradients: {
+        stops: { ink: "#10190A", signal: "#3D5517", teal: "#20402F" },
+        onGrad: "#FFFFFF",
+        onGradSub: "#CFDBF3",
+        accent: { from: "#B3CF6A", to: "#E0C060" },
+        tile: { from: "#263015", to: "#18212A" },
+        glow: "rgba(179, 207, 106, 0.34)",
+      },
+    },
+  },
+  aurora: {
+    light: {
+      color: {
+        signal: "#0B6E7F",
+        signalHover: "#085866",
+        signalTint: "#E8F5F7",
+        signalRing: "#C5E5EA",
+        onSignal: "#FFFFFF",
+        rail: "#0B2A33",
+        railRaised: "#163A45",
+        railHover: "#12333D",
+        railLine: "#1E4652",
+      },
+      gradients: {
+        stops: { ink: "#06323D", signal: "#0B6E7F", teal: "#4A3D9A" },
+        onGrad: "#FFFFFF",
+        onGradSub: "#E6EDFB",
+        accent: { from: "#0B6E7F", to: "#6C4FC4" },
+        tile: { from: "#E8F5F7", to: "#FFFFFF" },
+        glow: "rgba(11, 110, 127, 0.32)",
+      },
+    },
+    dark: {
+      color: {
+        signal: "#5FD0DE",
+        signalHover: "#86DFE9",
+        signalTint: "#14323A",
+        signalRing: "#22525D",
+        onSignal: "#06222A",
+        rail: "#051317",
+        railRaised: "#10282F",
+        railHover: "#0B1D23",
+        railLine: "#163239",
+      },
+      gradients: {
+        stops: { ink: "#04222A", signal: "#0B5C6B", teal: "#3F3488" },
+        onGrad: "#FFFFFF",
+        onGradSub: "#CFDBF3",
+        accent: { from: "#5FD0DE", to: "#A99BF5" },
+        tile: { from: "#14323A", to: "#18212A" },
+        glow: "rgba(95, 208, 222, 0.34)",
+      },
+    },
+  },
+  cosmos: {
+    light: {
+      color: {
+        signal: "#9A2C8C",
+        signalHover: "#7E2173",
+        signalTint: "#FBEDF8",
+        signalRing: "#F3CFEC",
+        onSignal: "#FFFFFF",
+        rail: "#270F33",
+        railRaised: "#381B47",
+        railHover: "#31163F",
+        railLine: "#442554",
+      },
+      gradients: {
+        stops: { ink: "#2A0A3A", signal: "#9A2C8C", teal: "#4A2FA0" },
+        onGrad: "#FFFFFF",
+        onGradSub: "#E6EDFB",
+        accent: { from: "#9A2C8C", to: "#C2410C" },
+        tile: { from: "#FBEDF8", to: "#FFFFFF" },
+        glow: "rgba(154, 44, 140, 0.32)",
+      },
+    },
+    dark: {
+      color: {
+        signal: "#EE9BE0",
+        signalHover: "#F4B7EA",
+        signalTint: "#3B1C39",
+        signalRing: "#5E2E5A",
+        onSignal: "#2A0B26",
+        rail: "#13071A",
+        railRaised: "#291434",
+        railHover: "#1D0D27",
+        railLine: "#32193F",
+      },
+      gradients: {
+        stops: { ink: "#1A0626", signal: "#7A2270", teal: "#33207A" },
+        onGrad: "#FFFFFF",
+        onGradSub: "#CFDBF3",
+        accent: { from: "#EE9BE0", to: "#FFB08A" },
+        tile: { from: "#3B1C39", to: "#18212A" },
+        glow: "rgba(238, 155, 224, 0.34)",
+      },
+    },
+  },
+};
+
+const skinVariables = ({ color: own, gradients: g }: SkinLook): Record<string, string> => ({
+  ...Object.fromEntries(
+    Object.entries(own).map(([name, value]) => [`--nova-color-${kebab(name)}`, value]),
+  ),
+  ...gradientSet(g),
+});
 
 export const font = {
   family: '"Golos Text", system-ui, sans-serif',
@@ -515,6 +728,20 @@ export function webStylesheet(): string {
     block(':root:not([data-theme="light"])', { ...dark, "color-scheme": "dark" }, "  ").trimEnd(),
     "}",
     "",
+    // After the themes: on `<html>` a look has to win over the theme's own values.
+    ...SKINS.flatMap((skin) => {
+      const on = `[data-skin="${skin}"]`;
+      const system = ':root:not([data-theme="light"])';
+      const dark = skinVariables(skins[skin].dark);
+      return [
+        block(on, skinVariables(skins[skin].light)),
+        block(`[data-theme="dark"]${on},\n[data-theme="dark"] ${on}`, dark),
+        "@media (prefers-color-scheme: dark) {",
+        block(`${system}${on},\n  ${system} ${on}`, dark, "  ").trimEnd(),
+        "}",
+        "",
+      ];
+    }),
     "@theme inline {",
     ...theme,
     "}",

@@ -21,14 +21,14 @@
     },
     "action": {
       "buy": "Сатып алу",
-      "equip": "Кию",
+      "equip": "Қолдану",
       "unequip": "Шешу",
       "buyItem": "«{name}» сатып алу",
-      "equipItem": "«{name}» кию",
+      "equipItem": "«{name}» қолдану",
       "unequipItem": "«{name}» шешу"
     },
     "bought": "Сатып алынды: «{name}»",
-    "equipped": "Киілді: «{name}»",
+    "equipped": "Қолданылды: «{name}»",
     "unequipped": "Шешілді: «{name}»",
     "error": {
       "already_owned": "Бұл қазірдің өзінде сатып алынған.",

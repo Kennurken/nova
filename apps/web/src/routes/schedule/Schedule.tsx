@@ -349,7 +349,8 @@ export function Schedule({ initial, onSelectionChange }: ScheduleProps = {}) {
                     data-day={day.weekday}
                     aria-current={isToday ? "date" : undefined}
                     className={cx(
-                      "grid w-[min(85%,22rem)] shrink-0 snap-start content-start gap-8 rounded-lg bg-surface p-12 inset-ring stack:w-auto",
+                      // A long word wraps inside the column instead of stretching it: minmax(0,…) all the way down.
+                      "grid w-[min(85%,22rem)] shrink-0 snap-start grid-cols-[minmax(0,1fr)] content-start gap-8 rounded-lg bg-surface p-12 inset-ring stack:w-auto",
                       isToday ? "inset-ring-signal" : "inset-ring-line",
                     )}
                   >
@@ -368,7 +369,7 @@ export function Schedule({ initial, onSelectionChange }: ScheduleProps = {}) {
                     {day.lessons.length === 0 ? (
                       <p className="text-small text-sub">{t("schedule.noClasses")}</p>
                     ) : (
-                      <ul className="grid gap-8">
+                      <ul className="grid grid-cols-[minmax(0,1fr)] gap-8">
                         {day.lessons.map((lesson, i) => {
                           const gap = i > 0 ? gaps[i - 1] : undefined;
                           return (
@@ -467,7 +468,7 @@ function LessonItem({
     <li
       data-lesson={lesson.id}
       className={cx(
-        "grid gap-4 rounded-md p-8",
+        "grid grid-cols-[minmax(0,1fr)] gap-4 rounded-md p-8",
         current ? "bg-signal-tint inset-ring-2 inset-ring-signal" : "bg-paper",
       )}
     >

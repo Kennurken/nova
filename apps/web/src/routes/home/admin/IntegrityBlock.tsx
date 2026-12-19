@@ -3,6 +3,7 @@ import type { ChainOut } from "@nova/api-client";
 import { cx } from "../../../lib/cx";
 import { useLocale } from "../../../lib/i18n";
 import { animate, prefersReducedMotion } from "../../../lib/motion";
+import { useAuth } from "../../../lib/useAuth";
 import { Button } from "../../../ui/Button";
 import { AlertIcon, CheckIcon } from "../../../ui/icons";
 import { Skeleton } from "../../../ui/States";
@@ -10,6 +11,11 @@ import { CountUp } from "../CountUp";
 import { useHomeEntrance } from "../entrance";
 import { HomeBlock } from "../HomeBlock";
 import { homeApi, useHomeLoad } from "../useHomeLoad";
+
+/** Rectorate and the university admin: the same `ChainVerifier` dependency as the backend's `/grades/chain`. */
+function canSee(role: string | undefined): boolean {
+  return role === "rectorate" || role === "university_admin";
+}
 
 const SEGMENTS = 12;
 /** In the broken picture the chain is cut after this many links. */
@@ -218,7 +224,13 @@ function IntegritySkeleton() {
 
 export function IntegrityBlock() {
   const { t } = useLocale();
-  const load = useHomeLoad((api) => api.grades.verifyChain(), []);
+  const { me } = useAuth();
+  const allowed = canSee(me?.role);
+  const load = useHomeLoad(
+    (api) => (allowed ? api.grades.verifyChain() : Promise.resolve(null)),
+    [allowed],
+  );
+  if (!allowed) return null;
   return (
     <HomeBlock
       index={0}

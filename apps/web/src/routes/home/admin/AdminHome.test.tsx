@@ -27,9 +27,13 @@ vi.mock("../../../lib/authStore", async () => {
     subscribe: () => () => undefined,
   };
 });
-vi.mock("../../../lib/useAuth", () => ({
-  useAuth: () => ({ status: "signed-in", me: { session_id: "admin-session" } }),
-}));
+const useAuthMock = vi.hoisted(() =>
+  vi.fn(() => ({
+    status: "signed-in" as const,
+    me: { session_id: "admin-session", role: "university_admin" },
+  })),
+);
+vi.mock("../../../lib/useAuth", () => ({ useAuth: useAuthMock }));
 vi.mock("@tanstack/react-router", () => ({
   Link: ({
     to,
@@ -116,6 +120,25 @@ describe("AdminHome", () => {
     expect(
       await screen.findByRole("img", { name: /^Занято \d+, скоро освободятся \d+/ }),
     ).toBeTruthy();
+  });
+
+  it("hides the integrity block for a role the backend never lets verify the chain (dean's office)", async () => {
+    // Every component under AdminHome calls useAuth() itself, not just AdminHome once:
+    // mockReturnValue (not Once) so the dean's-office role holds for the whole render.
+    useAuthMock.mockReturnValue({
+      status: "signed-in",
+      me: { session_id: "dean-session", role: "dean_office" },
+    });
+    try {
+      renderWithProviders(<AdminHome />);
+      expect(await screen.findByRole("heading", { level: 2, name: "Вуз в цифрах" })).toBeTruthy();
+      expect(screen.queryByText("Целостность журнала оценок")).toBeNull();
+    } finally {
+      useAuthMock.mockReturnValue({
+        status: "signed-in",
+        me: { session_id: "admin-session", role: "university_admin" },
+      });
+    }
   });
 
   it("links every tile and the block actions to a working screen", async () => {

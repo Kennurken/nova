@@ -13,11 +13,18 @@ else the group is a 404. What they see differs:
   `hidden` and carries no place, no average and no mark: a grade is personal data, and
   "who is below 50" must not be readable from the answer.
 
+Every row carries the name, the photo and the worn shop frame, `hidden` ones too: the
+same people already see them in the student's profile. Photos have a budget,
+`PHOTO_BUDGET_BYTES` per answer: the podium and the caller's own row always get theirs,
+the other rows get theirs in the answer's order while the budget lasts, and past it the
+web app shows initials.
+
 How the rating is counted is in `app/ratings/rules.py`.
 """
 
 import uuid
-from typing import Annotated
+from collections.abc import Iterable, Mapping
+from typing import Annotated, Final
 
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel
@@ -34,6 +41,8 @@ from app.profiles.models import StudentProfile
 from app.ratings import signals as signal_rules
 from app.ratings.queries import department_best, group_scores
 from app.ratings.rules import LOW_AVERAGE, MIN_GRADES, Placed, place
+from app.shop import rules as shop_rules
+from app.shop.models import ShopEquipped
 from app.structure.models import Department, GroupMember, StudyGroup, Term
 from app.structure.scope import visible_groups
 
@@ -47,6 +56,10 @@ Reader = Annotated[Principal, Depends(permit(Permission.RATING_READ))]
 Staff = Annotated[Principal, Depends(permit(Permission.DEPARTMENT_BEST_READ))]
 SignalReader = Annotated[Principal, Depends(permit(Permission.GRADE_SIGNALS_READ))]
 
+# Raw JPEG bytes, before base64, of the photos one answer carries for rows other than
+# the podium and the caller's own.
+PHOTO_BUDGET_BYTES: Final = 500_000
+
 
 class RatingEntry(BaseModel):
     student_id: uuid.UUID
@@ -58,7 +71,9 @@ class RatingEntry(BaseModel):
     attention: bool
     # A classmate's result the caller may not see. Nothing else in the row tells it.
     hidden: bool
-    photo: str | None  # data URL, podium only
+    # Data URL. None without a photo, or past the photo budget (not for podium or own row).
+    photo: str | None
+    frame: str | None  # item id of the shop frame worn, None if none
 
 
 class GroupRatingOut(BaseModel):
@@ -97,7 +112,30 @@ class GroupSignalsOut(BaseModel):
     entries: list[SignalEntry]  # biggest drop first
 
 
-def _entry(placed: Placed, photo: bytes | None, *, shown: bool) -> RatingEntry:
+def photos_within_budget(
+    order: Iterable[uuid.UUID],
+    photo_of: Mapping[uuid.UUID, bytes | None],
+    always: set[uuid.UUID],
+    budget: int,
+) -> dict[uuid.UUID, bytes]:
+    """The photos one answer carries. `always` get theirs; the others in `order` while
+    their bytes together stay within `budget`. A photo too big is skipped and a smaller
+    one after it may still fit."""
+    chosen: dict[uuid.UUID, bytes] = {}
+    spent = 0
+    for student_id in order:
+        photo = photo_of.get(student_id)
+        if not photo:
+            continue
+        if student_id in always:
+            chosen[student_id] = photo
+        elif spent + len(photo) <= budget:
+            chosen[student_id] = photo
+            spent += len(photo)
+    return chosen
+
+
+def _entry(placed: Placed, photo: bytes | None, frame: str | None, *, shown: bool) -> RatingEntry:
     average = placed.average
     return RatingEntry(
         student_id=placed.score.student_id,
@@ -108,6 +146,7 @@ def _entry(placed: Placed, photo: bytes | None, *, shown: bool) -> RatingEntry:
         attention=shown and placed.attention,
         hidden=not shown,
         photo=photos.to_data_url(photo) if photo else None,
+        frame=frame,
     )
 
 
@@ -132,13 +171,20 @@ async def group_rating(
     await require_term(db, term_id)
 
     rating = place(await group_scores(db, group_id, term_id))
-    on_podium = [p.score.student_id for p in rating if p.podium]
+    members = [p.score.student_id for p in rating]
     rows = await db.execute(
         select(StudentProfile.student_id, StudentProfile.photo).where(
-            StudentProfile.student_id.in_(on_podium)
+            StudentProfile.student_id.in_(members)
         )
     )
     photo_of = {row.student_id: row.photo for row in rows}
+    worn = await db.execute(
+        select(ShopEquipped.student_id, ShopEquipped.item_id).where(
+            ShopEquipped.kind == "frame", ShopEquipped.student_id.in_(members)
+        )
+    )
+    # Items no longer in the catalog are not shown, as in the profile.
+    frame_of = {row.student_id: row.item_id for row in worn if shop_rules.item(row.item_id)}
 
     classmate = user.role in STUDENTS
 
@@ -149,13 +195,25 @@ async def group_rating(
     order = [p for p in rating if shown(p)] + sorted(
         (p for p in rating if not shown(p)), key=lambda p: p.score.full_name or ""
     )
+    always = {p.score.student_id for p in rating if p.podium} | {user.account_id}
+    photo_sent = photos_within_budget(
+        (p.score.student_id for p in order), photo_of, always, PHOTO_BUDGET_BYTES
+    )
     return GroupRatingOut(
         group_id=group.id,
         group_code=group.code,
         term_id=term_id,
         min_grades=MIN_GRADES,
         attention_below=LOW_AVERAGE,
-        entries=[_entry(p, photo_of.get(p.score.student_id), shown=shown(p)) for p in order],
+        entries=[
+            _entry(
+                p,
+                photo_sent.get(p.score.student_id),
+                frame_of.get(p.score.student_id),
+                shown=shown(p),
+            )
+            for p in order
+        ],
     )
 
 

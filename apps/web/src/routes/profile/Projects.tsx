@@ -5,8 +5,6 @@ import { initialsOf } from "../../ui/Avatar";
 import type { Look } from "../shop/catalog";
 import { OutLink } from "./contact";
 
-const hostOf = (url: string) => new URL(url).hostname.replace(/^www\./, "");
-
 /** A project has no picture of its own: its initials stand on the plate that carries room numbers. */
 function Cover({ title, className }: { title: string; className: string }) {
   return (
@@ -32,6 +30,7 @@ function Words({
   titleClass?: string;
   onGrad?: boolean;
 }) {
+  const { t } = useLocale();
   return (
     <>
       <h3 className={cx("font-semibold [overflow-wrap:anywhere]", titleClass)}>{project.title}</h3>
@@ -48,7 +47,7 @@ function Words({
       {project.url ? (
         <p>
           <OutLink href={project.url} onGrad={onGrad}>
-            {hostOf(project.url)}
+            {t("profile.projectLink")}
           </OutLink>
         </p>
       ) : null}

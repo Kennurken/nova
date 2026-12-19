@@ -49,6 +49,7 @@
   --grad-hero:
     radial-gradient(70% 120% at 92% 12%, #0a6577 0%, transparent 78%),
     linear-gradient(125deg, #0b2358 0%, #1f5bd8 100%);
+  --grad-quiet: linear-gradient(135deg, #0b2358 0%, #1f5bd8 100%);
   --grad-tile: linear-gradient(160deg, #e9f0fd 0%, #ffffff 72%);
   --grad-accent: linear-gradient(90deg, #1f5bd8, #0e8fa6);
   --on-grad: #ffffff;
@@ -91,6 +92,7 @@
   --grad-hero:
     radial-gradient(70% 120% at 92% 12%, #0b5566 0%, transparent 78%),
     linear-gradient(125deg, #0a1633 0%, #1b3f94 100%);
+  --grad-quiet: linear-gradient(135deg, #0a1633 0%, #1b3f94 100%);
   --grad-tile: linear-gradient(160deg, #1c2b49 0%, #18212a 72%);
   --grad-accent: linear-gradient(90deg, #7aa2f7, #4fc3d9);
   --on-grad: #ffffff;
@@ -134,6 +136,7 @@
     --grad-hero:
       radial-gradient(70% 120% at 92% 12%, #0b5566 0%, transparent 78%),
       linear-gradient(125deg, #0a1633 0%, #1b3f94 100%);
+    --grad-quiet: linear-gradient(135deg, #0a1633 0%, #1b3f94 100%);
     --grad-tile: linear-gradient(160deg, #1c2b49 0%, #18212a 72%);
     --grad-accent: linear-gradient(90deg, #7aa2f7, #4fc3d9);
     --on-grad: #ffffff;

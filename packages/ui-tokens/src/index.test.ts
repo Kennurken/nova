@@ -122,11 +122,12 @@ describe.each(THEMES)("%s gradients", (theme) => {
     expect(contrastRatio(accent.to, surface)).toBeGreaterThanOrEqual(3);
   });
 
-  it("exposes the six gradient variables", () => {
+  it("exposes the seven gradient variables", () => {
     expect(Object.keys(gradientVariables(theme)).sort()).toEqual(
       [
         "--grad-accent",
         "--grad-hero",
+        "--grad-quiet",
         "--grad-tile",
         "--glow-signal",
         "--on-grad",

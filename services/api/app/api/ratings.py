@@ -13,8 +13,8 @@ else the group is a 404. What they see differs:
   `hidden` and carries no place, no average and no mark: a grade is personal data, and
   "who is below 50" must not be readable from the answer.
 
-Every row carries the name, the photo and the worn shop frame, `hidden` ones too: the
-same people already see them in the student's profile. Photos have a budget,
+Every row carries the name, the photo and the worn shop frame and theme, `hidden` ones
+too: the same people already see them in the student's profile. Photos have a budget,
 `PHOTO_BUDGET_BYTES` per answer: the podium and the caller's own row always get theirs,
 the other rows get theirs in the answer's order while the budget lasts, and past it the
 web app shows initials.
@@ -74,6 +74,7 @@ class RatingEntry(BaseModel):
     # Data URL. None without a photo, or past the photo budget (not for podium or own row).
     photo: str | None
     frame: str | None  # item id of the shop frame worn, None if none
+    theme: str | None  # item id of the shop theme worn, None if none
 
 
 class GroupRatingOut(BaseModel):
@@ -135,7 +136,9 @@ def photos_within_budget(
     return chosen
 
 
-def _entry(placed: Placed, photo: bytes | None, frame: str | None, *, shown: bool) -> RatingEntry:
+def _entry(
+    placed: Placed, photo: bytes | None, frame: str | None, theme: str | None, *, shown: bool
+) -> RatingEntry:
     average = placed.average
     return RatingEntry(
         student_id=placed.score.student_id,
@@ -147,6 +150,7 @@ def _entry(placed: Placed, photo: bytes | None, frame: str | None, *, shown: boo
         hidden=not shown,
         photo=photos.to_data_url(photo) if photo else None,
         frame=frame,
+        theme=theme,
     )
 
 
@@ -179,12 +183,16 @@ async def group_rating(
     )
     photo_of = {row.student_id: row.photo for row in rows}
     worn = await db.execute(
-        select(ShopEquipped.student_id, ShopEquipped.item_id).where(
-            ShopEquipped.kind == "frame", ShopEquipped.student_id.in_(members)
+        select(ShopEquipped.student_id, ShopEquipped.kind, ShopEquipped.item_id).where(
+            ShopEquipped.kind.in_(("frame", "theme")), ShopEquipped.student_id.in_(members)
         )
     )
     # Items no longer in the catalog are not shown, as in the profile.
-    frame_of = {row.student_id: row.item_id for row in worn if shop_rules.item(row.item_id)}
+    frame_of: dict[uuid.UUID, str] = {}
+    theme_of: dict[uuid.UUID, str] = {}
+    for row in worn:
+        if shop_rules.item(row.item_id):
+            (frame_of if row.kind == "frame" else theme_of)[row.student_id] = row.item_id
 
     classmate = user.role in STUDENTS
 
@@ -210,6 +218,7 @@ async def group_rating(
                 p,
                 photo_sent.get(p.score.student_id),
                 frame_of.get(p.score.student_id),
+                theme_of.get(p.score.student_id),
                 shown=shown(p),
             )
             for p in order

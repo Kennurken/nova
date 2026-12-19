@@ -28,6 +28,17 @@ export function frameRing(itemId: string | null): AvatarRing | null {
   return RING_VARIANTS.has(variant) ? (variant as AvatarRing) : null;
 }
 
+/** The four looks of the portfolio (DSN-111): how the projects are laid out in the profile. */
+export type Look = "minimal" | "grid" | "magazine" | "gallery";
+const LOOKS: ReadonlySet<string> = new Set<Look>(["minimal", "grid", "magazine", "gallery"]);
+
+/** The look of a `portfolio.*` item, or `null` for the plain list. */
+export function lookOf(itemId: string | null): Look | null {
+  if (!itemId) return null;
+  const variant = variantOf(itemId);
+  return LOOKS.has(variant) ? (variant as Look) : null;
+}
+
 /** The web's own name for a catalog id, in the visitor's language (the server sends ids only). */
 export function itemName(t: Translate, itemId: string): string {
   return t(`shop.item.${itemId}` as MessageKey);

@@ -19,12 +19,14 @@ import pytest
 from fastapi import FastAPI
 from sqlalchemy.ext.asyncio import AsyncEngine
 
+from app.api import ratings
 from app.main import create_app
 from app.profiles.photo import to_data_url
 from app.security import ratelimit
 from tests.auth_helpers import client_for
 from tests.structure_helpers import Campus
 from tests.test_profile_rules import jpeg
+from tests.test_shop_api import TEN_POINTS, buy, give
 from tests.test_structure_api import World, make_world
 
 POINTS = {
@@ -135,6 +137,7 @@ async def test_a_classmate_gets_the_podium_and_nothing_about_the_rest(
         "attention": False,
         "hidden": True,
         "photo": None,
+        "frame": None,
     }
 
     # The student with the mark sees it, and the podium above.
@@ -236,16 +239,74 @@ async def test_the_best_students_profile_opens_for_those_who_see_the_name(
     assert await profile("curator_a", "student_a2") == 404
 
 
-async def test_photos_stand_on_the_podium_only(client: httpx.AsyncClient, world: World) -> None:
+async def put_photo(client: httpx.AsyncClient, world: World, student: str, photo: bytes) -> None:
+    response = await client.put(
+        "/students/me/photo",
+        json={"photo": to_data_url(photo)},
+        headers=await world.h(client, getattr(world.a, student)),
+    )
+    assert response.status_code == 200, response.text
+
+
+async def test_every_row_has_a_photo(client: httpx.AsyncClient, world: World) -> None:
     await grade_all(client, world)
     c = world.a
-    for who in (c.student_a1, c.student_a1b):
+    for student in ("student_a1", "student_a1b"):
+        await put_photo(client, world, student, jpeg())
+    for who in ("curator_a", "student_a1"):
+        first, second = (await rating(client, world, who, c.group_a1)).json()["entries"]
+        assert first["photo"] == to_data_url(jpeg()), who
+        assert second["photo"] == to_data_url(jpeg()), who  # off the podium, hidden for a1
+
+
+async def test_past_the_budget_only_the_podium_and_my_row_keep_photos(
+    client: httpx.AsyncClient, world: World, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    await grade_all(client, world)
+    c = world.a
+    for student in ("student_a1", "student_a1b"):
+        await put_photo(client, world, student, jpeg())
+    monkeypatch.setattr(ratings, "PHOTO_BUDGET_BYTES", len(jpeg()) - 1)
+    first, second = (await rating(client, world, "curator_a", c.group_a1)).json()["entries"]
+    assert first["photo"] is not None  # the podium
+    assert second["photo"] is None
+    _, me = (await rating(client, world, "student_a1b", c.group_a1)).json()["entries"]
+    assert me["photo"] is not None  # my own row, off the podium
+
+
+async def test_the_frame_shows_on_every_row(client: httpx.AsyncClient, world: World) -> None:
+    c = world.a
+    # 10 shop points each. a1b's low grades put an average below 50 on it: no podium.
+    await give(client, world, TEN_POINTS)
+    await give(client, world, (*TEN_POINTS, 10, 10, 10, 10), student="student_a1b")
+    for row in (await rating(client, world, "student_a1", c.group_a1)).json()["entries"]:
+        assert row["frame"] is None
+
+    for student, frame in (("student_a1", "frame.simple"), ("student_a1b", "frame.simple")):
+        assert (await buy(client, world, frame, student)).status_code == 201
         response = await client.put(
-            "/students/me/photo",
-            json={"photo": to_data_url(jpeg())},
-            headers=await world.h(client, who),
+            "/shop/equipped",
+            json={"kind": "frame", "item_id": frame},
+            headers=await world.h(client, getattr(c, student)),
         )
         assert response.status_code == 200, response.text
-    first, second = (await rating(client, world, "curator_a", c.group_a1)).json()["entries"]
-    assert first["photo"].startswith("data:image/jpeg;base64,")
-    assert second["photo"] is None
+    podium, rest = (await rating(client, world, "student_a1", c.group_a1)).json()["entries"]
+    assert (podium["student_id"], podium["podium"]) == (str(c.student_a1.id), True)
+    assert podium["frame"] == "frame.simple"
+    assert (rest["student_id"], rest["hidden"]) == (str(c.student_a1b.id), True)
+    assert rest["frame"] == "frame.simple"
+
+
+def test_the_photo_budget_skips_a_big_photo_and_takes_a_smaller_one() -> None:
+    podium, me, big, small, none = (uuid.uuid4() for _ in range(5))
+    photo_of: dict[uuid.UUID, bytes | None] = {
+        podium: b"p" * 50,
+        me: b"m" * 50,
+        big: b"b" * 30,
+        small: b"s" * 10,
+        none: None,
+    }
+    sent = ratings.photos_within_budget(
+        [podium, big, me, none, small], photo_of, {podium, me}, budget=20
+    )
+    assert set(sent) == {podium, me, small}

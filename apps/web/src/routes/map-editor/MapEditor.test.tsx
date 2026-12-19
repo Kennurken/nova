@@ -53,6 +53,17 @@ beforeEach(() => {
 });
 
 describe("MapEditor", () => {
+  it("drafts the floor from room numbers when a building has no stored plan yet (B6)", async () => {
+    structureApi.listFloorPlans.mockRejectedValue(new Error("not built on this server"));
+    renderWithProviders(<MapEditor />);
+    expect(
+      await screen.findByText(
+        "Этаж ещё не нарисован: это черновик по номерам аудиторий. Сохраните, и он станет планом.",
+      ),
+    ).toBeTruthy();
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
   it("lists the floor's layers and the rooms not yet placed", async () => {
     renderWithProviders(<MapEditor />);
     const layers = await screen.findByRole("list", { name: "Слои" });

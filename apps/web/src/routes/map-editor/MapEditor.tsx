@@ -105,8 +105,12 @@ export function MapEditor() {
           structureApi.listBuildings(),
           structureApi.listRooms(),
         ]);
+        // A building with no drawn plan yet (B6 isn't built on every server): a failed
+        // fetch here reads the same as an empty list, not a reason to fail the editor.
         const stored = (
-          await Promise.all(list.map((b) => structureApi.listFloorPlans(b.id)))
+          await Promise.all(
+            list.map((b) => structureApi.listFloorPlans(b.id).catch(() => [] as FloorPlanOut[])),
+          )
         ).flat();
         if (cancelled) return;
         setBuildings(list);

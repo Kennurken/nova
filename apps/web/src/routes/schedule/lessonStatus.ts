@@ -34,6 +34,18 @@ export function todayStatuses(
   return result;
 }
 
+/** How much of a lesson has passed at `nowMinutes`: the share from 0 to 1 and the minutes left. */
+export function lessonProgress(
+  lesson: Pick<LessonOut, "starts_at" | "ends_at">,
+  nowMinutes: number,
+): { share: number; left: number } {
+  const starts = minutesOf(lesson.starts_at);
+  const ends = minutesOf(lesson.ends_at);
+  if (ends <= starts) return { share: 1, left: 0 };
+  const at = Math.min(ends, Math.max(starts, nowMinutes));
+  return { share: (at - starts) / (ends - starts), left: ends - at };
+}
+
 /** Milliseconds from `now` to the start of the next minute, so the clock ticks on the minute. */
 export function msToNextMinute(now: Date): number {
   return 60_000 - (now.getSeconds() * 1000 + now.getMilliseconds());

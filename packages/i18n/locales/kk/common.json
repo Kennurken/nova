@@ -472,6 +472,7 @@
     "outsideTerm": "Семестрден тыс",
     "today": "бүгін",
     "nowUntil": "Жүріп жатыр, {time} дейін",
+    "minutesLeft": "{minutes} мин қалды",
     "startsIn": "{minutes} минуттан кейін",
     "startsInHours": "{hours} сағ {minutes} минуттан кейін",
     "startsInHoursOnly": "{hours} сағаттан кейін",

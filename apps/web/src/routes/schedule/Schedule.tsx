@@ -4,7 +4,7 @@ import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from 
 import { structureApi } from "../../lib/authStore";
 import { cx } from "../../lib/cx";
 import { useLocale } from "../../lib/i18n";
-import { animate } from "../../lib/motion";
+import { animate, staggerDelay } from "../../lib/motion";
 import { useAuth } from "../../lib/useAuth";
 import { addDaysIso, educationWeek, formatDayMonth, todayIso, weekStart } from "../../lib/weeks";
 import { Button } from "../../ui/Button";
@@ -16,6 +16,7 @@ import { WeekSkeleton } from "../../ui/PageSkeletons";
 import { EmptyState, ErrorState } from "../../ui/States";
 import {
   lessonGaps,
+  lessonProgress,
   msToNextMinute,
   todayStatuses,
   type LessonGap,
@@ -208,6 +209,25 @@ export function Schedule({ initial, onSelectionChange }: ScheduleProps = {}) {
     );
   }, [monday]);
 
+  // The timetable opens once as a wave: day after day, class after class. Later changes of the
+  // week or the group have their own motion or none, so the wave never repeats.
+  useLayoutEffect(() => {
+    if (!loaded || !daysRef.current) return;
+    const runs = [...daysRef.current.querySelectorAll("[data-day]")].flatMap((day, column) =>
+      [...day.querySelectorAll("[data-lesson]")].map((card, row) =>
+        animate(
+          card,
+          [
+            { opacity: 0, transform: "translateY(10px)" },
+            { opacity: 1, transform: "none" },
+          ],
+          { duration: "enter", delay: staggerDelay(column + row) },
+        ),
+      ),
+    );
+    return () => runs.forEach((run) => run?.cancel());
+  }, [loaded]);
+
   // On a phone the days are a swipeable strip: today comes first, other weeks start on Monday.
   useLayoutEffect(() => {
     const strip = scrollerRef.current;
@@ -326,9 +346,11 @@ export function Schedule({ initial, onSelectionChange }: ScheduleProps = {}) {
                 return (
                   <li
                     key={day.weekday}
+                    data-day={day.weekday}
                     aria-current={isToday ? "date" : undefined}
                     className={cx(
-                      "grid w-[min(85%,22rem)] shrink-0 snap-start content-start gap-8 rounded-lg bg-surface p-12 inset-ring stack:w-auto",
+                      // A long word wraps inside the column instead of stretching it: minmax(0,…) all the way down.
+                      "grid w-[min(85%,22rem)] shrink-0 snap-start grid-cols-[minmax(0,1fr)] content-start gap-8 rounded-lg bg-surface p-12 inset-ring stack:w-auto",
                       isToday ? "inset-ring-signal" : "inset-ring-line",
                     )}
                   >
@@ -347,7 +369,7 @@ export function Schedule({ initial, onSelectionChange }: ScheduleProps = {}) {
                     {day.lessons.length === 0 ? (
                       <p className="text-small text-sub">{t("schedule.noClasses")}</p>
                     ) : (
-                      <ul className="grid gap-8">
+                      <ul className="grid grid-cols-[minmax(0,1fr)] gap-8">
                         {day.lessons.map((lesson, i) => {
                           const gap = i > 0 ? gaps[i - 1] : undefined;
                           return (
@@ -356,6 +378,7 @@ export function Schedule({ initial, onSelectionChange }: ScheduleProps = {}) {
                               <LessonItem
                                 lesson={lesson}
                                 status={statuses?.get(lesson.id) ?? null}
+                                now={now}
                                 showGroup={groupId === ALL}
                                 showTeacher={lesson.teacher.id !== me?.id}
                               />
@@ -424,12 +447,15 @@ export function statusLine(status: LessonStatus | null, t: Translate): string | 
 function LessonItem({
   lesson,
   status,
+  now,
   showGroup,
   showTeacher,
 }: {
   lesson: LessonOut;
   /** Only today's lessons have one. */
   status: LessonStatus | null;
+  /** Minutes since midnight, the same clock the statuses are counted by. */
+  now: number;
   showGroup: boolean;
   /** A teacher's own classes don't repeat their name on every card. */
   showTeacher: boolean;
@@ -437,10 +463,12 @@ function LessonItem({
   const { t } = useLocale();
   const current = status?.kind === "current";
   const line = statusLine(status, t);
+  const progress = current ? lessonProgress(lesson, now) : null;
   return (
     <li
+      data-lesson={lesson.id}
       className={cx(
-        "grid gap-4 rounded-md p-8",
+        "grid grid-cols-[minmax(0,1fr)] gap-4 rounded-md p-8",
         current ? "bg-signal-tint inset-ring-2 inset-ring-signal" : "bg-paper",
       )}
     >
@@ -452,7 +480,7 @@ function LessonItem({
           <Link
             to="/map"
             search={{ room: lesson.room.id }}
-            className="group flex max-w-[calc(100%-3.5rem)] min-w-0 rounded-sm transition-transform duration-press ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal active:scale-[0.97] motion-reduce:transition-none motion-reduce:active:scale-100"
+            className="group flex max-w-[calc(100%-3.5rem)] shrink-0 rounded-sm transition-transform duration-press ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal active:scale-[0.97] motion-reduce:transition-none motion-reduce:active:scale-100"
           >
             <RoomPlate
               number={lesson.room.name}
@@ -474,8 +502,29 @@ function LessonItem({
             current ? "text-signal" : "text-ink",
           )}
         >
+          {current ? (
+            <span
+              aria-hidden="true"
+              className="mr-6 inline-block h-8 w-8 animate-pulse rounded-full bg-signal motion-reduce:animate-none"
+            />
+          ) : null}
           {line}
         </p>
+      ) : null}
+      {progress ? (
+        <div className="grid gap-4">
+          {/* Decoration: the words under it say the same. */}
+          <span aria-hidden="true" className="block h-4 overflow-hidden rounded-full bg-muted">
+            <span
+              data-testid="lesson-progress"
+              className="block h-full origin-left rounded-full bg-signal transition-transform duration-count ease-out motion-reduce:transition-none"
+              style={{ transform: `scaleX(${progress.share})` }}
+            />
+          </span>
+          <p className="text-small text-sub tabular-nums">
+            {t("schedule.minutesLeft", { minutes: progress.left })}
+          </p>
+        </div>
       ) : null}
       <p
         className={cx(

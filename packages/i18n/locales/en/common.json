@@ -472,6 +472,7 @@
     "outsideTerm": "Outside the term",
     "today": "today",
     "nowUntil": "On now, until {time}",
+    "minutesLeft": "{minutes} min left",
     "startsIn": "In {minutes} min",
     "startsInHours": "In {hours} h {minutes} min",
     "startsInHoursOnly": "In {hours} h",

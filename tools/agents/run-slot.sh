@@ -60,6 +60,22 @@ if [[ "$ACCOUNT" != "default" ]]; then
   CONFIG_ENV=(CLAUDE_CONFIG_DIR="$CONFIG_DIR")
 fi
 
+# Свой вход слота в GitHub (docs/team/GITHUB_ACCESS.md): файл github-token в каталоге слота.
+# gh берёт GH_TOKEN, git через GIT_CONFIG_* сбрасывает хранилище паролей машины (у Ken там
+# его личный вход) и спрашивает gh. Нет файла — слот ходит под тем, кто вошёл в gh на машине.
+# Мост не отправит этот файл: assertSendable не выпускает ничего из каталога слота, кроме inbox.
+GH_TOKEN_FILE="$STATE_DIR/github-token"
+HAS_GH_TOKEN=0
+if [[ -f "$GH_TOKEN_FILE" ]]; then
+  if [[ "$WINDOWS" == 0 ]]; then
+    perm="$(stat -f '%Lp' "$GH_TOKEN_FILE" 2>/dev/null || stat -c '%a' "$GH_TOKEN_FILE")"
+    [[ "$perm" == "600" ]] || die "права на $GH_TOKEN_FILE должны быть 600, сейчас $perm"
+  fi
+  GH_TOKEN_VALUE="$(tr -d ' \r\n' < "$GH_TOKEN_FILE")"
+  [[ -n "$GH_TOKEN_VALUE" ]] || die "$GH_TOKEN_FILE пустой"
+  HAS_GH_TOKEN=1
+fi
+
 # mcp.json пересобирается при каждом запуске, чтобы пути всегда совпадали с этой машиной.
 umask 077
 cat > "$MCP" <<JSON
@@ -86,10 +102,19 @@ CMD=(claude --mcp-config "$MCP" --dangerously-load-development-channels server:n
 [[ "$INTERACTIVE_PERMS" == 0 ]] && CMD+=(--permission-mode bypassPermissions)
 CMD+=("$PROMPT")
 
-echo "слот $SLOT · аккаунт $ACCOUNT · worktree $WORKTREE · мост $STATE_DIR"
+GH_NOTE="вход машины"
+[[ "$HAS_GH_TOKEN" == 1 ]] && GH_NOTE="свой токен"
+echo "слот $SLOT · аккаунт $ACCOUNT · worktree $WORKTREE · мост $STATE_DIR · GitHub: $GH_NOTE"
 if [[ "$DRY" == 1 ]]; then
   printf 'cd %q && env' "$WORKTREE"; printf ' %q' ${CONFIG_ENV[@]+"${CONFIG_ENV[@]}"} "${CMD[@]}"; echo
+  [[ "$HAS_GH_TOKEN" == 1 ]] && echo "(плюс GH_TOKEN и GIT_CONFIG_* из $GH_TOKEN_FILE)"
   exit 0
 fi
 cd "$WORKTREE"
+if [[ "$HAS_GH_TOKEN" == 1 ]]; then
+  # Через export, а не аргументом env: аргументы процесса видны в ps, окружение — только владельцу.
+  export GH_TOKEN="$GH_TOKEN_VALUE" GIT_CONFIG_COUNT=2 \
+    GIT_CONFIG_KEY_0=credential.https://github.com.helper GIT_CONFIG_VALUE_0= \
+    GIT_CONFIG_KEY_1=credential.https://github.com.helper "GIT_CONFIG_VALUE_1=!gh auth git-credential"
+fi
 exec env ${CONFIG_ENV[@]+"${CONFIG_ENV[@]}"} "${CMD[@]}"

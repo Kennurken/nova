@@ -238,3 +238,32 @@ class StructureImport(UuidPkMixin, TenantMixin, Base):
     counts: Mapped[dict[str, Any]] = mapped_column(JSONB, server_default=text("'{}'::jsonb"))
     ip: Mapped[str | None] = mapped_column(String(45))
     user_agent: Mapped[str | None] = mapped_column(String(300))
+
+
+class FloorPlan(UuidPkMixin, TenantMixin, TimestampMixin, Base):
+    """The drawn plan of one floor of one building (B6), edited in the map editor (U5).
+
+    The shapes are one `jsonb` list (see `app/structure/floor_plans.py` for its exact
+    form); they hold no personal data. `revision` grows by one on every save, and a save
+    must name the revision it started from, so two admins never overwrite each other.
+    """
+
+    __tablename__ = "floor_plans"
+    __table_args__ = (
+        UniqueConstraint("university_id", "building_id", "floor", name="uq_floor_plans_floor"),
+        _same_university("floor_plans", "building_id", "buildings", ondelete="CASCADE"),
+        _same_university("floor_plans", "updated_by", "users", ondelete="RESTRICT"),
+        CheckConstraint("floor BETWEEN -99 AND 999", name="floor"),
+        CheckConstraint("width > 0 AND height > 0", name="size"),
+        CheckConstraint("revision >= 1", name="revision"),
+        CheckConstraint("jsonb_typeof(shapes) = 'array'", name="shapes_array"),
+    )
+
+    building_id: Mapped[uuid.UUID] = mapped_column()
+    floor: Mapped[int] = mapped_column(SmallInteger)
+    width: Mapped[int] = mapped_column()  # decimetres
+    height: Mapped[int] = mapped_column()
+    shapes: Mapped[list[Any]] = mapped_column(JSONB)
+    revision: Mapped[int] = mapped_column()
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    updated_by: Mapped[uuid.UUID] = mapped_column()

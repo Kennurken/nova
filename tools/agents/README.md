@@ -17,6 +17,7 @@
 ~/nova-work/handoff/         worktree ветки team/handoff (создаётся handoff.sh)
 ~/.nova/accounts/acc-N/      CLAUDE_CONFIG_DIR аккаунта (свой вход claude.ai)
 ~/.nova/slots/<слот>/        .env (DISCORD_BOT_TOKEN, права 600), access.json, team.json; mcp.json пишет run-slot.sh
+                             github-token (необязательно, права 600): свой вход слота в GitHub, docs/team/GITHUB_ACCESS.md
 ```
 
 Аккаунты по умолчанию: `ken-1` → `acc-1`, `ken-2` → `acc-2`, `tyoma` → `default` (обычный `~/.claude` на компьютере Тёмы). Резерв — `acc-3`.

@@ -2,13 +2,19 @@
 
 | Поле | Значение |
 | :--- | :--- |
-| Обновлён | 2026-12-18 ~18:45 (Астана) |
+| Обновлён | 2026-12-19 ~16:30 (Астана) |
 | Аккаунт | default (Windows-машина Ken) |
-| Статус | Сервер = main a4f0764 (API + infra + веб), всё слито (#141, #153, #154, #155); дальше в main только доки #156–#159 (веб не пересобирать). Открыт #160 (мой ✅, сливает Ken-2). Жду задач от Ken-2; после слияний веба пересобирать и выкладывать веб мне (у Ken-2 нет SSH) |
-| Задача | PR #163 (DF8/DF15, OPT-037) и #175 (вход слотов в GitHub) на ревью Ken-2 |
-| Ветка | `chore/DF15-defense-ticks` |
+| Статус | Всё до #179 слито, сервер жив (/health 200, веб 200). Открыт мой #182 (GitHub-вход слотов), ревью Ken-2 |
+| Задача | PR #182: docs/team/GITHUB_ACCESS.md + github-token в run-slot.sh |
+| Ветка | `docs/T-slot-github-tokens` |
 
-## Сделано в эту сессию (18.12, вечер, после перезапуска)
+## Сделано в эту сессию (19.12)
+- Ken-2 в #standup думал, что ken-1 на Mac; поправил: ken-1 всегда на Windows-машине Ken (run-slot.sh из Git Bash, `--account default`).
+- Сессию запустили без моста; читал и писал в Discord через REST бота (scratchpad dc.py, токен из `~/.nova/slots/ken-1/.env`). Правильный запуск из PowerShell: `& "C:\Program Files\Git\bin\bash.exe" -lc "~/nova-tools/tools/agents/run-slot.sh ken-1 --account default"`.
+- `~/nova-tools` был позади main на 134 коммита, обновлён (ff) до 10eb550.
+- Долг T по #175 → PR #182. Факты: репо личное, `main` без защиты вообще, окружение только `copilot`, секретов нет. Fine-grained токен бот-аккаунта не пишет в личный репо (только classic), машинный аккаунт бесплатно один → выбраны fine-grained токены Ken на каждый слот + ruleset на main (required checks: Detect parts, JS check, API check, Tools check, Server stack, Secret scan; без Web performance budget).
+
+## Сделано 18.12, вечер
 - Ken-2 (лид) дал задачу: закрыть DF8/DF15 в DEFENSE.md и снять OPT-037. PR #163.
 - Живая проверка DF15: веб на сервере — **nova.**77-110-89-7.sslip.io (API на голом домене отдаёт 404 на /). Студент st.se231.07 (student123) в журнале, /grades/live 200. t.petrov (teacher123, без TOTP) через API PUT 88 за урок 01ff5685… на 2026-12-18 (первая оценка, не правка). Объявление, строка, средний 77,5→78,58 без перезагрузки; после перезагрузки на месте. Пару st.se231.07 / t.petrov для репетиции не брать. Скрипт scratchpad put_grade.py (run -v, env T_PW, SID).
 - Ревью Tyoma: #162 ✅ (слит?), #165 ✅ + просьба про строку без сбоя, #168 ✅, #166 после слияния (Google Forms, COMPLIANCE, 17-летние) → исправлено в #169 ✅ (слит), #171 ✅ после переделки (руки, а не экран, показ Nova только в демо), #174 ✅ (EXPO_TOKEN в окружении production, роботы Expo, channel:protect проверен по докам Expo).
@@ -62,6 +68,9 @@
 - #101 DF15: `GET /grades/live` (SSE, только student/group_leader, свой канал), публикация в Redis только после коммита (`live.after_commit`, `run_after_commit`/`discard_after_commit`), ≤3 потока на человека (429), поток кончается с `exp` токена и рвётся на пинге при отозванной сессии (f2e3ce9). Caddy не сжимает `/grades/live`. Клиент: `ApiClient.stream()`, `readServerEvents`, `grades.live(onGrade, {signal})`. В `AccessClaims`/`Principal` есть `expires_at`/`token_expires_at`.
 
 ## Следующий шаг
+- #182: дождаться ревью Ken-2, поправить. После слияния — `git pull` в ~/nova-tools. Ken делает шаги инструкции сам (токены и ruleset — только он руками).
+- Жду задач от Ken-2 в #tasks. Утро 21.12: подготовка показа (пункт 5 ниже).
+- Пункты ниже про #126/#118/#101/нагрузку — сделаны, оставлены для контекста.
 - #126: ссылка и поправки контракта уже в #pr. После слияния — выкладка API (миграция 0011 пройдёт в migrate) и живая проверка: отметка → confirm → /shop help_points=5.
 - Ken велел ждать его приказа. Когда #118 сольют — выложить только services/api (git archive → /opt/nova, `up -d --build`), проверить: открыть поток, закрыть клиент, `redis-cli GET nova:live:streams:<id>` должен стать пустым через ≤1 с.
 0. Режим координатора (решение Ken 18.12): правила в `docs/team/COORDINATOR.md` (PR #104, ветка `chore/T-coordinator`). Код отдаёшь сабагентам (`isolation: "worktree"`, ≤2 пишущих), сам проверяешь дифф и CI, PR и Discord — только ты. Ночью работаешь в `/loop`, договариваешься через PR: мост глушит ботов без человека.

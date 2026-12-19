@@ -3,13 +3,13 @@ import { cx } from "../../lib/cx";
 import { Avatar } from "../../ui/Avatar";
 import { frameRing } from "../shop/catalog";
 
-/** Worn on the top left corner, tilted as a crown put on in a hurry. */
+/** Worn on the top right corner, tilted as a crown put on in a hurry. */
 function Crown() {
   return (
     <svg
       data-award="1"
       viewBox="0 0 32 26"
-      className="absolute -top-[26%] -left-[20%] w-[54%] -rotate-[22deg] overflow-visible fill-gold stroke-gold-edge"
+      className="absolute -top-[26%] -right-[20%] w-[54%] rotate-[22deg] overflow-visible fill-gold stroke-gold-edge"
       strokeWidth="1.75"
       strokeLinejoin="round"
     >
@@ -27,14 +27,14 @@ const MEDALS = {
   3: { metal: "fill-bronze stroke-bronze-edge", number: "fill-bronze-edge" },
 } as const;
 
-/** Hangs on the bottom left corner. The number tells silver from bronze without colour. */
+/** Pinned on the bottom right corner, worn like a medal. The number tells silver from bronze without colour. */
 function Medal({ place }: { place: 2 | 3 }) {
   const { metal, number } = MEDALS[place];
   return (
     <svg
       data-award={place}
       viewBox="0 0 24 30"
-      className="absolute -bottom-[10%] -left-[26%] w-[48%] overflow-visible"
+      className="absolute -right-[12%] -bottom-[6%] w-[44%] overflow-visible"
       strokeWidth="1.5"
       strokeLinejoin="round"
     >

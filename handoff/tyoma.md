@@ -35,7 +35,7 @@
 - REF-099: `docs/research/refs/REF-099-expo-eas-ota.md`, PR #174 слит. Для Ken-2: поправить BUDGET.md (15 + 15 сборок) и STACK.md (OTA до 1000 телефонов). От Ken: на кого аккаунт Expo и кто выпускает в production.
 - REF-101: `docs/research/refs/REF-101-expo-push-varianty.md`, PR #177 слит. Вывод: `expo-notifications` и прямой FCM. Токены FCM устарели, вместо них FID: перепроверить перед `M3`.
 - REF-106: `docs/research/refs/REF-106-zakrytoe-testirovanie-play.md`, PR #180 слит. Вывод: пилоту хватает закрытого теста, правило «12 человек, 14 дней» только для публичного выпуска. Для Ken-2: разделить `M8`, 25 $ нужны к `M0`, демо-вуз для проверяющих Google.
-- REF-109: `docs/research/refs/REF-109-navigaciya-zhesty.md`, PR #184 на ревью. Четыре вкладки, у куратора пять. Для Ken-2: поправить DSN-077, DSN-092, DSN-097, короткие подписи вкладок в `packages/i18n`.
+- REF-109: `docs/research/refs/REF-109-navigaciya-zhesty.md`, PR #184 на ревью. Четыре вкладки, пятая только у куратора, который сам ведёт пары; правка по ревью внесена. Для Ken-2: поправить DSN-077, DSN-092, DSN-097, короткие подписи вкладок в `packages/i18n`.
 
 ## Следующий шаг
 1. Опрос студентов не запускать, пока Ken не выбрал способ сбора; для Google Forms сначала запись в COMPLIANCE.md.

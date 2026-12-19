@@ -26,6 +26,10 @@ export interface ParticleStageProps {
   dots?: number;
   /** `brand`: signal to teal on the page. `onGradient`: light dots over a gradient card. */
   tone?: "brand" | "onGradient";
+  /** The colour band reads right to left instead of left to right: for a panel that sits
+   * to the right of the text it leads toward, so the gradient points at the words, not
+   * away from them (Ken, 2026-12-19). */
+  mirror?: boolean;
   className?: string;
 }
 
@@ -70,6 +74,7 @@ export default function ParticleStage({
   words,
   dots = 900,
   tone = "brand",
+  mirror = false,
   className,
 }: ParticleStageProps) {
   const { t } = useLocale();
@@ -149,7 +154,8 @@ export default function ParticleStage({
         ctx.stroke();
       }
       ctx.globalAlpha = 1;
-      // Colour goes left to right across the panel, like the brand gradient.
+      // Colour goes left to right across the panel, like the brand gradient (right to left
+      // when `mirror`, toward whatever the panel leads into instead of away from it).
       // A long word packs its dots closely; they are drawn fuller there, or the word looks pale.
       const size = Math.min(2.4, Math.max(0.85, Math.min(step * 0.32, 1.35), step * 0.22));
       // Facing the reader all dots are equally near; while turning the far ones fade.
@@ -159,7 +165,8 @@ export default function ParticleStage({
           ctx.fillStyle = color;
           ctx.beginPath();
           for (let i = 0; i < count; i += 1) {
-            if (Math.min(2, Math.floor(((shape.x[i] ?? 0) / width) * 3)) !== band) continue;
+            const at = Math.min(2, Math.floor(((shape.x[i] ?? 0) / width) * 3));
+            if ((mirror ? 2 - at : at) !== band) continue;
             const near = scale[i] ?? 1;
             if (turning && depthOf(near) !== level) continue;
             const r = size * near * (0.7 + ((i * 13) % 7) * 0.1);
@@ -304,7 +311,7 @@ export default function ParticleStage({
       document.removeEventListener("visibilitychange", resume);
       canvas.removeEventListener("nova:wake", resume);
     };
-  }, [key, dots, tone, reduced, resolved]);
+  }, [key, dots, tone, mirror, reduced, resolved]);
 
   // Playing again has to restart a loop that went to sleep.
   useEffect(() => {

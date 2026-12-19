@@ -36,7 +36,7 @@ function Panel() {
   return (
     <div
       aria-hidden="true"
-      className="relative hidden flex-col justify-between gap-32 overflow-hidden bg-grad-hero animate-grad-drift px-48 py-48 text-on-grad stack:flex"
+      className="relative hidden flex-col justify-between gap-32 overflow-hidden bg-[image:var(--grad-quiet)] px-48 py-48 text-on-grad stack:flex"
     >
       <FloorPlan />
       <div className="relative grid max-w-[34ch] gap-12">
@@ -56,14 +56,15 @@ export interface SignInLayoutProps {
   children: ReactNode;
 }
 
-/** Split screen of direction A: the form on the left, the room panel on the right; one column below 900 px. */
+/** Split screen: the room panel on the left, the form on the right; one column below 900 px (Ken, 2026-12-19: the mirror of direction A — reads better next to the particle mark, which now also leads this way). */
 export function SignInLayout({ children }: SignInLayoutProps) {
   const { t } = useLocale();
   useEffect(() => {
     document.title = `${t("action.signIn")} | ${t("app.name")}`;
   }, [t]);
   return (
-    <div className="grid min-h-page stack:grid-cols-[minmax(0,480px)_1fr]">
+    <div className="grid min-h-page stack:grid-cols-[1fr_minmax(0,480px)]">
+      <Panel />
       <main className="grid content-center gap-20 bg-surface px-20 py-32 stack:px-48">
         <div className="flex items-center justify-between gap-12">
           <div className="flex items-center gap-10">
@@ -81,7 +82,6 @@ export function SignInLayout({ children }: SignInLayoutProps) {
         </div>
         {children}
       </main>
-      <Panel />
     </div>
   );
 }

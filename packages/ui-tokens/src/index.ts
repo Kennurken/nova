@@ -146,14 +146,20 @@ const heroGradient = ({ stops }: Gradients) =>
   `radial-gradient(70% 120% at 92% 12%, ${stops.teal} 0%, transparent 78%), ` +
   `linear-gradient(125deg, ${stops.ink} 0%, ${stops.signal} 100%)`;
 
+/** Same two stops as the hero, without its teal highlight: quieter, for a panel beside a form. */
+const quietGradient = ({ stops }: Gradients) =>
+  `linear-gradient(135deg, ${stops.ink} 0%, ${stops.signal} 100%)`;
+
 /**
  * Gradient tokens as CSS custom properties, unprefixed so utilities read naturally:
- * `--grad-hero`, `--grad-tile`, `--grad-accent`, `--on-grad`, `--on-grad-sub`, `--glow-signal`.
+ * `--grad-hero`, `--grad-quiet`, `--grad-tile`, `--grad-accent`, `--on-grad`, `--on-grad-sub`,
+ * `--glow-signal`.
  */
 export function gradientVariables(theme: Theme = "light"): Record<string, string> {
   const g = gradients[theme];
   return {
     "--grad-hero": heroGradient(g),
+    "--grad-quiet": quietGradient(g),
     "--grad-tile": `linear-gradient(160deg, ${g.tile.from} 0%, ${g.tile.to} 72%)`,
     "--grad-accent": `linear-gradient(90deg, ${g.accent.from}, ${g.accent.to})`,
     "--on-grad": g.onGrad,

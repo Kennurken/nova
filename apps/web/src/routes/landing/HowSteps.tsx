@@ -30,7 +30,10 @@ export function HowSteps() {
               )}
             />
           ) : null}
-          <RoomPlate number={key} className="relative self-start justify-self-start" />
+          <RoomPlate
+            number={key}
+            className="relative self-start justify-self-start transition-shadow duration-state hover:shadow-glow"
+          />
           <div className="grid content-start gap-6">
             <h3 className="text-lead font-bold">{t(`landing.how.steps.${key}.title`)}</h3>
             <p className="max-w-[30rem] text-sub">{t(`landing.how.steps.${key}.text`)}</p>

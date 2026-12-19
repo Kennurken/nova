@@ -537,10 +537,7 @@
       "lede": "Timetable, the room on the building plan and grades with their edit history. Works on top of Platonus and Univer.",
       "ctaPilot": "Apply for a pilot",
       "ctaDemo": "Open the demo",
-      "demoNote": "A demo university with fictional data, no sign-up.",
-      "planLabel": "Plan of floor 2 in the main building: the way to room 201",
-      "planWhere": "Main building, floor 2",
-      "planStart": "You are here"
+      "demoNote": "A demo university with fictional data, no sign-up."
     },
     "pains": {
       "title": "Sound familiar?",

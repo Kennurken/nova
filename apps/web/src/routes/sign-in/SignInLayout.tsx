@@ -16,7 +16,7 @@ function Panel() {
   return (
     <div
       aria-hidden="true"
-      className="relative hidden flex-col justify-between gap-32 overflow-hidden bg-[image:var(--grad-quiet)] px-48 py-48 text-on-grad stack:flex"
+      className="relative hidden flex-col justify-between gap-32 overflow-hidden bg-[image:var(--grad-quiet)] animate-grad-drift px-48 py-48 text-on-grad stack:flex"
     >
       <div className="relative grid max-w-[34ch] gap-12">
         <h2 className="text-login-title font-bold text-balance">{t("signIn.side.title")}</h2>

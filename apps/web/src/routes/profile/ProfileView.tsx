@@ -6,10 +6,9 @@ import { Button } from "../../ui/Button";
 import { PageHeader } from "../../ui/PageHeader";
 import { Panel } from "../../ui/Panel";
 import { EmptyState } from "../../ui/States";
-import { frameRing, itemName } from "../shop/catalog";
+import { frameRing, itemName, lookOf } from "../shop/catalog";
 import { OutLink, shownContact } from "./contact";
-
-const hostOf = (url: string) => new URL(url).hostname.replace(/^www\./, "");
+import { Projects } from "./Projects";
 
 /** A student's page: who they are and where they study, then their words, work, contacts. */
 export function ProfileView({
@@ -35,6 +34,23 @@ export function ProfileView({
   // Pure decoration from the shop (DF7): never changes a grade, an average or a place.
   const { theme, portfolio } = profile.cosmetics;
   const skin = skinOf(theme);
+  const look = lookOf(portfolio);
+  // Covers and the carousel need the whole width; the plain list and "minimal" read as a column.
+  const wide = look !== null && look !== "minimal";
+
+  const projects =
+    profile.projects.length > 0 || own ? (
+      <section className="min-w-0">
+        <h2 className="mb-10 text-section-title font-bold">{t("profile.projects")}</h2>
+        {profile.projects.length > 0 ? (
+          <Projects projects={profile.projects} look={look} />
+        ) : (
+          <p className="rounded-lg border border-line bg-surface p-16 text-sub">
+            {t("profile.projectsEmpty")}
+          </p>
+        )}
+      </section>
+    ) : null;
 
   return (
     // The owner's theme, for everyone who opens the page: only this page takes its colours.
@@ -102,68 +118,49 @@ export function ProfileView({
           )}
         </div>
       ) : (
-        <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-24 lg:grid-cols-[minmax(0,1fr)_19rem]">
-          <div className="grid min-w-0 gap-24">
-            {profile.about || own ? (
-              <Panel title={t("profile.about")} padded>
-                {profile.about ? (
-                  <p className="max-w-measure [overflow-wrap:anywhere] text-pretty whitespace-pre-line">
-                    {profile.about}
-                  </p>
-                ) : (
-                  <p className="text-sub">{t("profile.aboutEmpty")}</p>
-                )}
-              </Panel>
-            ) : null}
-            {profile.projects.length > 0 || own ? (
-              <Panel title={t("profile.projects")}>
-                {profile.projects.length > 0 ? (
-                  <ul className="divide-y divide-line">
-                    {profile.projects.map((project, index) => (
-                      <li key={index} className="grid gap-4 p-16">
-                        <h3 className="font-semibold [overflow-wrap:anywhere]">{project.title}</h3>
-                        {project.about ? (
-                          <p className="max-w-measure [overflow-wrap:anywhere] text-pretty whitespace-pre-line text-sub">
-                            {project.about}
-                          </p>
-                        ) : null}
-                        {project.url ? (
-                          <p>
-                            <OutLink href={project.url}>{hostOf(project.url)}</OutLink>
-                          </p>
-                        ) : null}
-                      </li>
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-24">
+          <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-24 lg:grid-cols-[minmax(0,1fr)_19rem]">
+            <div className="grid min-w-0 gap-24">
+              {profile.about || own ? (
+                <Panel title={t("profile.about")} padded>
+                  {profile.about ? (
+                    <p className="max-w-measure [overflow-wrap:anywhere] text-pretty whitespace-pre-line">
+                      {profile.about}
+                    </p>
+                  ) : (
+                    <p className="text-sub">{t("profile.aboutEmpty")}</p>
+                  )}
+                </Panel>
+              ) : null}
+              {wide ? null : projects}
+            </div>
+            {contacts.length > 0 || own ? (
+              <Panel title={t("profile.contacts")} padded>
+                {contacts.length > 0 ? (
+                  <dl className="grid gap-12">
+                    {contacts.map(({ service, value, public: shown }) => (
+                      <div key={service}>
+                        <dt className="text-small text-sub">{t(`profile.service.${service}`)}</dt>
+                        <dd>
+                          <OutLink href={contactUrl(service, value)}>
+                            {shownContact(service, value)}
+                          </OutLink>
+                          {shown ? null : (
+                            <span className="block text-small text-sub">
+                              {t("profile.onlyYou")}
+                            </span>
+                          )}
+                        </dd>
+                      </div>
                     ))}
-                  </ul>
+                  </dl>
                 ) : (
-                  <p className="p-16 text-sub">{t("profile.projectsEmpty")}</p>
+                  <p className="text-sub">{t("profile.contactsEmpty")}</p>
                 )}
               </Panel>
             ) : null}
           </div>
-          {contacts.length > 0 || own ? (
-            <Panel title={t("profile.contacts")} padded>
-              {contacts.length > 0 ? (
-                <dl className="grid gap-12">
-                  {contacts.map(({ service, value, public: shown }) => (
-                    <div key={service}>
-                      <dt className="text-small text-sub">{t(`profile.service.${service}`)}</dt>
-                      <dd>
-                        <OutLink href={contactUrl(service, value)}>
-                          {shownContact(service, value)}
-                        </OutLink>
-                        {shown ? null : (
-                          <span className="block text-small text-sub">{t("profile.onlyYou")}</span>
-                        )}
-                      </dd>
-                    </div>
-                  ))}
-                </dl>
-              ) : (
-                <p className="text-sub">{t("profile.contactsEmpty")}</p>
-              )}
-            </Panel>
-          ) : null}
+          {wide ? projects : null}
         </div>
       )}
     </div>

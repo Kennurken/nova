@@ -53,6 +53,15 @@ describe("Shop", () => {
     expect(screen.getByRole("heading", { name: "Оформление портфолио" })).toBeTruthy();
   });
 
+  it("draws every portfolio look and says in words what it changes", async () => {
+    renderWithProviders(<Shop />);
+    for (const look of ["minimal", "grid", "magazine", "gallery"]) {
+      expect(await screen.findByTestId(`look-${look}`)).toBeTruthy();
+    }
+    expect(screen.getByText("Широкие карточки, которые листаются вбок.")).toBeTruthy();
+    expect(screen.getByText(/Сами проекты и тексты остаются/)).toBeTruthy();
+  });
+
   it("explains a balance gone negative without treating it as an error", async () => {
     shopApi.my.mockResolvedValue(state({ earned: 10, spent: 20, balance: -10 }));
     renderWithProviders(<Shop />);

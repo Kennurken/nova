@@ -11,7 +11,8 @@ import { ShopSkeleton } from "../../ui/PageSkeletons";
 import { Panel } from "../../ui/Panel";
 import { ErrorState } from "../../ui/States";
 import { toast } from "../../ui/Toast";
-import { frameRing, itemName, KINDS } from "./catalog";
+import { frameRing, itemName, KINDS, lookOf } from "./catalog";
+import { LookPreview } from "./LookPreview";
 
 const ERROR_CODES = [
   "already_owned",
@@ -48,6 +49,7 @@ function ItemCard({
 }) {
   const { t } = useLocale();
   const name = itemName(t, item.id);
+  const look = item.kind === "portfolio" ? lookOf(item.id) : null;
   return (
     <li
       className={cx(
@@ -68,12 +70,14 @@ function ItemCard({
           </span>
         </span>
       ) : null}
+      {look ? <LookPreview look={look} /> : null}
       <div className="flex items-start gap-10">
         {item.kind === "frame" ? (
           <Avatar name={name} photo={null} ring={frameRing(item.id)} className="w-[36px]" />
         ) : null}
         <div className="grid min-w-0 flex-1 gap-2">
           <p className="font-semibold">{name}</p>
+          {look ? <p className="text-small text-pretty">{t(`shop.look.${look}`)}</p> : null}
           <p className="text-small text-sub">{t("shop.price", { price: item.price })}</p>
         </div>
       </div>
@@ -218,6 +222,9 @@ export function Shop() {
         </Panel>
         {byKind.map(({ kind, items }) => (
           <Panel key={kind} title={t(`shop.kind.${kind}`)}>
+            <p className="max-w-measure px-16 pt-16 text-small text-pretty text-sub">
+              {t(`shop.about.${kind}`)}
+            </p>
             <ul className="grid gap-8 p-16 sm:grid-cols-2 lg:grid-cols-4">
               {items.map((item) => (
                 <ItemCard

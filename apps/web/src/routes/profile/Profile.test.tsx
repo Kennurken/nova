@@ -82,6 +82,39 @@ describe("Profile", () => {
     expect(avatar.className).toContain("--color-gold)");
   });
 
+  it.each(["minimal", "grid", "magazine", "gallery"])(
+    "lays the projects out in the %s look, every one with its words and link",
+    async (look) => {
+      const projects = [
+        ...FULL.projects,
+        { title: "Конспекты группы", about: "Общий поиск", url: null },
+        { title: "Бот-напоминалка", about: "", url: null },
+      ];
+      profilesApi.get.mockResolvedValue({
+        ...FULL,
+        projects,
+        cosmetics: { theme: null, frame: null, portfolio: `portfolio.${look}` },
+      });
+      const { container } = renderWithProviders(<Profile studentId="s1" own={false} />);
+      await screen.findByRole("heading", { level: 1 });
+      const list = container.querySelector(`[data-look="${look}"]`) as HTMLElement;
+      const titles = within(list).getAllByRole("heading", { level: 3 });
+      expect(titles.map((title) => title.textContent)).toEqual(projects.map((p) => p.title));
+      expect(within(list).getByText("Общий поиск")).toBeTruthy();
+      expect(within(list).getByRole("link", { name: /example\.com/ })).toBeTruthy();
+    },
+  );
+
+  it("keeps the plain list for a look the web does not know", async () => {
+    profilesApi.get.mockResolvedValue({
+      ...FULL,
+      cosmetics: { theme: null, frame: null, portfolio: "portfolio.gone" },
+    });
+    const { container } = renderWithProviders(<Profile studentId="s1" own={false} />);
+    expect(await screen.findByRole("heading", { level: 3, name: "Где автобус" })).toBeTruthy();
+    expect(container.querySelector("[data-look]")).toBeNull();
+  });
+
   it("takes the colours of the owner's theme for this page only", async () => {
     profilesApi.get.mockResolvedValue({
       ...FULL,

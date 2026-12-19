@@ -74,12 +74,6 @@ if [[ -f "$GH_TOKEN_FILE" ]]; then
   GH_TOKEN_VALUE="$(tr -d ' \r\n' < "$GH_TOKEN_FILE")"
   [[ -n "$GH_TOKEN_VALUE" ]] || die "$GH_TOKEN_FILE пустой"
   HAS_GH_TOKEN=1
-  CONFIG_ENV+=(
-    GH_TOKEN="$GH_TOKEN_VALUE"
-    GIT_CONFIG_COUNT=2
-    GIT_CONFIG_KEY_0=credential.https://github.com.helper GIT_CONFIG_VALUE_0=
-    GIT_CONFIG_KEY_1=credential.https://github.com.helper "GIT_CONFIG_VALUE_1=!gh auth git-credential"
-  )
 fi
 
 # mcp.json пересобирается при каждом запуске, чтобы пути всегда совпадали с этой машиной.
@@ -112,14 +106,15 @@ GH_NOTE="вход машины"
 [[ "$HAS_GH_TOKEN" == 1 ]] && GH_NOTE="свой токен"
 echo "слот $SLOT · аккаунт $ACCOUNT · worktree $WORKTREE · мост $STATE_DIR · GitHub: $GH_NOTE"
 if [[ "$DRY" == 1 ]]; then
-  # Токен на экран не выводим.
-  SHOWN_ENV=()
-  for kv in ${CONFIG_ENV[@]+"${CONFIG_ENV[@]}"}; do
-    [[ "$kv" == GH_TOKEN=* ]] && kv="GH_TOKEN=***"
-    SHOWN_ENV+=("$kv")
-  done
-  printf 'cd %q && env' "$WORKTREE"; printf ' %q' ${SHOWN_ENV[@]+"${SHOWN_ENV[@]}"} "${CMD[@]}"; echo
+  printf 'cd %q && env' "$WORKTREE"; printf ' %q' ${CONFIG_ENV[@]+"${CONFIG_ENV[@]}"} "${CMD[@]}"; echo
+  [[ "$HAS_GH_TOKEN" == 1 ]] && echo "(плюс GH_TOKEN и GIT_CONFIG_* из $GH_TOKEN_FILE)"
   exit 0
 fi
 cd "$WORKTREE"
+if [[ "$HAS_GH_TOKEN" == 1 ]]; then
+  # Через export, а не аргументом env: аргументы процесса видны в ps, окружение — только владельцу.
+  export GH_TOKEN="$GH_TOKEN_VALUE" GIT_CONFIG_COUNT=2 \
+    GIT_CONFIG_KEY_0=credential.https://github.com.helper GIT_CONFIG_VALUE_0= \
+    GIT_CONFIG_KEY_1=credential.https://github.com.helper "GIT_CONFIG_VALUE_1=!gh auth git-credential"
+fi
 exec env ${CONFIG_ENV[@]+"${CONFIG_ENV[@]}"} "${CMD[@]}"

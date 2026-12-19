@@ -49,6 +49,16 @@ const lightColor = {
   planCorridor: "#ECEFF2",
   /** 3:1 against `planCorridor`: the floor plan is unreadable without its walls. */
   planWall: "#75828E",
+  /**
+   * Metals of places and shop frames: the same object in both themes. The fill is bright,
+   * the edge is dark, so one of the two always stands out against the page.
+   */
+  gold: "#F2B92F",
+  goldEdge: "#6E4700",
+  silver: "#CED8E0",
+  silverEdge: "#46535F",
+  bronze: "#D99461",
+  bronzeEdge: "#55290C",
 } as const;
 
 export type ColorToken = keyof typeof lightColor;
@@ -95,6 +105,12 @@ export const colorDark: Palette = {
   muted: "#222C36",
   planCorridor: "#1C2630",
   planWall: "#6A7988",
+  gold: "#F2B92F",
+  goldEdge: "#6E4700",
+  silver: "#CED8E0",
+  silverEdge: "#46535F",
+  bronze: "#D99461",
+  bronzeEdge: "#55290C",
 };
 
 export const THEMES = ["light", "dark"] as const;

@@ -97,6 +97,23 @@ describe("Schedule", () => {
     );
   });
 
+  it("shows how much of the class on now has passed, on the same clock", async () => {
+    renderWithProviders(<Schedule />);
+    // 10:30 in a class from 10:00 to 11:20: 30 of 80 minutes.
+    expect(await screen.findByText("Осталось 50 мин")).toBeTruthy();
+    expect(screen.getByTestId("lesson-progress").style.transform).toBe("scaleX(0.375)");
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(10 * 60_000);
+    });
+    expect(screen.getByText("Осталось 40 мин")).toBeTruthy();
+    expect(screen.getByTestId("lesson-progress").style.transform).toBe("scaleX(0.5)");
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(45 * 60_000);
+    });
+    // 11:25, the break: nothing is on, so there is nothing to fill.
+    expect(screen.queryByTestId("lesson-progress")).toBeNull();
+  });
+
   it("counts down to the next class and ticks on the minute", async () => {
     renderWithProviders(<Schedule />);
     expect(await screen.findByText("Через 1 ч 10 мин")).toBeTruthy();

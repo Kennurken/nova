@@ -21,14 +21,14 @@
     },
     "action": {
       "buy": "Buy",
-      "equip": "Wear",
+      "equip": "Apply",
       "unequip": "Take off",
       "buyItem": "Buy \"{name}\"",
-      "equipItem": "Wear \"{name}\"",
+      "equipItem": "Apply \"{name}\"",
       "unequipItem": "Take off \"{name}\""
     },
     "bought": "Bought: \"{name}\"",
-    "equipped": "Worn: \"{name}\"",
+    "equipped": "Applied: \"{name}\"",
     "unequipped": "Taken off: \"{name}\"",
     "error": {
       "already_owned": "This is already bought.",

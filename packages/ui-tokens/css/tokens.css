@@ -164,6 +164,274 @@
   }
 }
 
+[data-skin="midnight"] {
+  --nova-color-signal: #4338a8;
+  --nova-color-signal-hover: #352b8c;
+  --nova-color-signal-tint: #f0effb;
+  --nova-color-signal-ring: #dad7f5;
+  --nova-color-on-signal: #ffffff;
+  --nova-color-rail: #1b1740;
+  --nova-color-rail-raised: #2a2559;
+  --nova-color-rail-hover: #231f4d;
+  --nova-color-rail-line: #322c66;
+  --grad-hero:
+    radial-gradient(70% 120% at 92% 12%, #2b2470 0%, transparent 78%),
+    linear-gradient(125deg, #14103f 0%, #4338a8 100%);
+  --grad-quiet: linear-gradient(135deg, #14103f 0%, #4338a8 100%);
+  --grad-tile: linear-gradient(160deg, #f0effb 0%, #ffffff 72%);
+  --grad-accent: linear-gradient(90deg, #4338a8, #7a4fc0);
+  --on-grad: #ffffff;
+  --on-grad-sub: #e6edfb;
+  --glow-signal: rgba(67, 56, 168, 0.32);
+}
+
+[data-theme="dark"][data-skin="midnight"],
+[data-theme="dark"] [data-skin="midnight"] {
+  --nova-color-signal: #a9a2f5;
+  --nova-color-signal-hover: #c0bbf9;
+  --nova-color-signal-tint: #25234a;
+  --nova-color-signal-ring: #3b3873;
+  --nova-color-on-signal: #12102b;
+  --nova-color-rail: #0d0b21;
+  --nova-color-rail-raised: #1f1b42;
+  --nova-color-rail-hover: #17142f;
+  --nova-color-rail-line: #262150;
+  --grad-hero:
+    radial-gradient(70% 120% at 92% 12%, #241c63 0%, transparent 78%),
+    linear-gradient(125deg, #0b0926 0%, #34298a 100%);
+  --grad-quiet: linear-gradient(135deg, #0b0926 0%, #34298a 100%);
+  --grad-tile: linear-gradient(160deg, #25234a 0%, #18212a 72%);
+  --grad-accent: linear-gradient(90deg, #a9a2f5, #c9a2f5);
+  --on-grad: #ffffff;
+  --on-grad-sub: #cfdbf3;
+  --glow-signal: rgba(169, 162, 245, 0.34);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"])[data-skin="midnight"],
+  :root:not([data-theme="light"]) [data-skin="midnight"] {
+    --nova-color-signal: #a9a2f5;
+    --nova-color-signal-hover: #c0bbf9;
+    --nova-color-signal-tint: #25234a;
+    --nova-color-signal-ring: #3b3873;
+    --nova-color-on-signal: #12102b;
+    --nova-color-rail: #0d0b21;
+    --nova-color-rail-raised: #1f1b42;
+    --nova-color-rail-hover: #17142f;
+    --nova-color-rail-line: #262150;
+    --grad-hero:
+      radial-gradient(70% 120% at 92% 12%, #241c63 0%, transparent 78%),
+      linear-gradient(125deg, #0b0926 0%, #34298a 100%);
+    --grad-quiet: linear-gradient(135deg, #0b0926 0%, #34298a 100%);
+    --grad-tile: linear-gradient(160deg, #25234a 0%, #18212a 72%);
+    --grad-accent: linear-gradient(90deg, #a9a2f5, #c9a2f5);
+    --on-grad: #ffffff;
+    --on-grad-sub: #cfdbf3;
+    --glow-signal: rgba(169, 162, 245, 0.34);
+  }
+}
+
+[data-skin="forest"] {
+  --nova-color-signal: #4d6b12;
+  --nova-color-signal-hover: #3d560c;
+  --nova-color-signal-tint: #f2f6e6;
+  --nova-color-signal-ring: #dce7bf;
+  --nova-color-on-signal: #ffffff;
+  --nova-color-rail: #1c2610;
+  --nova-color-rail-raised: #2b381b;
+  --nova-color-rail-hover: #253117;
+  --nova-color-rail-line: #344322;
+  --grad-hero:
+    radial-gradient(70% 120% at 92% 12%, #2f4a2a 0%, transparent 78%),
+    linear-gradient(125deg, #1c2a08 0%, #4d6b12 100%);
+  --grad-quiet: linear-gradient(135deg, #1c2a08 0%, #4d6b12 100%);
+  --grad-tile: linear-gradient(160deg, #f2f6e6 0%, #ffffff 72%);
+  --grad-accent: linear-gradient(90deg, #4d6b12, #8a6a00);
+  --on-grad: #ffffff;
+  --on-grad-sub: #e6edfb;
+  --glow-signal: rgba(77, 107, 18, 0.32);
+}
+
+[data-theme="dark"][data-skin="forest"],
+[data-theme="dark"] [data-skin="forest"] {
+  --nova-color-signal: #b3cf6a;
+  --nova-color-signal-hover: #c6dd8a;
+  --nova-color-signal-tint: #263015;
+  --nova-color-signal-ring: #3e4e20;
+  --nova-color-on-signal: #141b06;
+  --nova-color-rail: #0c1207;
+  --nova-color-rail-raised: #1d2812;
+  --nova-color-rail-hover: #151d0d;
+  --nova-color-rail-line: #242f17;
+  --grad-hero:
+    radial-gradient(70% 120% at 92% 12%, #20402f 0%, transparent 78%),
+    linear-gradient(125deg, #10190a 0%, #3d5517 100%);
+  --grad-quiet: linear-gradient(135deg, #10190a 0%, #3d5517 100%);
+  --grad-tile: linear-gradient(160deg, #263015 0%, #18212a 72%);
+  --grad-accent: linear-gradient(90deg, #b3cf6a, #e0c060);
+  --on-grad: #ffffff;
+  --on-grad-sub: #cfdbf3;
+  --glow-signal: rgba(179, 207, 106, 0.34);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"])[data-skin="forest"],
+  :root:not([data-theme="light"]) [data-skin="forest"] {
+    --nova-color-signal: #b3cf6a;
+    --nova-color-signal-hover: #c6dd8a;
+    --nova-color-signal-tint: #263015;
+    --nova-color-signal-ring: #3e4e20;
+    --nova-color-on-signal: #141b06;
+    --nova-color-rail: #0c1207;
+    --nova-color-rail-raised: #1d2812;
+    --nova-color-rail-hover: #151d0d;
+    --nova-color-rail-line: #242f17;
+    --grad-hero:
+      radial-gradient(70% 120% at 92% 12%, #20402f 0%, transparent 78%),
+      linear-gradient(125deg, #10190a 0%, #3d5517 100%);
+    --grad-quiet: linear-gradient(135deg, #10190a 0%, #3d5517 100%);
+    --grad-tile: linear-gradient(160deg, #263015 0%, #18212a 72%);
+    --grad-accent: linear-gradient(90deg, #b3cf6a, #e0c060);
+    --on-grad: #ffffff;
+    --on-grad-sub: #cfdbf3;
+    --glow-signal: rgba(179, 207, 106, 0.34);
+  }
+}
+
+[data-skin="aurora"] {
+  --nova-color-signal: #0b6e7f;
+  --nova-color-signal-hover: #085866;
+  --nova-color-signal-tint: #e8f5f7;
+  --nova-color-signal-ring: #c5e5ea;
+  --nova-color-on-signal: #ffffff;
+  --nova-color-rail: #0b2a33;
+  --nova-color-rail-raised: #163a45;
+  --nova-color-rail-hover: #12333d;
+  --nova-color-rail-line: #1e4652;
+  --grad-hero:
+    radial-gradient(70% 120% at 92% 12%, #4a3d9a 0%, transparent 78%),
+    linear-gradient(125deg, #06323d 0%, #0b6e7f 100%);
+  --grad-quiet: linear-gradient(135deg, #06323d 0%, #0b6e7f 100%);
+  --grad-tile: linear-gradient(160deg, #e8f5f7 0%, #ffffff 72%);
+  --grad-accent: linear-gradient(90deg, #0b6e7f, #6c4fc4);
+  --on-grad: #ffffff;
+  --on-grad-sub: #e6edfb;
+  --glow-signal: rgba(11, 110, 127, 0.32);
+}
+
+[data-theme="dark"][data-skin="aurora"],
+[data-theme="dark"] [data-skin="aurora"] {
+  --nova-color-signal: #5fd0de;
+  --nova-color-signal-hover: #86dfe9;
+  --nova-color-signal-tint: #14323a;
+  --nova-color-signal-ring: #22525d;
+  --nova-color-on-signal: #06222a;
+  --nova-color-rail: #051317;
+  --nova-color-rail-raised: #10282f;
+  --nova-color-rail-hover: #0b1d23;
+  --nova-color-rail-line: #163239;
+  --grad-hero:
+    radial-gradient(70% 120% at 92% 12%, #3f3488 0%, transparent 78%),
+    linear-gradient(125deg, #04222a 0%, #0b5c6b 100%);
+  --grad-quiet: linear-gradient(135deg, #04222a 0%, #0b5c6b 100%);
+  --grad-tile: linear-gradient(160deg, #14323a 0%, #18212a 72%);
+  --grad-accent: linear-gradient(90deg, #5fd0de, #a99bf5);
+  --on-grad: #ffffff;
+  --on-grad-sub: #cfdbf3;
+  --glow-signal: rgba(95, 208, 222, 0.34);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"])[data-skin="aurora"],
+  :root:not([data-theme="light"]) [data-skin="aurora"] {
+    --nova-color-signal: #5fd0de;
+    --nova-color-signal-hover: #86dfe9;
+    --nova-color-signal-tint: #14323a;
+    --nova-color-signal-ring: #22525d;
+    --nova-color-on-signal: #06222a;
+    --nova-color-rail: #051317;
+    --nova-color-rail-raised: #10282f;
+    --nova-color-rail-hover: #0b1d23;
+    --nova-color-rail-line: #163239;
+    --grad-hero:
+      radial-gradient(70% 120% at 92% 12%, #3f3488 0%, transparent 78%),
+      linear-gradient(125deg, #04222a 0%, #0b5c6b 100%);
+    --grad-quiet: linear-gradient(135deg, #04222a 0%, #0b5c6b 100%);
+    --grad-tile: linear-gradient(160deg, #14323a 0%, #18212a 72%);
+    --grad-accent: linear-gradient(90deg, #5fd0de, #a99bf5);
+    --on-grad: #ffffff;
+    --on-grad-sub: #cfdbf3;
+    --glow-signal: rgba(95, 208, 222, 0.34);
+  }
+}
+
+[data-skin="cosmos"] {
+  --nova-color-signal: #9a2c8c;
+  --nova-color-signal-hover: #7e2173;
+  --nova-color-signal-tint: #fbedf8;
+  --nova-color-signal-ring: #f3cfec;
+  --nova-color-on-signal: #ffffff;
+  --nova-color-rail: #270f33;
+  --nova-color-rail-raised: #381b47;
+  --nova-color-rail-hover: #31163f;
+  --nova-color-rail-line: #442554;
+  --grad-hero:
+    radial-gradient(70% 120% at 92% 12%, #4a2fa0 0%, transparent 78%),
+    linear-gradient(125deg, #2a0a3a 0%, #9a2c8c 100%);
+  --grad-quiet: linear-gradient(135deg, #2a0a3a 0%, #9a2c8c 100%);
+  --grad-tile: linear-gradient(160deg, #fbedf8 0%, #ffffff 72%);
+  --grad-accent: linear-gradient(90deg, #9a2c8c, #c2410c);
+  --on-grad: #ffffff;
+  --on-grad-sub: #e6edfb;
+  --glow-signal: rgba(154, 44, 140, 0.32);
+}
+
+[data-theme="dark"][data-skin="cosmos"],
+[data-theme="dark"] [data-skin="cosmos"] {
+  --nova-color-signal: #ee9be0;
+  --nova-color-signal-hover: #f4b7ea;
+  --nova-color-signal-tint: #3b1c39;
+  --nova-color-signal-ring: #5e2e5a;
+  --nova-color-on-signal: #2a0b26;
+  --nova-color-rail: #13071a;
+  --nova-color-rail-raised: #291434;
+  --nova-color-rail-hover: #1d0d27;
+  --nova-color-rail-line: #32193f;
+  --grad-hero:
+    radial-gradient(70% 120% at 92% 12%, #33207a 0%, transparent 78%),
+    linear-gradient(125deg, #1a0626 0%, #7a2270 100%);
+  --grad-quiet: linear-gradient(135deg, #1a0626 0%, #7a2270 100%);
+  --grad-tile: linear-gradient(160deg, #3b1c39 0%, #18212a 72%);
+  --grad-accent: linear-gradient(90deg, #ee9be0, #ffb08a);
+  --on-grad: #ffffff;
+  --on-grad-sub: #cfdbf3;
+  --glow-signal: rgba(238, 155, 224, 0.34);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"])[data-skin="cosmos"],
+  :root:not([data-theme="light"]) [data-skin="cosmos"] {
+    --nova-color-signal: #ee9be0;
+    --nova-color-signal-hover: #f4b7ea;
+    --nova-color-signal-tint: #3b1c39;
+    --nova-color-signal-ring: #5e2e5a;
+    --nova-color-on-signal: #2a0b26;
+    --nova-color-rail: #13071a;
+    --nova-color-rail-raised: #291434;
+    --nova-color-rail-hover: #1d0d27;
+    --nova-color-rail-line: #32193f;
+    --grad-hero:
+      radial-gradient(70% 120% at 92% 12%, #33207a 0%, transparent 78%),
+      linear-gradient(125deg, #1a0626 0%, #7a2270 100%);
+    --grad-quiet: linear-gradient(135deg, #1a0626 0%, #7a2270 100%);
+    --grad-tile: linear-gradient(160deg, #3b1c39 0%, #18212a 72%);
+    --grad-accent: linear-gradient(90deg, #ee9be0, #ffb08a);
+    --on-grad: #ffffff;
+    --on-grad-sub: #cfdbf3;
+    --glow-signal: rgba(238, 155, 224, 0.34);
+  }
+}
+
 @theme inline {
   --color-*: initial;
   --color-paper: var(--nova-color-paper);

@@ -105,4 +105,20 @@ describe("Shop", () => {
     await userEvent.click(await screen.findByRole("button", { name: "Повторить" }));
     expect(await screen.findByText("Ночь")).toBeTruthy();
   });
+
+  it("recolours the site the moment a bought theme is applied", async () => {
+    const owned = state().items.map((item) =>
+      item.id === "theme.forest" ? { ...item, owned: true } : item,
+    );
+    shopApi.my.mockResolvedValue(
+      state({ items: owned, equipped: { theme: null, frame: null, portfolio: null } }),
+    );
+    shopApi.equip.mockResolvedValue(
+      state({ items: owned, equipped: { theme: "theme.forest", frame: null, portfolio: null } }),
+    );
+    renderWithProviders(<Shop />);
+    await userEvent.click(await screen.findByRole("button", { name: "Применить «Лес»" }));
+    await waitFor(() => expect(document.documentElement.dataset["skin"]).toBe("forest"));
+    delete document.documentElement.dataset["skin"];
+  });
 });

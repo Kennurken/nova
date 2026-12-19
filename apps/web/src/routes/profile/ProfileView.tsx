@@ -1,6 +1,7 @@
 import { contactUrl, SERVICES, type ProfileOut } from "@nova/api-client";
 import type { ReactNode } from "react";
 import { useLocale } from "../../lib/i18n";
+import { skinOf } from "../../lib/skin";
 import { Avatar } from "../../ui/Avatar";
 import { Button } from "../../ui/Button";
 import { PageHeader } from "../../ui/PageHeader";
@@ -56,9 +57,18 @@ export function ProfileView({
   ].filter(Boolean);
   // Pure decoration from the shop (DF7): never changes a grade, an average or a place.
   const { theme, portfolio } = profile.cosmetics;
+  const skin = skinOf(theme);
 
   return (
-    <div className="max-w-content">
+    // The owner's theme, for everyone who opens the page: only this page takes its colours.
+    <div className="max-w-content" data-skin={skin ?? undefined}>
+      {skin ? (
+        <div
+          aria-hidden="true"
+          data-testid="profile-cover"
+          className="mb-20 h-[72px] rounded-lg bg-grad-hero animate-grad-drift stack:h-[112px]"
+        />
+      ) : null}
       <div className="flex items-start gap-16 stack:gap-24">
         <Avatar
           name={name}

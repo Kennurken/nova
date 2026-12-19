@@ -82,6 +82,17 @@ describe("Profile", () => {
     expect(avatar.className).toContain("--color-gold)");
   });
 
+  it("takes the colours of the owner's theme for this page only", async () => {
+    profilesApi.get.mockResolvedValue({
+      ...FULL,
+      cosmetics: { theme: "theme.cosmos", frame: null, portfolio: null },
+    });
+    renderWithProviders(<Profile studentId="s1" own={false} />);
+    const cover = await screen.findByTestId("profile-cover");
+    expect(cover.parentElement?.dataset["skin"]).toBe("cosmos");
+    expect(document.documentElement.dataset["skin"]).toBeUndefined();
+  });
+
   it("draws no ring and no labels without any cosmetics worn", async () => {
     renderWithProviders(<Profile studentId="s1" own={false} />);
     await screen.findByRole("heading", { level: 1 });
@@ -91,6 +102,7 @@ describe("Profile", () => {
       'span[aria-hidden="true"][translate="no"]',
     ) as HTMLElement;
     expect(avatar.className).not.toContain("ring-");
+    expect(screen.queryByTestId("profile-cover")).toBeNull();
   });
 
   it("tells the owner which contacts nobody else sees", async () => {

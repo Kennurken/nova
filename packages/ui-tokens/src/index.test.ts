@@ -12,6 +12,8 @@ import {
   motion,
   motionDurations,
   palettes,
+  SKINS,
+  skins,
   space,
   text,
   THEMES,
@@ -154,6 +156,39 @@ describe.each(THEMES)("%s metals", (theme) => {
     }
   });
 });
+
+// A look from the shop replaces the accent and the sidebar: every pair must still hold.
+describe.each(SKINS.flatMap((skin) => THEMES.map((theme) => [skin, theme] as const)))(
+  "%s look, %s theme",
+  (skin, theme) => {
+    const look = skins[skin][theme];
+    const palette = { ...palettes[theme], ...look.color };
+
+    it("keeps every text pair at 4.5:1 and every non-text pair at 3:1", () => {
+      const weak = [
+        ...textPairs.map((pair) => [...pair, 4.5] as const),
+        ...nonTextPairs.map((pair) => [...pair, 3] as const),
+      ].filter(([front, back, least]) => contrastRatio(palette[front], palette[back]) < least);
+      expect(weak).toEqual([]);
+    });
+
+    it("keeps text readable on its gradient and the accent bar visible", () => {
+      const { stops, onGrad, onGradSub, accent } = look.gradients;
+      for (const stop of Object.values(stops)) {
+        expect(contrastRatio(onGrad, stop)).toBeGreaterThanOrEqual(4.5);
+        expect(contrastRatio(onGradSub, stop)).toBeGreaterThanOrEqual(4.5);
+      }
+      for (const end of [accent.from, accent.to])
+        expect(contrastRatio(end, palette.surface)).toBeGreaterThanOrEqual(3);
+    });
+
+    it("is in the stylesheet for a page and for a part of it", () => {
+      const css = webStylesheet();
+      expect(css).toContain(`[data-skin="${skin}"] {`);
+      expect(css).toContain(`[data-theme="dark"] [data-skin="${skin}"]`);
+    });
+  },
+);
 
 describe("recorded ratios", () => {
   it("matches the light ratios in the design doc", () => {

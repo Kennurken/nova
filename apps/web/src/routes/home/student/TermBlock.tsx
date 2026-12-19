@@ -7,7 +7,7 @@ import { buttonClass } from "../../../ui/Button";
 import { mean } from "../../grades/gradeStats";
 import { CountUp } from "../CountUp";
 import { HomeBlock } from "../HomeBlock";
-import { currentTerm } from "../HomeHero";
+import { currentTerm } from "../term";
 import { useHomeEntrance } from "../entrance";
 import { useHomeLoad, useToday } from "../useHomeLoad";
 import { TilesSkeleton } from "./skeletons";

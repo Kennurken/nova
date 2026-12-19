@@ -7,7 +7,7 @@ import { buttonClass } from "../../../ui/Button";
 import { AlertIcon, CheckIcon } from "../../../ui/icons";
 import { formatDayMonth } from "../../../lib/weeks";
 import { HomeBlock } from "../HomeBlock";
-import { currentTerm } from "../HomeHero";
+import { currentTerm } from "../term";
 import { useHomeEntrance } from "../entrance";
 import { useHomeLoad, useToday } from "../useHomeLoad";
 import { LOW_SCORE } from "./lessons";

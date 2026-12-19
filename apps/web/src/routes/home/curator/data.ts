@@ -1,7 +1,7 @@
 import type { GradeOut, GroupOut, LessonOut, TermOut } from "@nova/api-client";
 import { lessonsOn, minutesOf } from "../../../lib/roomStatus";
 import { addDaysIso } from "../../../lib/weeks";
-import { currentTerm } from "../HomeHero";
+import { currentTerm } from "../term";
 import type { HomeApi } from "../useHomeLoad";
 
 /** How far ahead "the next day with classes" looks. */

@@ -1,12 +1,21 @@
-import type { GradeOut, LessonOut, StudentCard as StudentCardData } from "@nova/api-client";
+import {
+  contactUrl,
+  type GradeOut,
+  type LessonOut,
+  type ProfileOut,
+  type StudentCard as StudentCardData,
+} from "@nova/api-client";
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode, type Ref } from "react";
-import { gradesApi, structureApi, studentsApi } from "../../lib/authStore";
+import { gradesApi, profilesApi, structureApi, studentsApi } from "../../lib/authStore";
 import { cx } from "../../lib/cx";
 import { useLocale } from "../../lib/i18n";
 import { animate } from "../../lib/motion";
+import { Avatar } from "../../ui/Avatar";
 import { DataTable, type Column } from "../../ui/DataTable";
 import { ChevronDownIcon } from "../../ui/icons";
 import { ErrorState, Skeleton } from "../../ui/States";
+import { OutLink, shownContact } from "../profile/contact";
+import { frameRing } from "../shop/catalog";
 
 /** Low score threshold, the same one the journal uses (FE5). */
 const LOW_SCORE = 50;
@@ -16,6 +25,8 @@ const TABS: readonly CardTab[] = ["grades", "schedule"];
 
 interface CardData {
   card: StudentCardData;
+  /** Photo, frame and shown contacts (DF5). Null when it did not load: the card lives without. */
+  profile: ProfileOut | null;
   grades: GradeOut[];
   subjects: Map<string, string>;
   lessons: LessonOut[];
@@ -24,14 +35,16 @@ interface CardData {
 async function loadCard(studentId: string): Promise<CardData> {
   // Only the lessons wait for the card (they need its group); the rest starts at once.
   const cardCall = studentsApi.get(studentId);
-  const [card, grades, subjects, lessons] = await Promise.all([
+  const [card, profile, grades, subjects, lessons] = await Promise.all([
     cardCall,
+    profilesApi.get(studentId).catch(() => null),
     gradesApi.list({ student_id: studentId }),
     structureApi.listSubjects(),
     cardCall.then((found) => structureApi.listLessons({ group_id: found.group_id })),
   ]);
   return {
     card,
+    profile,
     // Newest first: the card answers "how is this student doing lately".
     grades: [...grades].sort((a, b) => (b.held_on ?? "").localeCompare(a.held_on ?? "")),
     subjects: new Map(subjects.map((s) => [s.id, s.name])),
@@ -199,6 +212,8 @@ export function StudentCard({
   }
 
   const card = data?.card;
+  const profile = data?.profile ?? null;
+  const whatsapp = profile?.contacts.whatsapp;
   const name = card ? (card.full_name ?? card.login) : "";
   const failed = loaded !== null && !pending && "error" in loaded;
 
@@ -217,35 +232,66 @@ export function StudentCard({
           <ChevronDownIcon aria-hidden="true" className="mr-4 rotate-90" />
           {t("students.card.back")}
         </button>
-        <h2
-          id="student-card-name"
-          ref={headingRef}
-          tabIndex={-1}
-          className="text-[22px] leading-tight font-bold tracking-[-0.01em] text-balance [overflow-wrap:anywhere] focus:outline-none"
-        >
-          {card ? name : <Skeleton className="h-[28px] w-2/3" />}
-        </h2>
-        {card ? (
-          <dl className="mt-8 flex flex-wrap gap-x-24 gap-y-4 text-small">
-            <div className="flex gap-6">
-              <dt className="text-sub">{t("students.card.groupLabel")}</dt>
-              <dd className="font-medium">{card.group_code}</dd>
-            </div>
-            <div className="flex min-w-0 gap-6">
-              <dt className="text-sub">{t("students.card.loginLabel")}</dt>
-              <dd className="font-medium [overflow-wrap:anywhere]">{card.login}</dd>
-            </div>
-            {card.curator_name ? (
-              <div className="flex min-w-0 gap-6">
-                <dt className="shrink-0 text-sub">{t("students.card.curatorLabel")}</dt>
-                <dd className="[overflow-wrap:anywhere]">{card.curator_name}</dd>
-              </div>
-            ) : null}
-          </dl>
-        ) : failed ? null : (
-          <Skeleton className="mt-8 h-[20px] w-1/2" />
-        )}
-        {card ? profileLink : null}
+        <div className="flex items-start gap-16">
+          {card ? (
+            <span aria-hidden="true" className="w-[64px] shrink-0">
+              <Avatar
+                name={name}
+                photo={profile?.photo ?? null}
+                ring={frameRing(profile?.cosmetics.frame ?? null)}
+                className="w-full"
+              />
+            </span>
+          ) : failed ? null : (
+            <Skeleton className="size-[64px] shrink-0 rounded-lg" />
+          )}
+          <div className="min-w-0 flex-1">
+            <h2
+              id="student-card-name"
+              ref={headingRef}
+              tabIndex={-1}
+              className="text-[22px] leading-tight font-bold tracking-[-0.01em] text-balance [overflow-wrap:anywhere] focus:outline-none"
+            >
+              {card ? name : <Skeleton className="h-[28px] w-2/3" />}
+            </h2>
+            {card ? (
+              <dl className="mt-8 flex flex-wrap items-baseline gap-x-24 gap-y-4 text-small">
+                <div className="flex gap-6">
+                  <dt className="text-sub">{t("students.card.groupLabel")}</dt>
+                  <dd className="font-medium">{card.group_code}</dd>
+                </div>
+                <div className="flex min-w-0 gap-6">
+                  <dt className="text-sub">{t("students.card.loginLabel")}</dt>
+                  <dd className="font-medium [overflow-wrap:anywhere]">{card.login}</dd>
+                </div>
+                {card.curator_name ? (
+                  <div className="flex min-w-0 gap-6">
+                    <dt className="shrink-0 text-sub">{t("students.card.curatorLabel")}</dt>
+                    <dd className="[overflow-wrap:anywhere]">{card.curator_name}</dd>
+                  </div>
+                ) : null}
+                {/* The API sends a number only when the student shows it, so "none" may be either. */}
+                {profile ? (
+                  <div className="flex min-w-0 flex-wrap items-baseline gap-x-6">
+                    <dt className="text-sub">{t("profile.service.whatsapp")}</dt>
+                    <dd>
+                      {whatsapp ? (
+                        <OutLink href={contactUrl("whatsapp", whatsapp.value)}>
+                          {shownContact("whatsapp", whatsapp.value)}
+                        </OutLink>
+                      ) : (
+                        t("students.card.whatsappNone")
+                      )}
+                    </dd>
+                  </div>
+                ) : null}
+              </dl>
+            ) : failed ? null : (
+              <Skeleton className="mt-8 h-[20px] w-1/2" />
+            )}
+            {card ? profileLink : null}
+          </div>
+        </div>
       </div>
 
       {failed ? (

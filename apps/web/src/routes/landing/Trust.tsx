@@ -60,7 +60,7 @@ export function Trust() {
           <figcaption className="text-small font-semibold text-sub">
             {t("landing.trust.exampleCaption")}
           </figcaption>
-          <div className="grid gap-4 rounded-lg bg-surface p-20 inset-ring inset-ring-line">
+          <div className="grid gap-4 rounded-lg bg-surface p-20 inset-ring inset-ring-line transition-[translate,box-shadow] duration-state ease-out hover:-translate-y-[2px] hover:shadow-glow">
             <p className="text-section-title font-bold">
               {t("grades.history.title", { name: "Ахметова Асель", date: "01.12" })}
             </p>

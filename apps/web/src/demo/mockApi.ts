@@ -863,8 +863,7 @@ const DYNAMIC_ROUTES: readonly DynamicRoute[] = [
       attention_below: LOW_AVERAGE,
       entries: rows.map((row) => ({
         ...row,
-        photo: profiles.read(row.student_id, false).photo,
-        frame: shop.cosmeticsOf(row.student_id).frame,
+        photo: row.podium ? profiles.read(row.student_id, false).photo : null,
       })),
     };
   }),

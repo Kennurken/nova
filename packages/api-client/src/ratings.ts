@@ -14,13 +14,8 @@ export interface RatingEntry {
   attention: boolean;
   /** A classmate's result that the caller may not see. */
   hidden: boolean;
-  /**
-   * A JPEG data URL. The podium and the caller's own row always have it; other rows have
-   * it while the answer's photo budget lasts, else null (show initials).
-   */
+  /** A JPEG data URL, for the podium only. */
   photo: string | null;
-  /** Item id of the shop frame the student wears, e.g. `frame.gold`; null if none. */
-  frame: string | null;
 }
 
 export interface GroupRatingOut {

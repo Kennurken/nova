@@ -45,7 +45,6 @@ const row = (id: string, place: number | null, average: number | null, over = {}
   attention: average !== null && average < 50,
   hidden: false,
   photo: null,
-  frame: null,
   ...over,
 });
 const rating = (entries: RatingEntry[]) => ({

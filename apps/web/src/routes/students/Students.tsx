@@ -3,11 +3,14 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { structureApi, studentsApi } from "../../lib/authStore";
 import { cx } from "../../lib/cx";
 import { useLocale } from "../../lib/i18n";
+import { Avatar } from "../../ui/Avatar";
 import { PageHeader } from "../../ui/PageHeader";
 import { EmptyState, ErrorState, Skeleton } from "../../ui/States";
 import { TextField } from "../../ui/TextField";
+import { frameRing } from "../shop/catalog";
 import { ALL_GROUPS } from "./links";
 import { StudentCard, type CardTab } from "./StudentCard";
+import { useFaces, type Face } from "./useFaces";
 
 /** Server search across all groups starts at this many characters. */
 const MIN_QUERY = 2;
@@ -128,13 +131,25 @@ function useSearch(text: string, enabled: boolean) {
   };
 }
 
+/** The face beside a name in the list. The name is said next to it, so it stays silent. */
+function RowAvatar({ name, face }: { name: string; face: Face }) {
+  return (
+    <span aria-hidden="true" className="w-[40px] shrink-0">
+      <Avatar name={name} photo={face.photo} ring={frameRing(face.frame)} className="w-full" />
+    </span>
+  );
+}
+
 function ListSkeleton() {
   return (
     <ul aria-hidden="true" className="grid gap-4 p-4">
       {["a", "b", "c", "d", "e"].map((key) => (
-        <li key={key} className="grid gap-6 px-12 py-10">
-          <Skeleton className="h-16 w-3/4" />
-          <Skeleton className="h-12 w-1/3" />
+        <li key={key} className="flex items-center gap-12 px-12 py-8">
+          <Skeleton className="size-[40px] shrink-0 rounded-lg" />
+          <div className="grid flex-1 gap-6">
+            <Skeleton className="h-16 w-3/4" />
+            <Skeleton className="h-12 w-1/3" />
+          </div>
         </li>
       ))}
     </ul>
@@ -194,6 +209,7 @@ export function Students({
 
   const text = query.trim().toLowerCase();
   const members = useMembers(openGroup?.id);
+  const faceOf = useFaces(openGroup?.id);
   const search = useSearch(query.trim(), allMode);
 
   const rows: Row[] | null = allMode
@@ -272,18 +288,21 @@ export function Students({
           // A card opens only where the API shows it: logins visible in this group.
           if (!canSearch || row.login === null) {
             return (
-              <li key={row.id} className="grid min-w-0 gap-2 px-12 py-8">
-                <span className="font-medium [overflow-wrap:anywhere]">
-                  {profileLink(row.id, row.name)}
-                  {row.id === classmatesOf ? (
-                    <span className="ml-8 rounded-sm bg-signal-tint px-6 py-2 text-small text-signal">
-                      {t("students.mates.you")}
-                    </span>
+              <li key={row.id} className="flex min-w-0 items-center gap-12 px-12 py-8">
+                <RowAvatar name={row.name} face={faceOf(row.id)} />
+                <span className="grid min-w-0 gap-2">
+                  <span className="font-medium [overflow-wrap:anywhere]">
+                    {profileLink(row.id, row.name)}
+                    {row.id === classmatesOf ? (
+                      <span className="ml-8 rounded-sm bg-signal-tint px-6 py-2 text-small text-signal">
+                        {t("students.mates.you")}
+                      </span>
+                    ) : null}
+                  </span>
+                  {meta ? (
+                    <span className="text-small text-sub [overflow-wrap:anywhere]">{meta}</span>
                   ) : null}
                 </span>
-                {meta ? (
-                  <span className="text-small text-sub [overflow-wrap:anywhere]">{meta}</span>
-                ) : null}
               </li>
             );
           }
@@ -295,14 +314,17 @@ export function Students({
                 aria-current={current ? "true" : undefined}
                 onClick={() => open(row.id)}
                 className={cx(
-                  "grid w-full min-w-0 gap-2 rounded-sm border-l-2 px-12 py-8 text-left transition-colors duration-state touch:min-h-tap",
+                  "flex w-full min-w-0 items-center gap-12 rounded-sm border-l-2 px-12 py-8 text-left transition-colors duration-state touch:min-h-tap",
                   current ? "border-signal bg-signal-tint" : "border-transparent hover:bg-paper",
                 )}
               >
-                <span className="font-medium [overflow-wrap:anywhere]">{row.name}</span>
-                {meta ? (
-                  <span className="text-small text-sub [overflow-wrap:anywhere]">{meta}</span>
-                ) : null}
+                <RowAvatar name={row.name} face={faceOf(row.id)} />
+                <span className="grid min-w-0 gap-2">
+                  <span className="font-medium [overflow-wrap:anywhere]">{row.name}</span>
+                  {meta ? (
+                    <span className="text-small text-sub [overflow-wrap:anywhere]">{meta}</span>
+                  ) : null}
+                </span>
               </button>
             </li>
           );

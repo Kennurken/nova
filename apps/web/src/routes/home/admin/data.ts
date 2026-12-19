@@ -1,6 +1,6 @@
 import type { LessonOut, TermOut } from "@nova/api-client";
 import type { HomeApi } from "../useHomeLoad";
-import { currentTerm } from "../HomeHero";
+import { currentTerm } from "../term";
 
 const PAGE = 200;
 

@@ -4,7 +4,7 @@ import { Avatar } from "../../ui/Avatar";
 import { Skeleton } from "../../ui/States";
 import { oneDecimal, StudentName } from "../rating/parts";
 import { HomeBlock } from "./HomeBlock";
-import { currentTerm } from "./HomeHero";
+import { currentTerm } from "./term";
 import { useHomeLoad, useToday } from "./useHomeLoad";
 
 /** The best student of each department the person works with (DF6); the name opens the profile. */

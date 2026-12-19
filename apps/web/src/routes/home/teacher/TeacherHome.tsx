@@ -15,7 +15,7 @@ import { CountUp } from "../CountUp";
 import { useHomeEntrance } from "../entrance";
 import { BestStudentsBlock } from "../BestStudentsBlock";
 import { HomeBlock, HomeGrid } from "../HomeBlock";
-import { currentTerm } from "../HomeHero";
+import { currentTerm } from "../term";
 import { useHomeLoad, useToday, type HomeApi } from "../useHomeLoad";
 import { StaggerList } from "./StaggerList";
 import {

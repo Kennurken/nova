@@ -6,7 +6,7 @@ import { squareOf } from "../../lib/photo";
 import { renderWithProviders } from "../../test/render";
 import { checkDraft, draftOf } from "./draft";
 import { Profile } from "./Profile";
-import { shownContact } from "./ProfileView";
+import { shownContact } from "./contact";
 
 const { profilesApi, squarePhoto } = vi.hoisted(() => ({
   profilesApi: { get: vi.fn(), save: vi.fn(), savePhoto: vi.fn(), removePhoto: vi.fn() },

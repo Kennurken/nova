@@ -9,7 +9,7 @@
  * then nothing more can be bought, same as the real shop.
  */
 import type { CosmeticsOut, ItemKind, ItemOut, ShopOut } from "@nova/api-client";
-import { listGrades } from "./university";
+import { listGrades, studentById } from "./university";
 
 export interface CatalogItem {
   id: string;
@@ -56,6 +56,27 @@ export function earnedFor(studentId: string): number {
     .reduce((sum, row) => sum + pointsFor(row.points), 0);
 }
 
+/** Frames of the demo classmates, by their number in the group; the rest bought nothing. */
+const SEEDED_FRAMES: Readonly<Record<number, string>> = {
+  3: "frame.silver",
+  5: "frame.gold",
+  8: "frame.neon",
+  11: "frame.simple",
+  14: "frame.gold",
+  17: "frame.silver",
+  20: "frame.neon",
+  23: "frame.gold",
+};
+
+/**
+ * What a classmate already wears, so the rating is not a row of plain plates. The first
+ * students of a group are the demo accounts: they start with an empty shop.
+ */
+export function seededFrame(studentId: string): string | null {
+  const number = Number(studentById(studentId)?.login.split(".").at(-1));
+  return SEEDED_FRAMES[number] ?? null;
+}
+
 export class ShopError extends Error {
   constructor(
     readonly status: number,
@@ -71,13 +92,24 @@ interface Stored {
   equipped: { theme: string | null; frame: string | null; portfolio: string | null };
 }
 
-/** `pointsEarned` is injectable so tests can give a student a balance without real grades. */
-export function createShopStore(pointsEarned: (studentId: string) => number = earnedFor) {
+/**
+ * `pointsEarned` is injectable so tests can give a student a balance without real grades.
+ * `frameOf` is a frame bought before the demo starts; it must be affordable, like any other.
+ */
+export function createShopStore(
+  pointsEarned: (studentId: string) => number = earnedFor,
+  frameOf: (studentId: string) => string | null = () => null,
+) {
   const rows = new Map<string, Stored>();
   const row = (studentId: string): Stored => {
     let found = rows.get(studentId);
     if (!found) {
-      found = { owned: new Set(), equipped: { theme: null, frame: null, portfolio: null } };
+      const wanted = BY_ID.get(frameOf(studentId) ?? "");
+      const frame = wanted && pointsEarned(studentId) >= wanted.price ? wanted.id : null;
+      found = {
+        owned: new Set(frame ? [frame] : []),
+        equipped: { theme: null, frame, portfolio: null },
+      };
       rows.set(studentId, found);
     }
     return found;

@@ -7,7 +7,7 @@ export const MIN_GRADES = 3;
 export const LOW_AVERAGE = 50;
 const PODIUM_PLACES = 3;
 
-export type Placed = Omit<RatingEntry, "photo">;
+export type Placed = Omit<RatingEntry, "photo" | "frame">;
 
 /** Averages of the term by student, one decimal, only with enough grades for a place. */
 function averages(termId: string, groupId?: string): Map<string, number> {

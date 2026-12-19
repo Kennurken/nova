@@ -46,6 +46,12 @@
   --nova-color-muted: #eceff2;
   --nova-color-plan-corridor: #eceff2;
   --nova-color-plan-wall: #75828e;
+  --nova-color-gold: #f2b92f;
+  --nova-color-gold-edge: #6e4700;
+  --nova-color-silver: #ced8e0;
+  --nova-color-silver-edge: #46535f;
+  --nova-color-bronze: #d99461;
+  --nova-color-bronze-edge: #55290c;
   --grad-hero:
     radial-gradient(70% 120% at 92% 12%, #0a6577 0%, transparent 78%),
     linear-gradient(125deg, #0b2358 0%, #1f5bd8 100%);
@@ -89,6 +95,12 @@
   --nova-color-muted: #222c36;
   --nova-color-plan-corridor: #1c2630;
   --nova-color-plan-wall: #6a7988;
+  --nova-color-gold: #f2b92f;
+  --nova-color-gold-edge: #6e4700;
+  --nova-color-silver: #ced8e0;
+  --nova-color-silver-edge: #46535f;
+  --nova-color-bronze: #d99461;
+  --nova-color-bronze-edge: #55290c;
   --grad-hero:
     radial-gradient(70% 120% at 92% 12%, #0b5566 0%, transparent 78%),
     linear-gradient(125deg, #0a1633 0%, #1b3f94 100%);
@@ -133,6 +145,12 @@
     --nova-color-muted: #222c36;
     --nova-color-plan-corridor: #1c2630;
     --nova-color-plan-wall: #6a7988;
+    --nova-color-gold: #f2b92f;
+    --nova-color-gold-edge: #6e4700;
+    --nova-color-silver: #ced8e0;
+    --nova-color-silver-edge: #46535f;
+    --nova-color-bronze: #d99461;
+    --nova-color-bronze-edge: #55290c;
     --grad-hero:
       radial-gradient(70% 120% at 92% 12%, #0b5566 0%, transparent 78%),
       linear-gradient(125deg, #0a1633 0%, #1b3f94 100%);
@@ -178,6 +196,12 @@
   --color-muted: var(--nova-color-muted);
   --color-plan-corridor: var(--nova-color-plan-corridor);
   --color-plan-wall: var(--nova-color-plan-wall);
+  --color-gold: var(--nova-color-gold);
+  --color-gold-edge: var(--nova-color-gold-edge);
+  --color-silver: var(--nova-color-silver);
+  --color-silver-edge: var(--nova-color-silver-edge);
+  --color-bronze: var(--nova-color-bronze);
+  --color-bronze-edge: var(--nova-color-bronze-edge);
   --color-transparent: transparent;
   --color-current: currentColor;
   --font-*: initial;

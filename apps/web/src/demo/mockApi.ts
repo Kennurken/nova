@@ -25,7 +25,7 @@ import { uuidFor } from "./ids";
 import { createProfileStore } from "./profiles";
 import { localeOf, localizeBody, personName } from "./localize";
 import { LOW_AVERAGE, MIN_GRADES, asClassmate, departmentBest, groupRating } from "./rating";
-import { createShopStore, ShopError } from "./shop";
+import { createShopStore, earnedFor, seededFrame, ShopError } from "./shop";
 import { DROP_POINTS, ENOUGH, RECENT_DAYS, groupSignals } from "./signals";
 import {
   GROUPS,
@@ -725,7 +725,7 @@ function studentOut(s: (typeof STUDENTS)[number]) {
 }
 
 const profiles = createProfileStore(PROFILES);
-const shop = createShopStore();
+const shop = createShopStore(earnedFor, seededFrame);
 
 /** The signed-in student; everyone else is refused, as `profile:edit` does. */
 function studentSelf(headers: Headers) {
@@ -863,7 +863,8 @@ const DYNAMIC_ROUTES: readonly DynamicRoute[] = [
       attention_below: LOW_AVERAGE,
       entries: rows.map((row) => ({
         ...row,
-        photo: row.podium ? profiles.read(row.student_id, false).photo : null,
+        photo: row.hidden ? null : profiles.read(row.student_id, false).photo,
+        frame: shop.cosmeticsOf(row.student_id).frame,
       })),
     };
   }),

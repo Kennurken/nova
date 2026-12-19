@@ -113,6 +113,39 @@ describe("Rating for the staff", () => {
     );
   });
 
+  it("gives the first three their awards and everyone an avatar with the bought frame", async () => {
+    api.ratings.group.mockResolvedValue(
+      rating([
+        row("A", 1, 91),
+        row("B", 2, 88),
+        row("C", 3, 80, { frame: "frame.gold" }),
+        row("D", 4, 60, { frame: "frame.silver" }),
+        row("E", 5, 58),
+      ]),
+    );
+    const { container } = renderWithProviders(<Rating />);
+    const item = async (id: string) =>
+      (await screen.findByRole("link", { name: `Студент ${id}` })).closest("li");
+    const award = async (id: string) =>
+      (await item(id))?.querySelector("[data-award]")?.getAttribute("data-award");
+    expect(await award("A")).toBe("1");
+    expect(await award("B")).toBe("2");
+    expect(await award("C")).toBe("3");
+    expect(await award("D")).toBeUndefined();
+    expect(container.querySelectorAll("[data-award]")).toHaveLength(3);
+    expect((await item("C"))?.innerHTML).toContain("--color-gold)");
+    expect((await item("D"))?.innerHTML).toContain("--color-silver)");
+    // An answer without `frame` (an older API) is a plain avatar, not a failure.
+    expect((await item("E"))?.textContent).toContain("СE");
+  });
+
+  it("gives no award for a place below the podium line", async () => {
+    api.ratings.group.mockResolvedValue(rating([row("A", 1, 45), row("B", 2, 40)]));
+    const { container } = renderWithProviders(<Rating />);
+    await screen.findByRole("link", { name: "Студент A" });
+    expect(container.querySelectorAll("[data-award]")).toHaveLength(0);
+  });
+
   it("keeps equal averages on one step", async () => {
     api.ratings.group.mockResolvedValue(
       rating([row("A", 1, 90), row("B", 1, 90), row("C", 3, 80)]),
@@ -151,7 +184,8 @@ describe("Rating for a student", () => {
     expect(own.textContent).toContain("5 из 3");
     expect(within(own).getByText("Внимание")).toBeTruthy();
     const hidden = screen.getByRole("link", { name: "Студент Z" }).closest("li");
-    expect(hidden?.textContent).toBe("Студент Z");
+    // The name and the initials on the avatar, nothing that tells a result.
+    expect(hidden?.textContent).toBe("СZСтудент Z");
     // No places in this list, so it must not be announced as a numbered one.
     expect(hidden?.parentElement?.tagName).toBe("UL");
     expect(screen.queryByLabelText("Группа")).toBeNull();

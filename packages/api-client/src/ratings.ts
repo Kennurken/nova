@@ -14,8 +14,10 @@ export interface RatingEntry {
   attention: boolean;
   /** A classmate's result that the caller may not see. */
   hidden: boolean;
-  /** A JPEG data URL, for the podium only. */
+  /** A JPEG data URL; null without a photo or when the API does not send it for this row. */
   photo: string | null;
+  /** The worn shop frame (DF7), as `cosmetics.frame` of the profile. Absent in older answers. */
+  frame?: string | null;
 }
 
 export interface GroupRatingOut {

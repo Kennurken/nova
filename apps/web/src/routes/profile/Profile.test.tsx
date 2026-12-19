@@ -79,7 +79,7 @@ describe("Profile", () => {
     const avatar = document.querySelector(
       'span[aria-hidden="true"][translate="no"]',
     ) as HTMLElement;
-    expect(avatar.className).toContain("ring-signal");
+    expect(avatar.className).toContain("--color-gold)");
   });
 
   it("draws no ring and no labels without any cosmetics worn", async () => {

@@ -44,6 +44,9 @@ const textPairs: readonly (readonly [ColorToken, ColorToken])[] = [
   ["soonText", "surface"],
   ["busy", "paper"],
   ["busy", "surface"],
+  // The place number is engraved on the medal.
+  ["silverEdge", "silver"],
+  ["bronzeEdge", "bronze"],
 ];
 
 // Non-text contrast (WCAG 1.4.11): fills, control borders and the focus ring need 3:1.
@@ -60,6 +63,7 @@ const nonTextPairs: readonly (readonly [ColorToken, ColorToken])[] = [
   ["railField", "rail"],
   ["railField", "railRaised"],
   ["planWall", "planCorridor"],
+  ["goldEdge", "gold"],
 ];
 
 // Tokens with no contrast requirement: dividers, hover tints and fills that sit next to
@@ -134,6 +138,20 @@ describe.each(THEMES)("%s gradients", (theme) => {
         "--on-grad-sub",
       ].sort(),
     );
+  });
+});
+
+// A medal or a frame is a bright fill inside a dark edge: at least one shows on any page.
+describe.each(THEMES)("%s metals", (theme) => {
+  const palette = palettes[theme];
+  it.each(["gold", "silver", "bronze"] as const)("%s stands out on the page", (metal) => {
+    for (const page of [palette.paper, palette.surface]) {
+      const best = Math.max(
+        contrastRatio(palette[metal], page),
+        contrastRatio(palette[`${metal}Edge`], page),
+      );
+      expect(best).toBeGreaterThanOrEqual(3);
+    }
   });
 });
 

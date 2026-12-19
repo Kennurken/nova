@@ -3,7 +3,7 @@ import { useLayoutEffect, useRef } from "react";
 import { cx } from "../../lib/cx";
 import { useLocale } from "../../lib/i18n";
 import { animate } from "../../lib/motion";
-import { Avatar } from "../../ui/Avatar";
+import { PlacedAvatar } from "./PlacedAvatar";
 import { oneDecimal, StudentName } from "./parts";
 
 /** Where a step stands (the second place is left of the first), how tall and what it is made of. */
@@ -17,6 +17,8 @@ const PLACES: readonly Step[] = [1, 2, 3];
 
 /** The steps rise third, second, first: one wave that ends on the winner. */
 const RISE_STEP_MS = 60;
+/** The award lands on the avatar when its step has nearly stopped. */
+const AWARD_DELAY_MS = 180;
 
 /**
  * Places one to three as steps of different height, the person standing on theirs. Equal
@@ -47,14 +49,24 @@ export function Podium({
         { duration: "enter", delay: (PLACES.length - 1 - i) * RISE_STEP_MS },
       ),
     );
-    return () => runs.forEach((run) => run?.cancel());
+    const awards = [...list.current.querySelectorAll("[data-award]")].map((award) =>
+      animate(
+        award,
+        [
+          { opacity: 0, translate: "0 -14px", scale: "1.25" },
+          { opacity: 1, translate: "0 0", scale: "1" },
+        ],
+        { duration: "enter", delay: (PLACES.length - 1) * RISE_STEP_MS + AWARD_DELAY_MS },
+      ),
+    );
+    return () => [...runs, ...awards].forEach((run) => run?.cancel());
   }, []);
 
   return (
     <ol
       ref={list}
       aria-label={t("rating.podium")}
-      className="-mx-8 grid max-w-[44rem] grid-cols-3 items-end gap-x-6 stack:mx-0 stack:gap-x-12"
+      className="-mx-8 grid max-w-[44rem] grid-cols-3 pt-12 items-end gap-x-6 stack:mx-0 stack:gap-x-12"
     >
       {PLACES.map((place) => {
         const people = entries.filter((entry) => entry.place === place);
@@ -69,9 +81,8 @@ export function Podium({
                   key={person.student_id}
                   className="relative grid justify-items-center gap-6 text-center"
                 >
-                  <Avatar
-                    name={person.full_name ?? ""}
-                    photo={person.photo}
+                  <PlacedAvatar
+                    entry={person}
                     className={place === 1 ? "w-[72px] stack:w-[88px]" : "w-[56px] stack:w-[72px]"}
                   />
                   <StudentName

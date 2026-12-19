@@ -13,6 +13,7 @@ import { currentTerm } from "../home/HomeHero";
 import { useHomeLoad, useToday } from "../home/useHomeLoad";
 import type { RatingSearch } from "./links";
 import { AttentionMark, oneDecimal, StudentName } from "./parts";
+import { PlacedAvatar } from "./PlacedAvatar";
 import { Podium } from "./Podium";
 
 /** A student's own result: the place, the average, and the mark if there is one. */
@@ -26,20 +27,23 @@ function OwnPlace({ entry, rating }: { entry: RatingEntry; rating: GroupRatingOu
       {entry.place === null ? (
         <p>{t("rating.waitingYours", { min: rating.min_grades })}</p>
       ) : (
-        <dl className="flex flex-wrap gap-x-48 gap-y-12">
-          <div>
-            <dt className="text-small text-sub">{t("rating.yours")}</dt>
-            <dd className="text-page-title font-bold tabular-nums">
-              {t("rating.yoursOf", { place: entry.place, total: rating.entries.length })}
-            </dd>
-          </div>
-          <div>
-            <dt className="text-small text-sub">{t("homeStudent.average")}</dt>
-            <dd className="text-page-title font-bold tabular-nums">
-              {oneDecimal(entry.average ?? 0, locale)}
-            </dd>
-          </div>
-        </dl>
+        <div className="flex items-center gap-20">
+          <PlacedAvatar entry={entry} className="w-[56px]" />
+          <dl className="flex flex-wrap gap-x-48 gap-y-12">
+            <div>
+              <dt className="text-small text-sub">{t("rating.yours")}</dt>
+              <dd className="text-page-title font-bold tabular-nums">
+                {t("rating.yoursOf", { place: entry.place, total: rating.entries.length })}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-small text-sub">{t("homeStudent.average")}</dt>
+              <dd className="text-page-title font-bold tabular-nums">
+                {oneDecimal(entry.average ?? 0, locale)}
+              </dd>
+            </div>
+          </dl>
+        </div>
       )}
       {entry.attention ? (
         <div className="grid justify-items-start gap-12 border-t border-line pt-12">
@@ -65,6 +69,7 @@ function Row({ entry, min }: { entry: RatingEntry; min: number }) {
           <span className="sr-only">{t("rating.place", { place: entry.place })}</span>
         </span>
       )}
+      <PlacedAvatar entry={entry} className="w-[40px]" />
       <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-12 gap-y-4">
         <StudentName entry={entry} />
         {entry.attention ? <AttentionMark /> : null}
@@ -209,7 +214,7 @@ export function Rating({ initial = {}, onSelectionChange, studentId }: RatingPro
               <List
                 className={cx(
                   "grid gap-8 lg:gap-x-12",
-                  me ? "grid-cols-2 lg:grid-cols-3" : "lg:grid-cols-2",
+                  me ? "phone:grid-cols-2 lg:grid-cols-3" : "lg:grid-cols-2",
                 )}
               >
                 {rest.map((entry) => (

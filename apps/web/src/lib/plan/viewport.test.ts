@@ -57,6 +57,17 @@ describe("PlanViewport", () => {
     expect(m.y).toBeCloseTo(before.y + 80_000);
   });
 
+  it("with freePan, zooms out much further than the viewer: flying across open ground", () => {
+    const plain = new PlanViewport({ reduced: () => true });
+    plain.setSize(1000, 500);
+    plain.setContent({ x: 0, y: 0, w: 400, h: 200 });
+    const free = new PlanViewport({ reduced: () => true, freePan: true });
+    free.setSize(1000, 500);
+    free.setContent({ x: 0, y: 0, w: 400, h: 200 });
+    expect(free.minScale).toBeLessThan(plain.minScale);
+    expect(free.minScale).toBeCloseTo(free.fitScale * 0.05);
+  });
+
   it("moves a plan that fits whole: nothing pulls it back to the middle", () => {
     const { viewport } = setup();
     viewport.panBy(150, -90);

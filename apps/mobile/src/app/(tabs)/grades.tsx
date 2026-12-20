@@ -236,7 +236,13 @@ const styles = StyleSheet.create({
   average: { fontFamily: family.heavy, fontSize: 64, lineHeight: 70, letterSpacing: -2 },
   trend: { gap: 10 },
   subject: { borderBottomWidth: 1, overflow: "hidden" },
-  subjectHead: { minHeight: 60, flexDirection: "row", alignItems: "center", gap: 12 },
+  subjectHead: {
+    minHeight: 60,
+    paddingVertical: 12,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+  },
   subjectName: { flex: 1 },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: 8, paddingBottom: 16 },
   chip: {

@@ -71,7 +71,14 @@ export function TabBar({ state, emitter, navigateToTab }: TabBarProps) {
             style={styles.tab}
           >
             <Icon name={icon} color={color[tone]} />
-            <Text variant="label" tone={tone} numberOfLines={1} maxFontSizeMultiplier={1.3}>
+            <Text
+              variant="label"
+              tone={tone}
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.75}
+              maxFontSizeMultiplier={1.3}
+            >
               {t(`mobile.tab.${icon}`)}
             </Text>
           </Pressable>

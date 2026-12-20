@@ -1,7 +1,7 @@
 /** A day as a line down the screen: lessons hang on it, and on today it fills with the clock. */
 import type { LessonOut } from "@nova/api-client";
 import { useEffect } from "react";
-import { StyleSheet, View } from "react-native";
+import { StyleSheet, useWindowDimensions, View } from "react-native";
 import Animated, { useAnimatedStyle, useSharedValue } from "react-native-reanimated";
 import { usePrefs } from "../lib/prefs";
 import { minutesOf, progressOf } from "../lib/time";
@@ -9,6 +9,10 @@ import { shortName } from "../lib/words";
 import { ease } from "./motion";
 import { Plate } from "./Plate";
 import { Text } from "./Text";
+
+/** The column of times grows with the phone's text size, up to this much. */
+const TIME_WIDTH = 50;
+const TIME_SCALE = 1.4;
 
 function Row({
   lesson,
@@ -21,6 +25,7 @@ function Row({
   last: boolean;
 }) {
   const { t, color } = usePrefs();
+  const { fontScale } = useWindowDimensions();
   const past = minute !== null && minute >= minutesOf(lesson.ends_at);
   const current = minute !== null && !past && minute >= minutesOf(lesson.starts_at);
   const share = minute === null ? 0 : progressOf(lesson, minute);
@@ -32,11 +37,23 @@ function Row({
   const left = minute === null ? 0 : minutesOf(lesson.ends_at) - minute;
   return (
     <View style={styles.row}>
-      <View style={styles.times}>
-        <Text variant="strong" tabular tone={past ? "sub" : "ink"}>
+      <View style={{ width: TIME_WIDTH * Math.min(TIME_SCALE, Math.max(1, fontScale)) }}>
+        <Text
+          variant="strong"
+          tabular
+          numberOfLines={1}
+          maxFontSizeMultiplier={TIME_SCALE}
+          tone={past ? "sub" : "ink"}
+        >
           {lesson.starts_at}
         </Text>
-        <Text variant="small" tabular tone="sub">
+        <Text
+          variant="small"
+          tabular
+          numberOfLines={1}
+          maxFontSizeMultiplier={TIME_SCALE}
+          tone="sub"
+        >
           {lesson.ends_at}
         </Text>
       </View>
@@ -92,7 +109,6 @@ export function DayLine({
 
 const styles = StyleSheet.create({
   row: { flexDirection: "row", gap: 10, minHeight: 84 },
-  times: { width: 50 },
   rail: { width: 14, alignItems: "center" },
   line: { position: "absolute", top: 11, bottom: -11, width: 2 },
   lineEnd: { bottom: 18 },

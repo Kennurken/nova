@@ -52,6 +52,8 @@ export function Segmented<T extends string>({
           <Text
             variant="label"
             numberOfLines={1}
+            adjustsFontSizeToFit
+            minimumFontScale={0.75}
             maxFontSizeMultiplier={1.3}
             tone={option.value === value ? "ink" : "sub"}
           >

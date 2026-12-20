@@ -245,6 +245,9 @@ export function createStructureApi(client: ApiClient) {
       client.get<RoomOut[]>("/structure/rooms", { query: query(params) }),
     /** Add a room to a building (`map:edit`). 409 if the name is taken in it. */
     createRoom: (body: RoomIn) => client.post<RoomOut>("/structure/rooms", body),
+    /** Remove a room (`map:edit`). Its lessons keep their grades, just lose the room.
+     * 409 if it has a booking (even a cancelled one): that table needs a room to point at. */
+    deleteRoom: (roomId: string) => client.delete<undefined>(`/structure/rooms/${roomId}`),
     /** When rooms are taken in a term, by anyone's class. */
     listRoomOccupancy: (params: { term_id: string; building_id?: string }) =>
       client.get<RoomSlotOut[]>("/structure/rooms/occupancy", { query: query(params) }),

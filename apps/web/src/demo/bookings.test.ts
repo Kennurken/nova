@@ -154,4 +154,14 @@ describe("demo bookings", () => {
     b.book(teacher, { room_id: "r1", date: "2026-12-17", slot: 2 }, at("08:00"));
     expect(b.free("2026-12-17", 2, 25).map((r) => r.name)).toEqual(["201"]);
   });
+
+  it("flags a room with any booking, cancelled ones included: they're the audit trail", () => {
+    const b = world();
+    expect(b.hasAny("r1")).toBe(false);
+    const mine = b.book(teacher, { room_id: "r1", date: "2026-12-17", slot: 1 }, at("08:00"));
+    expect(b.hasAny("r1")).toBe(true);
+    expect(b.hasAny("r2")).toBe(false);
+    b.cancel(admin, mine.id, at("08:30"));
+    expect(b.hasAny("r1")).toBe(true);
+  });
 });

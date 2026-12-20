@@ -904,6 +904,45 @@ async def test_only_the_admin_adds_a_room(
     assert response.json()["code"] == "forbidden"
 
 
+async def test_deleting_a_room_unlinks_its_lessons_instead_of_losing_them(
+    client: httpx.AsyncClient, fresh: World
+) -> None:
+    """Deletes the campus's own seeded room 101, so this needs its own fresh university:
+    `world` is shared (module-scoped) and other tests still expect that room to exist."""
+    c = fresh.a
+    admin = await fresh.h(client, c.admin)
+    before = (await get(client, admin, f"/structure/lessons/{c.lesson_a1_prog}")).json()
+    assert before["room"] == {
+        "id": str(c.room_101),
+        "name": "101",
+        "building_id": str(c.building),
+        "building_name": "Main A",
+    }
+
+    removed = await client.delete(f"/structure/rooms/{c.room_101}", headers=admin)
+    assert removed.status_code == 204
+
+    # The lesson itself, its subject, group and teacher: all untouched, just no room.
+    after = (await get(client, admin, f"/structure/lessons/{c.lesson_a1_prog}")).json()
+    assert after == {**before, "room": None}
+
+    listed = (await get(client, admin, "/structure/rooms")).json()
+    assert str(c.room_101) not in [r["id"] for r in listed]
+
+    missing = await client.delete(f"/structure/rooms/{uuid.uuid4()}", headers=admin)
+    assert missing.status_code == 404
+
+
+@pytest.mark.parametrize("who", ["rector", "dean_a", "curator_a", "teacher_x", "student_a1"])
+async def test_only_the_admin_deletes_a_room(
+    client: httpx.AsyncClient, world: World, who: str
+) -> None:
+    headers = await world.h(client, getattr(world.a, who))
+    response = await client.delete(f"/structure/rooms/{world.a.room_101}", headers=headers)
+    assert response.status_code == 403
+    assert response.json()["code"] == "forbidden"
+
+
 @pytest.mark.parametrize("who", ["student_a1", "teacher_x", "curator_a", "admin"])
 async def test_room_occupancy_is_whole_and_anonymous(
     client: httpx.AsyncClient, world: World, who: str

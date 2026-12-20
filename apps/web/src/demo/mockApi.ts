@@ -155,9 +155,11 @@ function newRecoveryCodes(): string[] {
 
 /** Rooms added through the editor this session: typed in while drawing, not in the fixture. */
 const extraRooms: Room[] = [];
+/** Rooms removed through the editor this session; `rooms()` always has the seeded ones. */
+const deletedRooms = new Set<string>();
 
 function allRooms(): Room[] {
-  return [...rooms(), ...extraRooms];
+  return [...rooms(), ...extraRooms].filter((r) => !deletedRooms.has(r.id));
 }
 
 const floorPlans = createFloorPlanStore(() => allRooms());
@@ -936,6 +938,23 @@ const DYNAMIC_ROUTES: readonly DynamicRoute[] = [
     const index = extraBuildings.findIndex((b) => b.id === id);
     if (index >= 0) extraBuildings.splice(index, 1);
     renamedBuildings.delete(id);
+    return undefined;
+  }),
+  route("DELETE", "/structure/rooms/:room_id", (params, _body, headers) => {
+    const actor = bearerLogin(headers);
+    if (actor.role !== "university_admin") {
+      throw new MockError(403, "forbidden", "Only the university admin removes a room");
+    }
+    const id = params["room_id"] ?? "";
+    const room = allRooms().find((r) => r.id === id);
+    if (!room) notFound();
+    if (bookings.hasAny(id)) {
+      throw new MockError(409, "room_has_bookings", "The room has bookings and cannot be removed");
+    }
+    floorPlans.unlinkRoom(room.building_id, id);
+    const extraIndex = extraRooms.findIndex((r) => r.id === id);
+    if (extraIndex >= 0) extraRooms.splice(extraIndex, 1);
+    else deletedRooms.add(id);
     return undefined;
   }),
   route("GET", "/structure/groups/:id", (params, _body, headers) => {

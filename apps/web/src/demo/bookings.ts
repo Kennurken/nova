@@ -275,6 +275,11 @@ export function createBookings(
       }
       booking.cancelledAt = now;
     },
+
+    /** Any booking of this room, cancelled ones included: they're the audit trail. */
+    hasAny(roomId: string): boolean {
+      return store.some((b) => b.roomId === roomId);
+    },
   };
 }
 

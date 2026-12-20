@@ -13,6 +13,7 @@ const { structureApi } = vi.hoisted(() => ({
     listFloorPlans: vi.fn(),
     putFloorPlan: vi.fn(),
     createRoom: vi.fn(),
+    deleteRoom: vi.fn(),
   },
 }));
 vi.mock("../../lib/authStore", () => ({ structureApi }));
@@ -123,6 +124,51 @@ describe("MapEditor", () => {
     );
     expect((screen.getByLabelText("Аудитория") as HTMLSelectElement).value).toBe("r103");
     expect((input as HTMLInputElement).value).toBe("");
+  });
+
+  it("deletes a room after confirming; the shape just loses the link", async () => {
+    const user = userEvent.setup();
+    const confirm = vi.spyOn(window, "confirm").mockReturnValue(true);
+    structureApi.deleteRoom.mockResolvedValue(undefined);
+    renderWithProviders(<MapEditor />);
+    await user.click(await screen.findByRole("button", { name: "Аудитория 102" }));
+    await user.click(screen.getByRole("button", { name: "Удалить аудиторию" }));
+    expect(confirm).toHaveBeenCalled();
+    await waitFor(() => expect(structureApi.deleteRoom).toHaveBeenCalledWith("r102"));
+    expect((screen.getByLabelText("Аудитория") as HTMLSelectElement).value).toBe("");
+    expect(screen.queryByRole("option", { name: "102" })).toBeNull();
+    confirm.mockRestore();
+  });
+
+  it("cancelling the confirm keeps the room", async () => {
+    const user = userEvent.setup();
+    const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
+    renderWithProviders(<MapEditor />);
+    await user.click(await screen.findByRole("button", { name: "Аудитория 102" }));
+    await user.click(screen.getByRole("button", { name: "Удалить аудиторию" }));
+    expect(structureApi.deleteRoom).not.toHaveBeenCalled();
+    expect((screen.getByLabelText("Аудитория") as HTMLSelectElement).value).toBe("r102");
+    confirm.mockRestore();
+  });
+
+  it("shows a toast when the room has a booking and keeps it", async () => {
+    const user = userEvent.setup();
+    vi.spyOn(window, "confirm").mockReturnValue(true);
+    structureApi.deleteRoom.mockRejectedValue(new ApiError(409, "room_has_bookings"));
+    renderWithProviders(
+      <>
+        <MapEditor />
+        <Toaster />
+      </>,
+    );
+    await user.click(await screen.findByRole("button", { name: "Аудитория 102" }));
+    await user.click(screen.getByRole("button", { name: "Удалить аудиторию" }));
+    expect(
+      await screen.findByText("На аудиторию есть бронирования — сначала отмените их."),
+    ).toBeTruthy();
+    expect((screen.getByLabelText("Аудитория") as HTMLSelectElement).value).toBe("r102");
+    clearToasts();
+    vi.restoreAllMocks();
   });
 
   it("shows a conflict when the typed room number is already taken", async () => {

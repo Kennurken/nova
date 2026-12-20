@@ -328,3 +328,39 @@ async def test_plans_of_two_universities_do_not_mix(
     assert response.json()["revision"] == 1
     plans_b = (await client.get(plans_path(b.building), headers=admin_b)).json()
     assert [p["shapes"][0]["id"] for p in plans_b] == ["b"]
+
+
+async def test_deleting_a_room_unlinks_it_from_its_stored_floor_plan(
+    client: httpx.AsyncClient, world: World, extra: Extra
+) -> None:
+    """The shape stays put and keeps its id; only the room link drops, so a later save
+    of that floor (with a stale `room_id` still in it) does not fail on a ghost room."""
+    c = world.a
+    admin = await world.h(client, c.admin)
+    saved = await put(client, admin, c.building, 1, body(shape("a", room=c.room_101)))
+    assert saved.is_success
+
+    removed = await client.delete(f"/structure/rooms/{c.room_101}", headers=admin)
+    assert removed.status_code == 204
+
+    plans = (await client.get(plans_path(c.building), headers=admin)).json()
+    plan = next(p for p in plans if p["floor"] == 1)
+    assert plan["shapes"] == [
+        {
+            "id": "a",
+            "kind": "room",
+            "x": 0,
+            "y": 0,
+            "w": 90,
+            "h": 70,
+            "room_id": None,
+            "label": None,
+        }
+    ]
+    assert plan["revision"] == 2  # bumped past the save that still had the room linked
+
+    # Saving the floor again from a stale draft (the old room_id still in it) is a plain
+    # revision conflict now, not the "room of another building" error the dead id would
+    # otherwise cause.
+    stale = await put(client, admin, c.building, 1, body(shape("a", room=c.room_101), revision=1))
+    assert stale.status_code == 409

@@ -359,6 +359,7 @@ export function Inspector({
   onNewRoomNameChange,
   createRoomBusy,
   createRoomError,
+  onDeleteRoom,
   onReorder,
   onDuplicate,
   onRemove,
@@ -376,6 +377,8 @@ export function Inspector({
   onNewRoomNameChange: (name: string) => void;
   createRoomBusy: boolean;
   createRoomError: string | null;
+  /** Removes the room itself, not just this shape's link to it (confirmed first). */
+  onDeleteRoom: (roomId: string) => void;
   onReorder: (direction: 1 | -1) => void;
   onDuplicate: () => void;
   onRemove: () => void;
@@ -418,6 +421,8 @@ export function Inspector({
       </div>
     );
   }
+
+  const roomId = single.room_id;
 
   return (
     <div key={single.id} className="nova-inspector grid gap-12 px-12 pb-12">
@@ -490,6 +495,11 @@ export function Inspector({
           </div>
           {createRoomError ? <p className="text-micro text-busy">{createRoomError}</p> : null}
         </div>
+      ) : null}
+      {isPlace(single) && roomId ? (
+        <SmallButton onClick={() => onDeleteRoom(roomId)} danger>
+          {t("editor.deleteRoom")}
+        </SmallButton>
       ) : null}
       <TextCommitField
         label={t("editor.label")}

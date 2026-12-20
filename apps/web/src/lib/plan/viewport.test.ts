@@ -44,6 +44,19 @@ describe("PlanViewport", () => {
     expect(m.y).toBeCloseTo(500 - 120);
   });
 
+  it("with freePan, nothing holds the plan near the panel at any distance", () => {
+    const viewport = new PlanViewport({ reduced: () => true, freePan: true });
+    viewport.setSize(1000, 500);
+    viewport.setContent({ x: 0, y: 0, w: 400, h: 200 });
+    viewport.fit(false);
+    const before = viewport.toMatrix();
+    viewport.panBy(-50_000, 80_000);
+    const m = viewport.toMatrix();
+    // Moved by the full delta: no clamp pulled it back toward the content.
+    expect(m.x).toBeCloseTo(before.x - 50_000);
+    expect(m.y).toBeCloseTo(before.y + 80_000);
+  });
+
   it("moves a plan that fits whole: nothing pulls it back to the middle", () => {
     const { viewport } = setup();
     viewport.panBy(150, -90);

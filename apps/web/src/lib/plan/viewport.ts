@@ -42,6 +42,8 @@ export interface ViewportOptions {
   canPan?: (event: PointerEvent) => boolean;
   /** Open every floor whole, even in a tall panel (the editor). */
   alwaysFit?: boolean;
+  /** No edge to hold the plan near the panel: it can be dragged anywhere (the editor, building from scratch). */
+  freePan?: boolean;
 }
 
 /** Apple's projection: where a flick at `velocity` px/ms comes to rest, in px. */
@@ -211,6 +213,7 @@ export class PlanViewport {
    * not covered, so a floor can be moved up from under a sheet.
    */
   private limits(k: number, axis: "x" | "y") {
+    if (this.options.freePan) return { min: -Infinity, max: Infinity };
     const start = axis === "x" ? this.content.x : this.content.y;
     const size = axis === "x" ? this.content.w : this.content.h;
     const inset = axis === "y" ? Math.min(this.insetBottom, this.height * 0.8) : 0;

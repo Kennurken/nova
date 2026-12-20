@@ -164,7 +164,9 @@ describe("MapEditor", () => {
     await user.click(await screen.findByRole("button", { name: "Аудитория 102" }));
     await user.click(screen.getByRole("button", { name: "Удалить аудиторию" }));
     expect(
-      await screen.findByText("На аудиторию есть бронирования — сначала отмените их."),
+      await screen.findByText(
+        "На аудиторию есть бронирования, даже отменённые — их нельзя стереть, поэтому удалить аудиторию нельзя.",
+      ),
     ).toBeTruthy();
     expect((screen.getByLabelText("Аудитория") as HTMLSelectElement).value).toBe("r102");
     clearToasts();

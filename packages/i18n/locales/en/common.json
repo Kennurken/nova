@@ -785,7 +785,7 @@
     "newRoomTaken": "This building already has a room by that name.",
     "deleteRoom": "Delete room",
     "deleteRoomConfirm": "Delete room \"{name}\"? Lessons and grades stay; they'll just show no room.",
-    "deleteRoomHasBookings": "The room has bookings — cancel them first.",
+    "deleteRoomHasBookings": "The room has bookings, cancelled ones included — those can't be erased, so the room can't be removed.",
     "label": "Label",
     "area": "Area {area} m²",
     "raise": "Up",

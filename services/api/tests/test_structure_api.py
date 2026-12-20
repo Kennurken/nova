@@ -18,6 +18,7 @@ import httpx
 import pytest
 from fastapi import FastAPI
 from sqlalchemy import text
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncEngine
 
 from app.main import create_app
@@ -706,13 +707,36 @@ async def test_everyone_reads_the_directory(
     assert [d["code"] for d in only_fit.json()] == ["CS"]
     assert (await get(client, h, f"/structure/departments?faculty_id={uuid.uuid4()}")).json() == []
     buildings = (await get(client, h, "/structure/buildings")).json()
-    assert buildings == [{"id": str(c.building), "name": "Main A"}]
+    assert buildings == [{"id": str(c.building), "name": "Main A", "maps_url": None}]
     rooms = (await get(client, h, "/structure/rooms")).json()
     assert rooms == [
         {"id": str(c.room_101), "building_id": str(c.building), "name": "101", "capacity": None}
     ]
     assert len((await get(client, h, f"/structure/rooms?building_id={c.building}")).json()) == 1
     assert (await get(client, h, f"/structure/rooms?building_id={uuid.uuid4()}")).json() == []
+
+
+async def test_building_shows_its_own_map_link(
+    client: httpx.AsyncClient, app_engine: AsyncEngine, owner_engine: AsyncEngine
+) -> None:
+    w = await make_world(app_engine, owner_engine, second=True)
+    assert w.b is not None
+    link = "https://2gis.kz/kyzylorda/geo/70000001062457313"
+    save = text("UPDATE buildings SET maps_url = :url WHERE id = :id")
+    async with app_engine.begin() as conn:
+        await set_tenant(conn, w.a.university_id)
+        await conn.execute(save, {"url": link, "id": w.a.building})
+
+    own = (await get(client, await w.h(client, w.a.student_a1), "/structure/buildings")).json()
+    assert own == [{"id": str(w.a.building), "name": "Main A", "maps_url": link}]
+    other = (await get(client, await w.h(client, w.b.student_a1), "/structure/buildings")).json()
+    assert other == [{"id": str(w.b.building), "name": "Main B", "maps_url": None}]
+
+    # The link ends up in an `href`: anything but https is refused by the database.
+    async with app_engine.connect() as conn:
+        await set_tenant(conn, w.a.university_id)
+        with pytest.raises(IntegrityError):
+            await conn.execute(save, {"url": "javascript:alert(1)", "id": w.a.building})
 
 
 @pytest.mark.parametrize("who", ["student_a1", "teacher_x", "curator_a", "admin"])

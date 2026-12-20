@@ -120,12 +120,16 @@ describe("GradeCell", () => {
     await user.type(reasonInput, "исправил ошибку");
     await user.click(screen.getByRole("button", { name: "Сохранить" }));
 
-    await vi.waitFor(() =>
-      expect(gradesApi.setClassGrade).toHaveBeenLastCalledWith("student1", "lesson1", {
-        held_on: "2026-11-12",
-        points: 95,
-        reason: "исправил ошибку",
-      }),
+    // vi.waitFor defaults to 1 s, unlike Testing Library's waitFor (raised in test/setup.ts):
+    // under a busy full suite that's too tight, so it gets the same longer timeout here.
+    await vi.waitFor(
+      () =>
+        expect(gradesApi.setClassGrade).toHaveBeenLastCalledWith("student1", "lesson1", {
+          held_on: "2026-11-12",
+          points: 95,
+          reason: "исправил ошибку",
+        }),
+      { timeout: 5_000 },
     );
   });
 
@@ -214,8 +218,13 @@ describe("GradeCell", () => {
       points: 85,
     });
     // The save resolves asynchronously; focus returns once the cell is back in view mode.
-    await vi.waitFor(() =>
-      expect(document.activeElement).toBe(screen.getByRole("button", { name: /^Баллы за 12\.11/ })),
+    // vi.waitFor's 1 s default is too tight under a busy full suite (see the earlier case).
+    await vi.waitFor(
+      () =>
+        expect(document.activeElement).toBe(
+          screen.getByRole("button", { name: /^Баллы за 12\.11/ }),
+        ),
+      { timeout: 5_000 },
     );
   });
 

@@ -95,6 +95,8 @@ export interface LessonOut {
 export interface BuildingOut {
   id: string;
   name: string;
+  /** Link to the building on a maps service (2GIS), for the "exact address" link on the campus map. */
+  maps_url: string | null;
 }
 
 export interface RoomOut {

@@ -488,6 +488,7 @@
   "map": {
     "title": "Map",
     "lede": "Where a room is and whether it is free now, by the timetable.",
+    "exactAddress": "Exact address",
     "planTitle": "Plan: {building}, floor {floor}",
     "searchLabel": "Room number",
     "searchHint": "For example 204 or L2",

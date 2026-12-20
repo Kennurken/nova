@@ -850,6 +850,60 @@ async def test_only_the_admin_deletes_a_building(
     assert response.json()["code"] == "forbidden"
 
 
+async def test_university_admin_adds_a_room(client: httpx.AsyncClient, world: World) -> None:
+    c = world.a
+    admin = await world.h(client, c.admin)
+    created = await client.post(
+        "/structure/rooms",
+        headers=admin,
+        json={"building_id": str(c.building), "name": "205", "capacity": 40},
+    )
+    assert created.status_code == 201
+    out = created.json()
+    assert out["name"] == "205"
+    assert out["building_id"] == str(c.building)
+    assert out["capacity"] == 40
+    assert uuid.UUID(out["id"])
+    listed = (await get(client, admin, f"/structure/rooms?building_id={c.building}")).json()
+    assert {
+        "id": out["id"],
+        "building_id": str(c.building),
+        "name": "205",
+        "capacity": 40,
+    } in listed
+
+    # Already there, by name, in that building.
+    dup = await client.post(
+        "/structure/rooms", headers=admin, json={"building_id": str(c.building), "name": "101"}
+    )
+    assert dup.status_code == 409
+    assert dup.json()["code"] == "conflict"
+
+    missing = await client.post(
+        "/structure/rooms", headers=admin, json={"building_id": str(uuid.uuid4()), "name": "X"}
+    )
+    assert missing.status_code == 404
+
+    bad = await client.post(
+        "/structure/rooms", headers=admin, json={"building_id": str(c.building), "name": ""}
+    )
+    assert bad.status_code == 422
+
+
+@pytest.mark.parametrize("who", ["rector", "dean_a", "curator_a", "teacher_x", "student_a1"])
+async def test_only_the_admin_adds_a_room(
+    client: httpx.AsyncClient, world: World, who: str
+) -> None:
+    headers = await world.h(client, getattr(world.a, who))
+    response = await client.post(
+        "/structure/rooms",
+        headers=headers,
+        json={"building_id": str(world.a.building), "name": "X"},
+    )
+    assert response.status_code == 403
+    assert response.json()["code"] == "forbidden"
+
+
 @pytest.mark.parametrize("who", ["student_a1", "teacher_x", "curator_a", "admin"])
 async def test_room_occupancy_is_whole_and_anonymous(
     client: httpx.AsyncClient, world: World, who: str

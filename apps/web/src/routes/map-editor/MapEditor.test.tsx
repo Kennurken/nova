@@ -12,6 +12,7 @@ const { structureApi } = vi.hoisted(() => ({
     listRooms: vi.fn(),
     listFloorPlans: vi.fn(),
     putFloorPlan: vi.fn(),
+    createRoom: vi.fn(),
   },
 }));
 vi.mock("../../lib/authStore", () => ({ structureApi }));
@@ -108,6 +109,29 @@ describe("MapEditor", () => {
     await user.click(await screen.findByRole("button", { name: "Аудитория 102" }));
     expect(screen.getByText("Все аудитории корпуса на плане.")).toBeTruthy();
     expect((screen.getByLabelText("Аудитория") as HTMLSelectElement).value).toBe("r102");
+  });
+
+  it("types a room number that isn't in the directory yet: creates it and links it", async () => {
+    const user = userEvent.setup();
+    structureApi.createRoom.mockResolvedValue({ id: "r103", building_id: B, name: "103" });
+    renderWithProviders(<MapEditor />);
+    await user.click(await screen.findByRole("button", { name: "Аудитория 102" }));
+    const input = screen.getByPlaceholderText("Новый номер аудитории");
+    await user.type(input, "103{Enter}");
+    await waitFor(() =>
+      expect(structureApi.createRoom).toHaveBeenCalledWith({ building_id: B, name: "103" }),
+    );
+    expect((screen.getByLabelText("Аудитория") as HTMLSelectElement).value).toBe("r103");
+    expect((input as HTMLInputElement).value).toBe("");
+  });
+
+  it("shows a conflict when the typed room number is already taken", async () => {
+    const user = userEvent.setup();
+    structureApi.createRoom.mockRejectedValue(new ApiError(409, "conflict"));
+    renderWithProviders(<MapEditor />);
+    await user.click(await screen.findByRole("button", { name: "Аудитория 102" }));
+    await user.type(screen.getByPlaceholderText("Новый номер аудитории"), "101{Enter}");
+    expect(await screen.findByText("Такая аудитория уже есть в этом корпусе.")).toBeTruthy();
   });
 
   it("says when someone else saved first and keeps the edits", async () => {

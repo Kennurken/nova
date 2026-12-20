@@ -113,6 +113,13 @@ export interface RoomOut {
   capacity?: number | null;
 }
 
+/** A new room to add (`map:edit`, the university admin). 409 if the name is taken in the building. */
+export interface RoomIn {
+  building_id: string;
+  name: string;
+  capacity?: number | null;
+}
+
 /**
  * A room taken by the timetable at some time of the week. Unlike `LessonOut` it covers the
  * whole university for every role, so it does not say whose class it is.
@@ -236,6 +243,8 @@ export function createStructureApi(client: ApiClient) {
       client.delete<undefined>(`/structure/buildings/${buildingId}`),
     listRooms: (params: { building_id?: string; limit?: number; offset?: number } = {}) =>
       client.get<RoomOut[]>("/structure/rooms", { query: query(params) }),
+    /** Add a room to a building (`map:edit`). 409 if the name is taken in it. */
+    createRoom: (body: RoomIn) => client.post<RoomOut>("/structure/rooms", body),
     /** When rooms are taken in a term, by anyone's class. */
     listRoomOccupancy: (params: { term_id: string; building_id?: string }) =>
       client.get<RoomSlotOut[]>("/structure/rooms/occupancy", { query: query(params) }),

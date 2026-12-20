@@ -56,6 +56,7 @@ import {
   type Group,
   type Lesson,
   type MilestoneKind,
+  type Room,
 } from "./university";
 import { verifyCode } from "./totp";
 
@@ -152,7 +153,14 @@ function newRecoveryCodes(): string[] {
   return codes;
 }
 
-const floorPlans = createFloorPlanStore(() => rooms());
+/** Rooms added through the editor this session: typed in while drawing, not in the fixture. */
+const extraRooms: Room[] = [];
+
+function allRooms(): Room[] {
+  return [...rooms(), ...extraRooms];
+}
+
+const floorPlans = createFloorPlanStore(() => allRooms());
 /** Buildings added through the editor this session; `buildings()` only knows ones with rooms. */
 const extraBuildings: { id: string; name: string; maps_url: string | null }[] = [];
 /** Renames this session gave a building `buildings()` or `extraBuildings` already had. */
@@ -446,7 +454,7 @@ const ROUTES: Record<string, Handler> = {
   "GET /structure/rooms": (_body, headers, url) => {
     bearerLogin(headers);
     const building = url.searchParams.get("building_id");
-    return rooms()
+    return allRooms()
       .filter((room) => !building || room.building_id === building)
       .map(({ id, building_id, name, capacity }) => ({
         id,
@@ -454,6 +462,33 @@ const ROUTES: Record<string, Handler> = {
         name,
         capacity: capacity ?? null,
       }));
+  },
+
+  "POST /structure/rooms": (body, headers) => {
+    const actor = bearerLogin(headers);
+    if (actor.role !== "university_admin") {
+      throw new MockError(403, "forbidden", "Only the university admin adds a room");
+    }
+    const buildingId = typeof body["building_id"] === "string" ? body["building_id"] : "";
+    const building = allBuildings().find((b) => b.id === buildingId);
+    if (!building) notFound();
+    const name = typeof body["name"] === "string" ? body["name"].trim() : "";
+    if (!name || name.length > 32) {
+      throw new MockError(422, "validation_error", "name must be 1..32 characters");
+    }
+    const capacity = typeof body["capacity"] === "number" ? body["capacity"] : null;
+    if (allRooms().some((r) => r.building_id === buildingId && r.name === name)) {
+      throw new MockError(409, "conflict", "A room with this name exists in the building");
+    }
+    const created: Room = {
+      id: crypto.randomUUID(),
+      building_id: buildingId,
+      building_name: building.name,
+      name,
+      capacity,
+    };
+    extraRooms.push(created);
+    return { id: created.id, building_id: buildingId, name, capacity };
   },
 
   // DF2, DF10: the pair grid, a day's occupancy, free rooms by seats, one's own bookings.
@@ -891,7 +926,7 @@ const DYNAMIC_ROUTES: readonly DynamicRoute[] = [
     }
     const id = params["building_id"] ?? "";
     if (!allBuildings().some((b) => b.id === id)) notFound();
-    if (rooms().some((r) => r.building_id === id)) {
+    if (allRooms().some((r) => r.building_id === id)) {
       throw new MockError(
         409,
         "building_has_rooms",

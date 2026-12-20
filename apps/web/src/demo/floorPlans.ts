@@ -151,5 +151,22 @@ export function createFloorPlanStore(allRooms: () => readonly RoomOut[]) {
       );
       return structuredClone(saved);
     },
+
+    /** A deleted room: unlink it everywhere on this building's stored floors. */
+    unlinkRoom(buildingId: string, roomId: string): void {
+      const list = of(buildingId);
+      let changed = false;
+      const updated = list.map((plan) => {
+        if (!plan.shapes.some((s) => s.room_id === roomId)) return plan;
+        changed = true;
+        return {
+          ...plan,
+          shapes: plan.shapes.map((s) => (s.room_id === roomId ? { ...s, room_id: null } : s)),
+          revision: plan.revision + 1,
+          updated_at: new Date().toISOString(),
+        };
+      });
+      if (changed) plans.set(buildingId, updated);
+    },
   };
 }

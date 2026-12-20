@@ -675,6 +675,79 @@ describe("demoFetch buildings (add, rename, delete)", () => {
   });
 });
 
+describe("demoFetch rooms (create, delete)", () => {
+  interface RoomRow {
+    id: string;
+    building_id: string;
+    name: string;
+    capacity: number | null;
+  }
+
+  it("creates and deletes a room, even a seeded one with lessons on it", async () => {
+    const admin = await signIn("demo.admin");
+    const buildings = (await json(await get("/structure/buildings", admin))) as unknown as {
+      id: string;
+      name: string;
+    }[];
+    const main = required(
+      buildings.find((b) => b.name === "Главный корпус"),
+      "the main building",
+    );
+    const created = await send("POST", "/structure/rooms", admin, {
+      building_id: main.id,
+      name: "999",
+      capacity: 20,
+    });
+    expect(created.status).toBe(200);
+    const room = created.body as RoomRow;
+    const removed = await send("DELETE", `/structure/rooms/${room.id}`, admin);
+    expect(removed.status).toBe(204);
+    const listed = (await json(await get("/structure/rooms", admin))) as unknown as RoomRow[];
+    expect(listed.some((r) => r.id === room.id)).toBe(false);
+
+    // A seeded room with lessons on it: those keep their grades, so deleting it is not blocked.
+    const seeded = required(
+      listed.find((r) => r.name === "101"),
+      "the seeded room 101",
+    );
+    const removedSeeded = await send("DELETE", `/structure/rooms/${seeded.id}`, admin);
+    expect(removedSeeded.status).toBe(204);
+    const listedAfter = (await json(await get("/structure/rooms", admin))) as unknown as RoomRow[];
+    expect(listedAfter.some((r) => r.id === seeded.id)).toBe(false);
+
+    const missing = await send("DELETE", "/structure/rooms/no-such-id", admin);
+    expect(missing.status).toBe(404);
+  });
+
+  it("refuses a non-admin, and refuses a room with a booking, cancelled or not", async () => {
+    const admin = await signIn("demo.admin");
+    const student = await signIn("st.se241.01");
+    const forbidden = await send("DELETE", "/structure/rooms/whatever", student);
+    expect(forbidden.status).toBe(403);
+
+    const date = new Date(Date.now() + 2 * 86_400_000).toISOString().slice(0, 10);
+    const free = (await json(
+      await get(`/bookings/free?date=${date}&slot=1&seats=1`, admin),
+    )) as unknown as { room_id: string }[];
+    const roomId = required(free[0], "a free room").room_id;
+    const booked = await send("POST", "/bookings", admin, {
+      room_id: roomId,
+      date,
+      slot: 1,
+      purpose: "test",
+    });
+    expect(booked.status).toBe(200);
+    const blocked = await send("DELETE", `/structure/rooms/${roomId}`, admin);
+    expect(blocked.status).toBe(409);
+    expect(blocked.body).toMatchObject({ code: "room_has_bookings" });
+
+    const bookingId = (booked.body as { id: string }).id;
+    expect((await send("DELETE", `/bookings/${bookingId}`, admin)).status).toBe(204);
+    const stillBlocked = await send("DELETE", `/structure/rooms/${roomId}`, admin);
+    expect(stillBlocked.status).toBe(409);
+  });
+});
+
 describe("student profiles (DF5)", () => {
   interface Seen {
     student_id: string;

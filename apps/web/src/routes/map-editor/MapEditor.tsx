@@ -455,6 +455,25 @@ export function MapEditor() {
     }
   }
 
+  async function deleteRoomAndUnlink(roomId: string) {
+    const room = rooms.find((r) => r.id === roomId);
+    if (!room) return;
+    if (!window.confirm(t("editor.deleteRoomConfirm", { name: room.name }))) return;
+    try {
+      await structureApi.deleteRoom(roomId);
+      setRooms((all) => all.filter((r) => r.id !== roomId));
+      update((d) => {
+        const shape = d.shapes.find((s) => s.room_id === roomId);
+        return shape ? linkRoom(d, shape.id, null) : d;
+      });
+    } catch (error) {
+      const status = error instanceof ApiError ? error.status : 0;
+      toast(status === 409 ? t("editor.deleteRoomHasBookings") : t("error.generic"), {
+        key: "room-delete-error",
+      });
+    }
+  }
+
   function leaveGuard(event: React.MouseEvent) {
     if (dirty && !window.confirm(t("editor.leave"))) event.preventDefault();
   }
@@ -778,6 +797,7 @@ export function MapEditor() {
             onNewRoomNameChange={setNewRoomName}
             createRoomBusy={createRoomBusy}
             createRoomError={createRoomError}
+            onDeleteRoom={deleteRoomAndUnlink}
             onReorder={(direction) => {
               const id = ids[0];
               if (id) update((d) => reorder(d, id, direction));

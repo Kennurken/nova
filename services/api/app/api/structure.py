@@ -11,7 +11,7 @@ from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends, Query, Request, status
 from pydantic import BaseModel, ConfigDict, Field
-from sqlalchemy import Row, Select, select
+from sqlalchemy import Row, Select, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -19,6 +19,7 @@ from app.auth.deps import Principal, TenantSession
 from app.auth.models import User
 from app.auth.permissions import Permission, permit
 from app.auth.realm import USERS, ClientInfo, audit
+from app.bookings.models import RoomBooking
 from app.db.models import Building
 from app.errors import ApiError, ErrorBody
 from app.grades.models import Grade
@@ -27,6 +28,7 @@ from app.structure.models import (
     CODE_MAX,
     Department,
     Faculty,
+    FloorPlan,
     GroupMember,
     Lesson,
     Room,
@@ -306,6 +308,61 @@ async def create_room(
         name=room.name,
     )
     return RoomOut(id=room.id, building_id=room.building_id, name=room.name, capacity=room.capacity)
+
+
+@router.delete(
+    "/rooms/{room_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    responses={404: {"model": ErrorBody}, 409: {"model": ErrorBody}},
+    summary="Remove a room (university admin, audited)",
+)
+async def delete_room(
+    room_id: uuid.UUID, user: MapEditor, db: TenantSession, request: Request
+) -> None:
+    """Its lessons keep their grades and schedule entry, just lose the room. A room with
+    any booking (even a cancelled one, kept for the audit trail) cannot be made to lose
+    it, so that refuses outright instead of the database silently dropping the row."""
+    room = (
+        await db.execute(select(Room).where(Room.id == room_id).with_for_update())
+    ).scalar_one_or_none()
+    if room is None:
+        raise NOT_FOUND
+    if await db.scalar(select(RoomBooking.id).where(RoomBooking.room_id == room.id).limit(1)):
+        raise ApiError(409, "room_has_bookings", "The room has bookings and cannot be removed")
+
+    # Hold the building steady while shapes that point at this room are unlinked below,
+    # the same lock a floor-plan save takes (app/api/floor_plans.py).
+    await db.execute(
+        select(Building.id).where(Building.id == room.building_id).with_for_update(key_share=True)
+    )
+    plans = await db.execute(select(FloorPlan).where(FloorPlan.building_id == room.building_id))
+    now = datetime.now(UTC)
+    for plan in plans.scalars():
+        shapes = [
+            {**shape, "room_id": None} if shape.get("room_id") == str(room.id) else shape
+            for shape in plan.shapes
+        ]
+        if shapes != plan.shapes:
+            plan.shapes = shapes
+            plan.revision += 1
+            plan.updated_at = now
+            plan.updated_by = user.account_id
+
+    lessons = await db.execute(update(Lesson).where(Lesson.room_id == room.id).values(room_id=None))
+    audit(
+        db,
+        USERS,
+        "room_deleted",
+        ClientInfo.of(request),
+        actor_id=user.account_id,
+        actor_kind="user",
+        room_id=str(room.id),
+        building_id=str(room.building_id),
+        name=room.name,
+        lessons_unlinked=int(getattr(lessons, "rowcount", 0) or 0),
+    )
+    await db.delete(room)
+    await db.flush()
 
 
 class RoomSlotOut(BaseModel):

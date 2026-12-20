@@ -286,3 +286,20 @@ async def test_a_pair_that_is_over(
             f"/bookings/{today['id']}", headers=await world.h(client, getattr(world.a, who))
         )
         assert (response.status_code, response.json()["code"]) == (409, "booking_past"), who
+
+
+async def test_a_room_with_a_booking_refuses_deletion_even_cancelled(
+    client: httpx.AsyncClient, world: World, room_202: uuid.UUID
+) -> None:
+    """A cancelled booking is the audit trail: the room still can't be made to lose it."""
+    admin = await world.h(client, world.a.admin)
+    booked = await book(client, world, "admin", room_202, TUESDAY)
+    assert booked.status_code == 201, booked.text
+
+    refused = await client.delete(f"/structure/rooms/{room_202}", headers=admin)
+    assert (refused.status_code, refused.json()["code"]) == (409, "room_has_bookings")
+
+    cancelled = await client.delete(f"/bookings/{booked.json()['id']}", headers=admin)
+    assert cancelled.status_code == 204
+    still_refused = await client.delete(f"/structure/rooms/{room_202}", headers=admin)
+    assert (still_refused.status_code, still_refused.json()["code"]) == (409, "room_has_bookings")

@@ -1,0 +1,34 @@
+{
+  "mobile": {
+    "tab": {
+      "today": "Today",
+      "schedule": "Schedule",
+      "grades": "Grades",
+      "more": "More"
+    },
+    "signIn": {
+      "lede": "Use the same login and password as on the Nova site.",
+      "showPassword": "Show password",
+      "hidePassword": "Hide password",
+      "finishOnWeb": "The first sign-in and the second factor are set up on the site for now. Sign in there, then come back."
+    },
+    "role": {
+      "title": "The app is for students for now",
+      "text": "Your cabinet is open on the Nova site. The teacher's schedule and journal will come here later."
+    },
+    "room": "room",
+    "noRoom": "no room",
+    "next": "Next lesson",
+    "dayOn": "{day}, {date}",
+    "lessons": "Lessons",
+    "floor": "floor {floor}",
+    "average": "Average points",
+    "history": "Grade history",
+    "historySet": "Set: {points}",
+    "historyChanged": "Corrected: was {previous}, now {points}",
+    "close": "Close",
+    "signOutHint": "You will be signed out on this phone.",
+    "refreshFailed": "Could not refresh. You see the earlier data.",
+    "tomorrow": "Tomorrow"
+  }
+}

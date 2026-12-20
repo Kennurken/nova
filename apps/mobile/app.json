@@ -1,0 +1,38 @@
+{
+  "expo": {
+    "name": "Nova",
+    "slug": "nova",
+    "scheme": "nova",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "automatic",
+    "backgroundColor": "#10171E",
+    "ios": { "bundleIdentifier": "kz.nova.app", "supportsTablet": false },
+    "android": {
+      "package": "kz.nova.app",
+      "adaptiveIcon": {
+        "backgroundColor": "#1F5BD8",
+        "foregroundImage": "./assets/icon-foreground.png",
+        "monochromeImage": "./assets/icon-foreground.png"
+      },
+      "predictiveBackGestureEnabled": true,
+      "allowBackup": false
+    },
+    "plugins": [
+      "expo-router",
+      ["expo-secure-store", { "faceIDPermission": false }],
+      "expo-font",
+      "expo-localization",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/icon-foreground.png",
+          "backgroundColor": "#1F5BD8",
+          "imageWidth": 220
+        }
+      ]
+    ],
+    "experiments": { "typedRoutes": false }
+  }
+}

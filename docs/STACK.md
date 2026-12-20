@@ -39,6 +39,19 @@ Ruling (2026-11-12): стек подтверждён.
 4. Списки студентов виртуализированы (тысячи строк без лагов).
 5. Бюджет производительности в CI (шаг D0, Lighthouse CI): LCP < 2,5 с (решение 2026-11-29; цель 2 с на главных экранах остаётся для волны 4), TBT < 200 мс (лабораторная замена INP, сам INP < 200 мс проверяем на живых пользователях), размер бандла веба < 350 КБ gzip целиком и JS < 170 КБ на старте (решение 2026-12-17).
 
+## Зависимости мобилки (`apps/mobile`, шаг M0)
+
+| Пакет | Зачем |
+|:---|:---|
+| `expo` 58, `react-native` 0.88, `expo-router` | каркас и маршруты по файлам |
+| `react-native-reanimated`, `react-native-worklets`, `react-native-gesture-handler` | анимации и жесты на потоке интерфейса; «уменьшить движение» системы соблюдается |
+| `react-native-svg`, `expo-linear-gradient` | график, иконки, фон карточки следующей пары |
+| `expo-secure-store` | refresh-токен, язык и тема |
+| `expo-haptics`, `expo-localization`, `expo-splash-screen`, `expo-system-ui`, `expo-status-bar`, `expo-font`, `expo-constants`, `expo-linking`, `react-native-screens`, `react-native-safe-area-context` | отклик, язык телефона, заставка, системные панели, то, что нужно маршрутам |
+| `@expo-google-fonts/golos-text` | Golos Text файлами в сборке (OFL-1.1), без обращения к Google Fonts |
+
+Все модули есть в Expo Go. Адрес API задаёт `EXPO_PUBLIC_API_URL` при сборке. Без сервера: `pnpm --filter @nova/mobile demo-api` отдаёт демо-вуз веба на `localhost:8000`. На Windows APK собирает `apps/mobile/scripts/android-build.sh`: путь внутри `node_modules` pnpm слишком длинный для `ninja`.
+
 ## Зависимости веба (`apps/web`, шаг U0)
 
 | Пакет | Зачем |

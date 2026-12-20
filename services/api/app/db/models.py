@@ -1,6 +1,6 @@
 """Tables of step B0: the tenant registry and one example tenant table."""
 
-from sqlalchemy import String, UniqueConstraint
+from sqlalchemy import CheckConstraint, String, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base, TenantMixin, TimestampMixin, UuidPkMixin
@@ -31,9 +31,13 @@ class Building(UuidPkMixin, TenantMixin, TimestampMixin, Base):
         UniqueConstraint("university_id", "name"),
         # Target of tenant-consistent foreign keys: (university_id, building_id).
         UniqueConstraint("university_id", "id", name="uq_buildings_tenant_id"),
+        # The link goes into an `href` on the campus map.
+        CheckConstraint("maps_url LIKE 'https://%'", name="maps_url_https"),
     )
 
     name: Mapped[str] = mapped_column(String(255))
+    # The building's point on a public map (2GIS); NULL: not set, the map shows no link.
+    maps_url: Mapped[str | None] = mapped_column(String(512), nullable=True)
 
 
 # Register the auth (B1), structure (B2), grades (B3), leads (DEMO-B5), profiles (DF5),

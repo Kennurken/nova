@@ -83,6 +83,7 @@ class DepartmentOut(BaseModel):
 class BuildingOut(BaseModel):
     id: uuid.UUID
     name: str
+    maps_url: str | None = None  # https link to its point on a public map; null when not set
 
 
 class RoomOut(BaseModel):
@@ -125,9 +126,12 @@ async def list_buildings(
     user: DirectoryReader, db: TenantSession, limit: Limit = 200, offset: Offset = 0
 ) -> list[BuildingOut]:
     rows = await db.execute(
-        select(Building.id, Building.name).order_by(Building.name).limit(limit).offset(offset)
+        select(Building.id, Building.name, Building.maps_url)
+        .order_by(Building.name)
+        .limit(limit)
+        .offset(offset)
     )
-    return [BuildingOut(id=r.id, name=r.name) for r in rows]
+    return [BuildingOut(id=r.id, name=r.name, maps_url=r.maps_url) for r in rows]
 
 
 @router.get("/rooms", summary="Rooms, optionally of one building")

@@ -147,4 +147,16 @@ describe("SignIn", () => {
     await vi.waitFor(() => expect(navigate).toHaveBeenCalledWith({ to: "/" }));
     expect(settleSignIn).toHaveBeenCalledTimes(1);
   });
+
+  it("shows its own message for a blank field instead of the browser's own-language one", async () => {
+    const user = userEvent.setup();
+    renderWithProviders(<SignIn />);
+    await user.type(screen.getByLabelText(/^Вуз/), "demo");
+    await user.type(screen.getByLabelText(/^Логин или ИИН/), "t.aliyeva");
+    // Password left blank.
+    await user.click(screen.getByRole("button", { name: "Войти" }));
+
+    expect(await screen.findByText("Заполните все поля.")).toBeTruthy();
+    expect(authApi.signIn).not.toHaveBeenCalled();
+  });
 });

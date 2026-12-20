@@ -9,23 +9,34 @@ const DEMO_MODE = (import.meta.env.VITE_DEMO as string | undefined) === "1";
 const RoomPanel = DEMO_MODE
   ? lazy(withReload(() => import("./RoomPanel").then((m) => ({ default: m.RoomPanel }))))
   : null;
+const ParticleStage = DEMO_MODE ? null : lazy(withReload(() => import("../../ui/ParticleStage")));
 
-/** Left half from 900 px: the brand moment, and in the demo build the live room plate. */
+/** Left half from 900 px: the brand moment, and in the demo build the live room plate. Outside
+ * it (the real build) there is no live plate to show, so the N mark fills the space instead
+ * (DSN-053 found this panel reading as empty/half-loaded on the real build otherwise). */
 function Panel() {
   const { t } = useLocale();
   return (
     <div
       aria-hidden="true"
-      className="relative hidden flex-col justify-between gap-32 overflow-hidden bg-[image:var(--grad-quiet)] animate-grad-drift px-48 py-48 text-on-grad stack:flex"
+      className="relative hidden flex-col gap-32 overflow-hidden bg-[image:var(--grad-quiet)] animate-grad-drift px-48 py-48 text-on-grad stack:flex"
     >
       <div className="relative grid max-w-[34ch] gap-12">
         <h2 className="text-login-title font-bold text-balance">{t("signIn.side.title")}</h2>
         <p className="text-on-grad-sub">{t("signIn.side.lede")}</p>
       </div>
       {RoomPanel ? (
-        <Suspense fallback={null}>
-          <RoomPanel />
-        </Suspense>
+        <div className="mt-auto">
+          <Suspense fallback={null}>
+            <RoomPanel />
+          </Suspense>
+        </div>
+      ) : ParticleStage ? (
+        <div className="grid grow place-items-center">
+          <Suspense fallback={null}>
+            <ParticleStage words={["N"]} dots={420} tone="onGradient" className="size-full" />
+          </Suspense>
+        </div>
       ) : null}
     </div>
   );

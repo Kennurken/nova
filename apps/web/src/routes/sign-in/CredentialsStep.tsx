@@ -27,6 +27,10 @@ export function CredentialsStep({ onDone, onLogin, renderQuickSignIn }: Credenti
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
+    if (!university.trim() || !login.trim() || !password) {
+      setError(t("signIn.required"));
+      return;
+    }
     setLoading(true);
     setError(null);
     onLogin?.(login.trim().toLowerCase());
@@ -40,7 +44,7 @@ export function CredentialsStep({ onDone, onLogin, renderQuickSignIn }: Credenti
   }
 
   return (
-    <form onSubmit={handleSubmit} className="grid gap-20" aria-labelledby={titleId}>
+    <form onSubmit={handleSubmit} noValidate className="grid gap-20" aria-labelledby={titleId}>
       <div>
         <h1 id={titleId} className="text-login-title font-bold text-ink">
           {t("signIn.title")}

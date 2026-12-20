@@ -133,7 +133,9 @@ export class PlanViewport {
   }
 
   get minScale(): number {
-    return this.fitScale * 0.6;
+    // Free pan (the editor, building from scratch): zoom out far enough to fly
+    // across open ground fast, not just a little past "the whole floor".
+    return this.fitScale * (this.options.freePan ? 0.05 : 0.6);
   }
 
   get maxScale(): number {

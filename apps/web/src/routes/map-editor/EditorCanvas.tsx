@@ -276,7 +276,12 @@ export function EditorCanvas({
       const box = boundsOf(group);
       if (!box) return;
       const others = shapes.filter((shape) => !s.ids.includes(shape.id));
-      const landed = snapMove({ ...box, x: box.x + dx, y: box.y + dy }, others, threshold, free);
+      const landed = snapMove(
+        { ...box, x: Math.max(0, box.x + dx), y: Math.max(0, box.y + dy) },
+        others,
+        threshold,
+        free,
+      );
       const ox = landed.x - box.x;
       const oy = landed.y - box.y;
       setPreview(

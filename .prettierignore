@@ -6,3 +6,6 @@ docs
 *.md
 .claude
 apps/web/src/demo/university.json
+apps/mobile/android
+apps/mobile/ios
+apps/mobile/.expo

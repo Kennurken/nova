@@ -151,8 +151,8 @@ async def test_seed_demo_grades_go_through_the_audit_chain(
     app_engine: AsyncEngine,
     owner_engine: AsyncEngine,
 ) -> None:
-    first = await seed_demo(today=date(2026, 11, 29))  # may find them from another test
-    again = await seed_demo(today=date(2026, 11, 29))
+    first = await seed_demo(today=date(2026, 12, 20))  # may find them from another test
+    again = await seed_demo(today=date(2026, 12, 20))
     await _analyze_seeded(owner_engine)  # before the joins and `verify` below
     assert again.grades_created == 0
     assert "grades: 0 created" in report(again)
@@ -222,7 +222,7 @@ async def test_demo_burst_is_one_logged_mass_correction(
     app_engine: AsyncEngine,
     owner_engine: AsyncEngine,
 ) -> None:
-    university = (await seed_demo(today=date(2026, 11, 29))).university_id
+    university = (await seed_demo(today=date(2026, 12, 20))).university_id
     first = await demo_burst()
     again = await demo_burst()
     await _analyze_seeded(owner_engine)  # before `verify` below
@@ -257,7 +257,7 @@ async def test_demo_slump_gives_the_curator_signals_without_a_mass_correction(
     app_engine: AsyncEngine,
     owner_engine: AsyncEngine,
 ) -> None:
-    university = (await seed_demo(today=date(2026, 11, 29))).university_id
+    university = (await seed_demo(today=date(2026, 12, 20))).university_id
     first = await demo_slump()
     again = await demo_slump()
     await _analyze_seeded(owner_engine)  # before `verify` below

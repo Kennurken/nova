@@ -76,6 +76,8 @@ export class FloorPlanError extends Error {
   constructor(
     readonly status: 409 | 422,
     message: string,
+    /** Matches `plan_problem`'s codes (services/api/app/structure/floor_plans.py). */
+    readonly code?: string,
   ) {
     super(message);
   }
@@ -126,13 +128,30 @@ export function createFloorPlanStore(allRooms: () => readonly RoomOut[]) {
           s.h > 0 &&
           s.x + s.w <= body.width &&
           s.y + s.h <= body.height;
-        if (!inside) throw new FloorPlanError(422, "A shape is outside the plan");
+        if (!inside) {
+          throw new FloorPlanError(422, "A shape is outside the plan", "shape_outside_plan");
+        }
         if (s.room_id === null) continue;
         if (!isPlace(s) || !buildingRooms.has(s.room_id)) {
-          throw new FloorPlanError(422, "A room of another building or on a non-room shape");
+          throw new FloorPlanError(
+            422,
+            "A room of another building or on a non-room shape",
+            "shape_wrong_room",
+          );
         }
-        if (seen.has(s.room_id) || elsewhere.has(s.room_id)) {
-          throw new FloorPlanError(422, "A room is placed twice");
+        if (elsewhere.has(s.room_id)) {
+          throw new FloorPlanError(
+            422,
+            "A room is already on another floor",
+            "room_placed_on_another_floor",
+          );
+        }
+        if (seen.has(s.room_id)) {
+          throw new FloorPlanError(
+            422,
+            "A room is placed twice on this floor",
+            "room_duplicated_here",
+          );
         }
         seen.add(s.room_id);
       }

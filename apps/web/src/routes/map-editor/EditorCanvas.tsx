@@ -100,7 +100,13 @@ export function EditorCanvas({
   const spaceRef = useRef(false);
   const [spaceDown, setSpaceDown] = useState(false);
   const [viewport] = useState(
-    () => new PlanViewport({ reduced: prefersReducedMotion, wheel: "hold", alwaysFit: true }),
+    () =>
+      new PlanViewport({
+        reduced: prefersReducedMotion,
+        wheel: "hold",
+        alwaysFit: true,
+        freePan: true,
+      }),
   );
   const [moving, setMoving] = useState(false);
   const session = useRef<Session | null>(null);

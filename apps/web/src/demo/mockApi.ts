@@ -155,6 +155,15 @@ function newRecoveryCodes(): string[] {
 const floorPlans = createFloorPlanStore(() => rooms());
 /** Buildings added through the editor this session; `buildings()` only knows ones with rooms. */
 const extraBuildings: { id: string; name: string; maps_url: string | null }[] = [];
+/** Renames this session gave a building `buildings()` or `extraBuildings` already had. */
+const renamedBuildings = new Map<string, string>();
+
+function allBuildings(): { id: string; name: string; maps_url: string | null }[] {
+  return [
+    ...buildings().map((b) => ({ ...b, name: renamedBuildings.get(b.id) ?? b.name })),
+    ...extraBuildings,
+  ];
+}
 
 class MockError extends Error {
   constructor(
@@ -410,7 +419,7 @@ const ROUTES: Record<string, Handler> = {
 
   "GET /structure/buildings": (_body, headers) => {
     bearerLogin(headers);
-    return [...buildings(), ...extraBuildings];
+    return allBuildings();
   },
 
   "POST /structure/buildings": (body, headers) => {
@@ -426,7 +435,7 @@ const ROUTES: Record<string, Handler> = {
     if (mapsUrl !== null && !mapsUrl.startsWith("https://")) {
       throw new MockError(422, "validation_error", "maps_url must be an https link");
     }
-    if ([...buildings(), ...extraBuildings].some((b) => b.name === name)) {
+    if (allBuildings().some((b) => b.name === name)) {
       throw new MockError(409, "conflict", "A building with this name exists");
     }
     const created = { id: crypto.randomUUID(), name, maps_url: mapsUrl };
@@ -841,7 +850,7 @@ const DYNAMIC_ROUTES: readonly DynamicRoute[] = [
     }
     const buildingId = params["building_id"] ?? "";
     const floor = Number(params["floor"]);
-    if (!buildings().some((b) => b.id === buildingId) || !Number.isInteger(floor)) notFound();
+    if (!allBuildings().some((b) => b.id === buildingId) || !Number.isInteger(floor)) notFound();
     try {
       return floorPlans.put(buildingId, floor, body as unknown as FloorPlanIn);
     } catch (error) {
@@ -854,6 +863,45 @@ const DYNAMIC_ROUTES: readonly DynamicRoute[] = [
       }
       throw error;
     }
+  }),
+  route("PATCH", "/structure/buildings/:building_id", (params, body, headers) => {
+    const actor = bearerLogin(headers);
+    if (actor.role !== "university_admin") {
+      throw new MockError(403, "forbidden", "Only the university admin renames a building");
+    }
+    const id = params["building_id"] ?? "";
+    const current = allBuildings().find((b) => b.id === id);
+    if (!current) notFound();
+    const name = typeof body["name"] === "string" ? body["name"].trim() : "";
+    if (!name || name.length > 255) {
+      throw new MockError(422, "validation_error", "name must be 1..255 characters");
+    }
+    if (allBuildings().some((b) => b.id !== id && b.name === name)) {
+      throw new MockError(409, "conflict", "A building with this name exists");
+    }
+    const extra = extraBuildings.find((b) => b.id === id);
+    if (extra) extra.name = name;
+    else renamedBuildings.set(id, name);
+    return { id, name, maps_url: current.maps_url };
+  }),
+  route("DELETE", "/structure/buildings/:building_id", (params, _body, headers) => {
+    const actor = bearerLogin(headers);
+    if (actor.role !== "university_admin") {
+      throw new MockError(403, "forbidden", "Only the university admin removes a building");
+    }
+    const id = params["building_id"] ?? "";
+    if (!allBuildings().some((b) => b.id === id)) notFound();
+    if (rooms().some((r) => r.building_id === id)) {
+      throw new MockError(
+        409,
+        "building_has_rooms",
+        "The building has rooms and cannot be removed",
+      );
+    }
+    const index = extraBuildings.findIndex((b) => b.id === id);
+    if (index >= 0) extraBuildings.splice(index, 1);
+    renamedBuildings.delete(id);
+    return undefined;
   }),
   route("GET", "/structure/groups/:id", (params, _body, headers) => {
     return visibleGroups(bearerLogin(headers)).find((g) => g.id === params["id"]) ?? notFound();

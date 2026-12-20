@@ -617,6 +617,64 @@ describe("demoFetch floor plans (FE8, U5)", () => {
   });
 });
 
+describe("demoFetch buildings (add, rename, delete)", () => {
+  interface Building {
+    id: string;
+    name: string;
+    maps_url: string | null;
+  }
+
+  it("lets the admin add, rename and delete a building; a seeded one with rooms refuses", async () => {
+    const admin = await signIn("demo.admin");
+    const created = await send("POST", "/structure/buildings", admin, { name: "New Wing" });
+    expect(created.status).toBe(200);
+    const building = created.body as Building;
+    expect(building.name).toBe("New Wing");
+
+    const listed = (await json(await get("/structure/buildings", admin))) as unknown as Building[];
+    expect(listed.some((b) => b.id === building.id && b.name === "New Wing")).toBe(true);
+
+    const dup = await send("POST", "/structure/buildings", admin, { name: "New Wing" });
+    expect(dup.status).toBe(409);
+
+    const renamed = await send("PATCH", `/structure/buildings/${building.id}`, admin, {
+      name: "Renamed Wing",
+    });
+    expect(renamed.status).toBe(200);
+    expect((renamed.body as Building).name).toBe("Renamed Wing");
+
+    const removed = await send("DELETE", `/structure/buildings/${building.id}`, admin);
+    expect(removed.status).toBe(204);
+    const listedAfter = (await json(
+      await get("/structure/buildings", admin),
+    )) as unknown as Building[];
+    expect(listedAfter.some((b) => b.id === building.id)).toBe(false);
+
+    const main = required(
+      listedAfter.find((b) => b.name === "Главный корпус"),
+      "the main building",
+    );
+    const occupied = await send("DELETE", `/structure/buildings/${main.id}`, admin);
+    expect(occupied.status).toBe(409);
+    expect(occupied.body).toMatchObject({ code: "building_has_rooms" });
+  });
+
+  it("refuses a non-admin, and a plan can be drawn for a building added this session", async () => {
+    const admin = await signIn("demo.admin");
+    const created = await send("POST", "/structure/buildings", admin, { name: "Annex" });
+    const building = (created.body as Building).id;
+
+    const student = await signIn("st.se241.01");
+    const forbidden = await send("PATCH", `/structure/buildings/${building}`, student, {
+      name: "X",
+    });
+    expect(forbidden.status).toBe(403);
+
+    const plan = { width: 200, height: 100, shapes: [], revision: 0 };
+    expect((await put(`/structure/floor-plans/${building}/1`, plan, admin)).status).toBe(200);
+  });
+});
+
 describe("student profiles (DF5)", () => {
   interface Seen {
     student_id: string;

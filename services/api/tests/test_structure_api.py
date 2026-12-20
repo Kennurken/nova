@@ -778,6 +778,78 @@ async def test_only_the_admin_adds_a_building(
     assert response.json()["code"] == "forbidden"
 
 
+async def test_university_admin_renames_a_building(client: httpx.AsyncClient, world: World) -> None:
+    c = world.a
+    admin = await world.h(client, c.admin)
+    renamed = await client.patch(
+        f"/structure/buildings/{c.building}", headers=admin, json={"name": "Main A renamed"}
+    )
+    assert renamed.status_code == 200
+    assert renamed.json() == {"id": str(c.building), "name": "Main A renamed", "maps_url": None}
+    listed = (await get(client, admin, "/structure/buildings")).json()
+    assert listed[0]["name"] == "Main A renamed"
+
+    # Renaming to another building's own name is a conflict.
+    other = await client.post("/structure/buildings", headers=admin, json={"name": "Spare"})
+    assert other.status_code == 201
+    dup = await client.patch(
+        f"/structure/buildings/{c.building}", headers=admin, json={"name": "Spare"}
+    )
+    assert dup.status_code == 409
+    assert dup.json()["code"] == "conflict"
+
+    assert world.b is not None
+    admin_b = await world.h(client, world.b.admin)
+    missing = await client.patch(
+        f"/structure/buildings/{c.building}", headers=admin_b, json={"name": "Stolen"}
+    )
+    assert missing.status_code == 404
+
+
+@pytest.mark.parametrize("who", ["rector", "dean_a", "curator_a", "teacher_x", "student_a1"])
+async def test_only_the_admin_renames_a_building(
+    client: httpx.AsyncClient, world: World, who: str
+) -> None:
+    headers = await world.h(client, getattr(world.a, who))
+    response = await client.patch(
+        f"/structure/buildings/{world.a.building}", headers=headers, json={"name": "X"}
+    )
+    assert response.status_code == 403
+    assert response.json()["code"] == "forbidden"
+
+
+async def test_university_admin_deletes_an_empty_building(
+    client: httpx.AsyncClient, world: World
+) -> None:
+    c = world.a
+    admin = await world.h(client, c.admin)
+    created = await client.post("/structure/buildings", headers=admin, json={"name": "Empty"})
+    building_id = created.json()["id"]
+
+    gone = await client.delete(f"/structure/buildings/{building_id}", headers=admin)
+    assert gone.status_code == 204
+    listed = (await get(client, admin, "/structure/buildings")).json()
+    assert building_id not in [b["id"] for b in listed]
+
+    # A building with rooms refuses: real schedule and grade history live on it.
+    occupied = await client.delete(f"/structure/buildings/{c.building}", headers=admin)
+    assert occupied.status_code == 409
+    assert occupied.json()["code"] == "building_has_rooms"
+
+    missing = await client.delete(f"/structure/buildings/{uuid.uuid4()}", headers=admin)
+    assert missing.status_code == 404
+
+
+@pytest.mark.parametrize("who", ["rector", "dean_a", "curator_a", "teacher_x", "student_a1"])
+async def test_only_the_admin_deletes_a_building(
+    client: httpx.AsyncClient, world: World, who: str
+) -> None:
+    headers = await world.h(client, getattr(world.a, who))
+    response = await client.delete(f"/structure/buildings/{world.a.building}", headers=headers)
+    assert response.status_code == 403
+    assert response.json()["code"] == "forbidden"
+
+
 @pytest.mark.parametrize("who", ["student_a1", "teacher_x", "curator_a", "admin"])
 async def test_room_occupancy_is_whole_and_anonymous(
     client: httpx.AsyncClient, world: World, who: str

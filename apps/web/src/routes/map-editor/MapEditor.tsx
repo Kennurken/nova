@@ -100,6 +100,11 @@ export function MapEditor() {
   const [newBuildingName, setNewBuildingName] = useState("");
   const [addBuildingBusy, setAddBuildingBusy] = useState(false);
   const [addBuildingError, setAddBuildingError] = useState<string | null>(null);
+  const [renamingBuilding, setRenamingBuilding] = useState(false);
+  const [renameValue, setRenameValue] = useState("");
+  const [renameBusy, setRenameBusy] = useState(false);
+  const [renameError, setRenameError] = useState<string | null>(null);
+  const [deleteBusy, setDeleteBusy] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -372,6 +377,54 @@ export function MapEditor() {
     }
   }
 
+  async function renameCurrentBuilding() {
+    const name = renameValue.trim();
+    if (!building || !name || renameBusy) return;
+    setRenameBusy(true);
+    setRenameError(null);
+    try {
+      const updated = await structureApi.renameBuilding(building, name);
+      setBuildings((all) =>
+        (all ?? [])
+          .map((b) => (b.id === updated.id ? updated : b))
+          .sort((a, b) => a.name.localeCompare(b.name)),
+      );
+      setRenamingBuilding(false);
+    } catch (error) {
+      const status = error instanceof ApiError ? error.status : 0;
+      setRenameError(status === 409 ? t("editor.addBuildingTaken") : t("error.generic"));
+    } finally {
+      setRenameBusy(false);
+    }
+  }
+
+  async function deleteCurrentBuilding() {
+    if (!building || deleteBusy) return;
+    if (!window.confirm(t("editor.deleteBuildingConfirm"))) return;
+    setDeleteBusy(true);
+    try {
+      await structureApi.deleteBuilding(building);
+      const removedId = building;
+      setBuildings((all) => (all ?? []).filter((b) => b.id !== removedId));
+      setBuildingId(null);
+      setFloor(1);
+      setDrafts((all) =>
+        Object.fromEntries(Object.entries(all).filter(([k]) => !k.startsWith(`${removedId}:`))),
+      );
+      setPlans((all) => all.filter((p) => p.building_id !== removedId));
+      setExtraFloors((all) =>
+        Object.fromEntries(Object.entries(all).filter(([id]) => id !== removedId)),
+      );
+    } catch (error) {
+      const status = error instanceof ApiError ? error.status : 0;
+      toast(status === 409 ? t("editor.deleteBuildingHasRooms") : t("error.generic"), {
+        key: "building-delete-error",
+      });
+    } finally {
+      setDeleteBusy(false);
+    }
+  }
+
   function leaveGuard(event: React.MouseEvent) {
     if (dirty && !window.confirm(t("editor.leave"))) event.preventDefault();
   }
@@ -490,6 +543,27 @@ export function MapEditor() {
               ))}
             </select>
           </label>
+        ) : null}
+        {building ? (
+          <BuildingActions
+            name={buildingName}
+            renaming={renamingBuilding}
+            renameValue={renameValue}
+            renameBusy={renameBusy}
+            renameError={renameError}
+            deleteBusy={deleteBusy}
+            onRename={() => {
+              setRenameValue(buildingName);
+              setRenamingBuilding(true);
+            }}
+            onRenameValueChange={setRenameValue}
+            onRenameSubmit={renameCurrentBuilding}
+            onRenameCancel={() => {
+              setRenamingBuilding(false);
+              setRenameError(null);
+            }}
+            onDelete={deleteCurrentBuilding}
+          />
         ) : null}
         <AddBuildingForm
           open={addingBuilding}
@@ -751,5 +825,96 @@ function AddBuildingForm({
         </p>
       ) : null}
     </form>
+  );
+}
+
+interface BuildingActionsProps {
+  name: string;
+  renaming: boolean;
+  renameValue: string;
+  renameBusy: boolean;
+  renameError: string | null;
+  deleteBusy: boolean;
+  onRename: () => void;
+  onRenameValueChange: (name: string) => void;
+  onRenameSubmit: () => void;
+  onRenameCancel: () => void;
+  onDelete: () => void;
+}
+
+/** Rename and delete for the selected building: two quiet buttons, or (renaming) a name field. */
+function BuildingActions({
+  name,
+  renaming,
+  renameValue,
+  renameBusy,
+  renameError,
+  deleteBusy,
+  onRename,
+  onRenameValueChange,
+  onRenameSubmit,
+  onRenameCancel,
+  onDelete,
+}: BuildingActionsProps) {
+  const t = useT();
+  if (renaming) {
+    return (
+      <form
+        className="flex flex-wrap items-center gap-8"
+        onSubmit={(event) => {
+          event.preventDefault();
+          onRenameSubmit();
+        }}
+      >
+        <label className="flex items-center gap-8 text-small font-medium text-sub">
+          <span className="sr-only">{t("editor.addBuildingName")}</span>
+          <input
+            autoFocus
+            value={renameValue}
+            onChange={(event) => onRenameValueChange(event.target.value)}
+            maxLength={255}
+            className="h-control w-[15rem] rounded-md border border-field bg-surface px-8 text-body text-ink focus-visible:outline-2 focus-visible:outline-signal"
+          />
+        </label>
+        <button
+          type="submit"
+          disabled={renameBusy || renameValue.trim().length === 0}
+          className={buttonClass("primary")}
+        >
+          {renameBusy ? <SpinnerIcon className="animate-spin" /> : null}
+          {t("editor.renameBuildingSave")}
+        </button>
+        <button type="button" onClick={onRenameCancel} className={buttonClass("quiet")}>
+          {t("action.cancel")}
+        </button>
+        {renameError ? (
+          <p role="alert" className="w-full text-small font-medium text-busy">
+            {renameError}
+          </p>
+        ) : null}
+      </form>
+    );
+  }
+  return (
+    <>
+      <button
+        type="button"
+        onClick={onRename}
+        title={t("editor.renameBuildingHint", { name })}
+        className={buttonClass("quiet")}
+      >
+        {t("editor.renameBuilding")}
+      </button>
+      <button
+        type="button"
+        onClick={onDelete}
+        disabled={deleteBusy}
+        title={t("editor.deleteBuildingHint", { name })}
+        className={cx(buttonClass("quiet"), "text-busy")}
+      >
+        {deleteBusy ? <SpinnerIcon className="animate-spin" /> : null}
+        {t("editor.deleteBuilding")}
+      </button>
+    </>
   );
 }

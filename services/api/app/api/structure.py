@@ -174,6 +174,81 @@ async def create_building(
     return BuildingOut(id=building.id, name=building.name, maps_url=building.maps_url)
 
 
+async def _locked_building(db: AsyncSession, building_id: uuid.UUID) -> Building:
+    building = (
+        await db.execute(select(Building).where(Building.id == building_id).with_for_update())
+    ).scalar_one_or_none()
+    if building is None:
+        raise NOT_FOUND
+    return building
+
+
+class BuildingRename(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    name: Annotated[str, Field(min_length=1, max_length=255)]
+
+
+@router.patch(
+    "/buildings/{building_id}",
+    responses={404: {"model": ErrorBody}, 409: {"model": ErrorBody}},
+    summary="Rename a building (university admin, audited)",
+)
+async def rename_building(
+    building_id: uuid.UUID,
+    body: BuildingRename,
+    user: MapEditor,
+    db: TenantSession,
+    request: Request,
+) -> BuildingOut:
+    building = await _locked_building(db, building_id)
+    previous_name = building.name
+    building.name = body.name
+    try:
+        await db.flush()
+    except IntegrityError as exc:
+        raise ApiError(409, "conflict", "A building with this name exists") from exc
+    audit(
+        db,
+        USERS,
+        "building_renamed",
+        ClientInfo.of(request),
+        actor_id=user.account_id,
+        actor_kind="user",
+        building_id=str(building.id),
+        name=building.name,
+        previous_name=previous_name,
+    )
+    return BuildingOut(id=building.id, name=building.name, maps_url=building.maps_url)
+
+
+@router.delete(
+    "/buildings/{building_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    responses={404: {"model": ErrorBody}, 409: {"model": ErrorBody}},
+    summary="Remove an empty building (university admin, audited)",
+)
+async def delete_building(
+    building_id: uuid.UUID, user: MapEditor, db: TenantSession, request: Request
+) -> None:
+    """Only a building with no rooms: one with rooms holds real schedule and grade history."""
+    building = await _locked_building(db, building_id)
+    if await db.scalar(select(Room.id).where(Room.building_id == building.id).limit(1)):
+        raise ApiError(409, "building_has_rooms", "The building has rooms and cannot be removed")
+    audit(
+        db,
+        USERS,
+        "building_deleted",
+        ClientInfo.of(request),
+        actor_id=user.account_id,
+        actor_kind="user",
+        building_id=str(building.id),
+        name=building.name,
+    )
+    await db.delete(building)
+    await db.flush()
+
+
 @router.get("/rooms", summary="Rooms, optionally of one building")
 async def list_rooms(
     user: DirectoryReader,

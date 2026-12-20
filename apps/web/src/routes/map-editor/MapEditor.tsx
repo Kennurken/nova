@@ -105,6 +105,10 @@ export function MapEditor() {
   const [renameBusy, setRenameBusy] = useState(false);
   const [renameError, setRenameError] = useState<string | null>(null);
   const [deleteBusy, setDeleteBusy] = useState(false);
+  const [newRoomName, setNewRoomName] = useState("");
+  const [createRoomBusy, setCreateRoomBusy] = useState(false);
+  const [createRoomError, setCreateRoomError] = useState<string | null>(null);
+  const [pickedShapeId, setPickedShapeId] = useState<string | undefined>(undefined);
 
   useEffect(() => {
     let cancelled = false;
@@ -236,6 +240,13 @@ export function MapEditor() {
 
   const picked = doc.shapes.filter((s) => doc.selection.includes(s.id));
   const ids = doc.selection;
+
+  // A typed-but-not-created room number belongs to the shape it was typed for, not the next one.
+  if (ids[0] !== pickedShapeId) {
+    setPickedShapeId(ids[0]);
+    setNewRoomName("");
+    setCreateRoomError(null);
+  }
 
   // Rooms placed on other floors of this building (drafts first, then stored plans).
   const elsewhere = new Map<string, number>();
@@ -422,6 +433,25 @@ export function MapEditor() {
       });
     } finally {
       setDeleteBusy(false);
+    }
+  }
+
+  async function createRoomAndLink(name: string) {
+    const trimmed = name.trim();
+    const shapeId = ids[0];
+    if (!trimmed || !building || !shapeId || createRoomBusy) return;
+    setCreateRoomBusy(true);
+    setCreateRoomError(null);
+    try {
+      const created = await structureApi.createRoom({ building_id: building, name: trimmed });
+      setRooms((all) => [...all, created]);
+      update((d) => linkRoom(d, shapeId, created.id));
+      setNewRoomName("");
+    } catch (error) {
+      const status = error instanceof ApiError ? error.status : 0;
+      setCreateRoomError(status === 409 ? t("editor.newRoomTaken") : t("error.generic"));
+    } finally {
+      setCreateRoomBusy(false);
     }
   }
 
@@ -743,6 +773,11 @@ export function MapEditor() {
               const id = ids[0];
               if (id) update((d) => linkRoom(d, id, roomId));
             }}
+            onCreateRoom={createRoomAndLink}
+            newRoomName={newRoomName}
+            onNewRoomNameChange={setNewRoomName}
+            createRoomBusy={createRoomBusy}
+            createRoomError={createRoomError}
             onReorder={(direction) => {
               const id = ids[0];
               if (id) update((d) => reorder(d, id, direction));

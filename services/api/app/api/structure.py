@@ -24,6 +24,7 @@ from app.errors import ApiError, ErrorBody
 from app.grades.models import Grade
 from app.structure.courses import course_on
 from app.structure.models import (
+    CODE_MAX,
     Department,
     Faculty,
     GroupMember,
@@ -264,6 +265,47 @@ async def list_rooms(
     return [
         RoomOut(id=r.id, building_id=r.building_id, name=r.name, capacity=r.capacity) for r in rows
     ]
+
+
+class RoomIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    building_id: uuid.UUID
+    name: Annotated[str, Field(min_length=1, max_length=CODE_MAX)]
+    capacity: Annotated[int, Field(ge=1, le=2000)] | None = None
+
+
+@router.post(
+    "/rooms",
+    status_code=status.HTTP_201_CREATED,
+    responses={404: {"model": ErrorBody}, 409: {"model": ErrorBody}, 422: {"model": ErrorBody}},
+    summary="Add a room to a building (university admin, audited)",
+)
+async def create_room(
+    body: RoomIn, user: MapEditor, db: TenantSession, request: Request
+) -> RoomOut:
+    """For the map editor: a room number typed while drawing, not yet in the directory."""
+    if not await db.scalar(select(Building.id).where(Building.id == body.building_id)):
+        raise NOT_FOUND
+    room = Room(building_id=body.building_id, name=body.name, capacity=body.capacity)
+    try:
+        async with db.begin_nested():
+            db.add(room)
+            await db.flush()
+    except IntegrityError as exc:
+        raise ApiError(409, "conflict", "A room with this name exists in the building") from exc
+    audit(
+        db,
+        USERS,
+        "room_created",
+        ClientInfo.of(request),
+        actor_id=user.account_id,
+        actor_kind="user",
+        room_id=str(room.id),
+        building_id=str(room.building_id),
+        name=room.name,
+    )
+    return RoomOut(id=room.id, building_id=room.building_id, name=room.name, capacity=room.capacity)
 
 
 class RoomSlotOut(BaseModel):

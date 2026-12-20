@@ -354,6 +354,11 @@ export function Inspector({
   rooms,
   onPatch,
   onLink,
+  onCreateRoom,
+  newRoomName,
+  onNewRoomNameChange,
+  createRoomBusy,
+  createRoomError,
   onReorder,
   onDuplicate,
   onRemove,
@@ -365,6 +370,12 @@ export function Inspector({
   rooms: readonly RoomChoice[];
   onPatch: (patch: Partial<PlanShape>) => void;
   onLink: (roomId: string | null) => void;
+  /** Types a room number that isn't in the directory yet: create it and link it here. */
+  onCreateRoom: (name: string) => void;
+  newRoomName: string;
+  onNewRoomNameChange: (name: string) => void;
+  createRoomBusy: boolean;
+  createRoomError: string | null;
   onReorder: (direction: 1 | -1) => void;
   onDuplicate: () => void;
   onRemove: () => void;
@@ -453,6 +464,32 @@ export function Inspector({
             ))}
           </select>
         </label>
+      ) : null}
+      {isPlace(single) ? (
+        <div className="grid gap-4">
+          <div className="grid grid-cols-[1fr_auto] gap-4">
+            <input
+              type="text"
+              value={newRoomName}
+              onChange={(event) => onNewRoomNameChange(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key !== "Enter") return;
+                event.preventDefault();
+                onCreateRoom(newRoomName);
+              }}
+              placeholder={t("editor.newRoomPlaceholder")}
+              aria-label={t("editor.newRoomPlaceholder")}
+              className="h-control w-full rounded-md border border-field bg-surface px-8 text-body text-ink focus-visible:outline-2 focus-visible:outline-signal"
+            />
+            <SmallButton
+              onClick={() => onCreateRoom(newRoomName)}
+              disabled={!newRoomName.trim() || createRoomBusy}
+            >
+              {t("editor.newRoomCreate")}
+            </SmallButton>
+          </div>
+          {createRoomError ? <p className="text-micro text-busy">{createRoomError}</p> : null}
+        </div>
       ) : null}
       <TextCommitField
         label={t("editor.label")}

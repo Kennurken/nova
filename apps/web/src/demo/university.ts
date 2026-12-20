@@ -206,10 +206,13 @@ export function rooms(): Room[] {
   return [...data.rooms];
 }
 
-export function buildings(): { id: string; name: string }[] {
+/** 2GIS link for the "exact address" line on the campus map, by building name; unset buildings hide the link. */
+const BUILDING_MAPS_URL: Readonly<Record<string, string>> = {};
+
+export function buildings(): { id: string; name: string; maps_url: string | null }[] {
   const byId = new Map<string, string>();
   for (const room of rooms()) byId.set(room.building_id, room.building_name);
-  return [...byId].map(([id, name]) => ({ id, name }));
+  return [...byId].map(([id, name]) => ({ id, name, maps_url: BUILDING_MAPS_URL[name] ?? null }));
 }
 
 // --- grades and their hash-chained log -----------------------------------------------

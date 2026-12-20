@@ -127,7 +127,8 @@ async def put_floor_plan(
         elsewhere |= stored_room_ids(shapes)
     problem = plan_problem(body, building_rooms, elsewhere)
     if problem is not None:
-        raise ApiError(422, "validation_error", problem)
+        code, message = problem
+        raise ApiError(422, code, message)
 
     shapes = [shape.model_dump(mode="json") for shape in body.shapes]
     now = datetime.now(UTC)

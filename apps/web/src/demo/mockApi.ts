@@ -894,7 +894,7 @@ const DYNAMIC_ROUTES: readonly DynamicRoute[] = [
       if (error instanceof FloorPlanError) {
         throw new MockError(
           error.status,
-          error.status === 409 ? "conflict" : "validation_error",
+          error.status === 409 ? "conflict" : (error.code ?? "validation_error"),
           error.message,
         );
       }

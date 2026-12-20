@@ -1,7 +1,7 @@
 {
   "format": 5,
   "university": { "slug": "demo", "name": "Nova University" },
-  "grades_until": "2026-11-27",
+  "grades_until": "2026-12-18",
   "grade_rules": {
     "graded_share": 75,
     "graded_types": ["lab", "practice"],
@@ -6305,9 +6305,9 @@
       "points": 836380
     },
     "6adcac1d-d8a6-5afd-a31f-50efd400fcba": {
-      "class": 13792,
-      "milestones": 1200,
-      "points": 1034767
+      "class": 16942,
+      "milestones": 2400,
+      "points": 1335059
     }
   }
 }

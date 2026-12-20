@@ -20,6 +20,14 @@ describe("editor snapping", () => {
     expect([far.x, far.y, far.guides]).toEqual([510, 335, []]);
   });
 
+  it("keeps whole decimetres even snapped to an odd-sized neighbour's centre", () => {
+    const odd = { x: 100, y: 0, w: 85, h: 70 }; // centre at 142.5, not a whole decimetre
+    const centred = snapMove({ x: 110, y: 200, w: 60, h: 20 }, [odd], 4);
+    expect(Number.isInteger(centred.x)).toBe(true);
+    const resized = snapResize({ x: 0, y: 0, w: 141, h: 70 }, ["right"], [odd], 4);
+    expect(Number.isInteger(resized.rect.w)).toBe(true);
+  });
+
   it("moves freely while the modifier is held, never off the sheet", () => {
     expect(snapMove({ x: 192.4, y: 3.6, w: 90, h: 70 }, [room], 4, true)).toMatchObject({
       x: 192,

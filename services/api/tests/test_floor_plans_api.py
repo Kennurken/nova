@@ -279,6 +279,21 @@ INVALID = (
 )
 
 
+# The ones below `plan_problem` (floor_plans.py) catches get its specific code; everything
+# else is a pydantic-level rejection, caught before `plan_problem` ever sees the body.
+_PLAN_PROBLEM_CODES = {
+    "outside_width": "shape_outside_plan",
+    "outside_height": "shape_outside_plan",
+    "room_of_other_building": "shape_wrong_room",
+    "room_of_other_university": "shape_wrong_room",
+    "unknown_room": "shape_wrong_room",
+    "room_on_corridor": "shape_wrong_room",
+    "room_on_label": "shape_wrong_room",
+    "room_twice": "room_duplicated_here",
+    "same_shape_id": "duplicate_shape_id",
+}
+
+
 @pytest.mark.parametrize("case", INVALID)
 async def test_invalid_plans_are_refused(
     client: httpx.AsyncClient, world: World, extra: Extra, app_engine: AsyncEngine, case: str
@@ -287,7 +302,7 @@ async def test_invalid_plans_are_refused(
     admin = await world.h(client, c.admin)
     response = await put(client, admin, c.building, 1, _invalid_bodies(world, extra)[case])
     assert response.status_code == 422, response.text
-    assert response.json()["code"] == "validation_error"
+    assert response.json()["code"] == _PLAN_PROBLEM_CODES.get(case, "validation_error")
     # Nothing stored, nothing audited.
     assert (await client.get(plans_path(c.building), headers=admin)).json() == []
     assert await events(app_engine, c.university_id) == []
@@ -301,7 +316,7 @@ async def test_a_room_stands_once_in_the_whole_building(
     assert (await put(client, admin, c.building, 1, body(shape("a", room=c.room_101)))).is_success
     response = await put(client, admin, c.building, 2, body(shape("b", room=c.room_101)))
     assert response.status_code == 422
-    assert response.json()["message"] == "A room is placed twice"
+    assert response.json()["code"] == "room_placed_on_another_floor"
     # Moving it is fine: take it off floor 1 first, then place it on floor 2.
     assert (await put(client, admin, c.building, 1, body(revision=1))).is_success
     response = await put(client, admin, c.building, 2, body(shape("b", room=c.room_101)))

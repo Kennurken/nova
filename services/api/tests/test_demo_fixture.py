@@ -79,9 +79,9 @@ def test_grades_check_follows_the_seed_rules(built: dict[str, Any]) -> None:
     planned = fixture.planned(built, rules.GRADES_UNTIL)
     kinds = {(term, kind) for term, _, kind, _, _ in planned}
     spring_id, fall_id = (t["id"] for t in built["terms"])
-    # Spring is closed: both midterms and the exam. Fall has its first midterm so far.
+    # Spring is closed: both midterms and the exam. Fall has both midterms so far.
     assert {k for t, k in kinds if t == spring_id} == {"class", "midterm1", "midterm2", "exam"}
-    assert {k for t, k in kinds if t == fall_id} == {"class", "midterm1"}
+    assert {k for t, k in kinds if t == fall_id} == {"class", "midterm1", "midterm2"}
     keys = [(term, login, kind, key) for term, login, kind, key, _ in planned]
     assert len(keys) == len(set(keys))  # one grade per key
     by_login = {s["login"]: s for s in built["students"]}

@@ -24,7 +24,7 @@ from typing import Final
 from app.structure.weeks import education_week, week_start
 
 # The Friday before the demo: grades stop here even if the seed runs later.
-GRADES_UNTIL: Final = date(2026, 11, 27)
+GRADES_UNTIL: Final = date(2026, 12, 18)
 GRADED_TYPES: Final = frozenset({"practice", "lab"})
 MIDTERM1_WEEK: Final = 8
 MIDTERM2_WEEK: Final = 15

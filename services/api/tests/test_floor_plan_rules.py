@@ -57,7 +57,10 @@ def test_a_good_plan_passes() -> None:
     ],
 )
 def test_a_shape_outside_the_sheet(bad: dict[str, Any]) -> None:
-    assert plan_problem(plan(shape(**bad)), set(), set()) == "A shape is outside the plan"
+    assert plan_problem(plan(shape(**bad)), set(), set()) == (
+        "shape_outside_plan",
+        "A shape is outside the plan",
+    )
 
 
 def test_a_shape_on_the_edge_is_inside() -> None:
@@ -72,28 +75,40 @@ def test_negative_zero_or_fractional_sizes_are_refused_by_the_model(bad: dict[st
 
 def test_room_of_another_building_or_university() -> None:
     body = plan(shape(room_id=str(FOREIGN)))
-    assert plan_problem(body, set(), set()) == "A room of another building or on a non-room shape"
+    assert plan_problem(body, set(), set()) == (
+        "shape_wrong_room",
+        "A room of another building or on a non-room shape",
+    )
 
 
 @pytest.mark.parametrize("kind", ["corridor", "stairs", "elevator", "wc", "entrance", "label"])
 def test_room_id_only_on_rooms_and_halls(kind: str) -> None:
     body = plan(shape(kind=kind, room_id=str(R1)))
-    assert plan_problem(body, {R1}, set()) == "A room of another building or on a non-room shape"
+    assert plan_problem(body, {R1}, set()) == (
+        "shape_wrong_room",
+        "A room of another building or on a non-room shape",
+    )
 
 
 def test_a_room_twice_on_one_floor() -> None:
     body = plan(shape("a", room_id=str(R1)), shape("b", "hall", x=20, room_id=str(R1)))
-    assert plan_problem(body, {R1}, set()) == "A room is placed twice"
+    assert plan_problem(body, {R1}, set()) == (
+        "room_duplicated_here",
+        "A room is placed twice on this floor",
+    )
 
 
 def test_a_room_already_on_another_floor() -> None:
-    assert plan_problem(plan(shape(room_id=str(R1))), {R1}, {R1}) == "A room is placed twice"
+    assert plan_problem(plan(shape(room_id=str(R1))), {R1}, {R1}) == (
+        "room_placed_on_another_floor",
+        "A room is already on another floor",
+    )
     assert plan_problem(plan(shape(room_id=str(R1))), {R1}, {R2}) is None
 
 
 def test_shape_ids_are_unique_in_a_plan() -> None:
     body = plan(shape("a"), shape("a", x=20))
-    assert plan_problem(body, set(), set()) == "Two shapes have the same id"
+    assert plan_problem(body, set(), set()) == ("duplicate_shape_id", "Two shapes have the same id")
 
 
 @pytest.mark.parametrize(

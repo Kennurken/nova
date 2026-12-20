@@ -192,4 +192,36 @@ describe("MapEditor", () => {
     expect((await screen.findByRole("alert")).textContent).toContain("сохранил кто-то другой");
     expect(screen.getByText("Добавлено 1, изменено 0, удалено 0")).toBeTruthy();
   });
+
+  it("names the exact problem the server rejected the plan for, not one banner for all of them", async () => {
+    structureApi.putFloorPlan.mockRejectedValueOnce(
+      new ApiError(422, "A room is already on another floor", "room_placed_on_another_floor"),
+    );
+    const user = userEvent.setup();
+    renderWithProviders(<MapEditor />);
+    await screen.findByRole("list", { name: "Слои" });
+    fireEvent.click(screen.getByRole("button", { name: "Вход" }), { detail: 0 });
+    await user.click(screen.getByRole("button", { name: "Сохранить" }));
+    expect(
+      await screen.findByText(
+        "Сервер не принял план: эта аудитория уже стоит на другом этаже этого корпуса. Снимите её оттуда (сохраните тот этаж без неё), потом ставьте здесь.",
+      ),
+    ).toBeTruthy();
+  });
+
+  it("falls back to the general message for a code it does not recognise", async () => {
+    structureApi.putFloorPlan.mockRejectedValueOnce(
+      new ApiError(422, "something new", "some_future_code"),
+    );
+    const user = userEvent.setup();
+    renderWithProviders(<MapEditor />);
+    await screen.findByRole("list", { name: "Слои" });
+    fireEvent.click(screen.getByRole("button", { name: "Вход" }), { detail: 0 });
+    await user.click(screen.getByRole("button", { name: "Сохранить" }));
+    expect(
+      await screen.findByText(
+        "Сервер не принял план: фигура вне листа или аудитория стоит дважды.",
+      ),
+    ).toBeTruthy();
+  });
 });

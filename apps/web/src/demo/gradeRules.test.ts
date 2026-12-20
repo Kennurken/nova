@@ -48,6 +48,6 @@ describe("the demo university's grades", () => {
   it("keep going up to yesterday, never before grades_until", async () => {
     const u = await import("./university");
     expect(u.demoGradesUntil("2026-11-01")).toBe(u.GRADES_UNTIL);
-    expect(u.demoGradesUntil("2026-12-08")).toBe("2026-12-07");
+    expect(u.demoGradesUntil("2026-12-31")).toBe("2026-12-30");
   });
 });

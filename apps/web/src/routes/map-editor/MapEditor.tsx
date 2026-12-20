@@ -6,6 +6,7 @@ import type {
   RoomOut,
 } from "@nova/api-client";
 import { ApiError } from "@nova/api-client";
+import type { MessageKey } from "@nova/i18n";
 import { Link } from "@tanstack/react-router";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { structureApi } from "../../lib/authStore";
@@ -56,6 +57,16 @@ interface Draft {
 
 type SaveState = "idle" | "saving" | "saved" | "conflict" | "invalid" | "error";
 
+// Server codes for `plan_problem` (services/api/app/structure/floor_plans.py), each with its
+// own message; an unlisted or missing code (another validation case) falls back to `editor.invalid`.
+const INVALID_MESSAGE_KEYS: Record<string, MessageKey> = {
+  shape_outside_plan: "editor.invalidShapeOutsidePlan",
+  shape_wrong_room: "editor.invalidShapeWrongRoom",
+  room_duplicated_here: "editor.invalidRoomDuplicatedHere",
+  room_placed_on_another_floor: "editor.invalidRoomPlacedOnAnotherFloor",
+  duplicate_shape_id: "editor.invalidDuplicateShapeId",
+};
+
 const WIDE = "(min-width: 1024px)";
 const subscribeWide = (onChange: () => void) => {
   const query = typeof window.matchMedia === "function" ? window.matchMedia(WIDE) : null;
@@ -95,6 +106,7 @@ export function MapEditor() {
   const [drafts, setDrafts] = useState<Record<string, Draft>>({});
   const [tool, setTool] = useState<Tool>("select");
   const [save, setSave] = useState<SaveState>("idle");
+  const [invalidCode, setInvalidCode] = useState<string | undefined>(undefined);
   const born = useRef<string | null>(null);
   const [addingBuilding, setAddingBuilding] = useState(false);
   const [newBuildingName, setNewBuildingName] = useState("");
@@ -345,6 +357,7 @@ export function MapEditor() {
       toast(t("toast.planSaved", { floor }), { key: "plan-saved" });
     } catch (error) {
       const status = error instanceof ApiError ? error.status : 0;
+      setInvalidCode(error instanceof ApiError ? error.code : undefined);
       setSave(status === 409 ? "conflict" : status === 422 ? "invalid" : "error");
     }
   }
@@ -705,7 +718,7 @@ export function MapEditor() {
             {save === "conflict"
               ? t("editor.conflict")
               : save === "invalid"
-                ? t("editor.invalid")
+                ? t(INVALID_MESSAGE_KEYS[invalidCode ?? ""] ?? "editor.invalid")
                 : save === "error"
                   ? t("editor.saveError")
                   : t("editor.draft")}

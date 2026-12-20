@@ -60,8 +60,10 @@ export function snapMove(
   if (free) return { x: Math.round(rect.x), y: Math.round(rect.y), guides: [] };
   const hx = nearest(linesX(rect), others, linesX, threshold);
   const hy = nearest(linesY(rect), others, linesY, threshold);
-  const x = hx ? rect.x + hx.delta : snap(rect.x);
-  const y = hy ? rect.y + hy.delta : snap(rect.y);
+  // A neighbour's own centre line (r.x + r.w / 2) is fractional when its side is odd; the
+  // contract wants whole decimetres (PlanShape in @nova/api-client), so round after snapping.
+  const x = Math.round(hx ? rect.x + hx.delta : snap(rect.x));
+  const y = Math.round(hy ? rect.y + hy.delta : snap(rect.y));
   const placed = { ...rect, x, y };
   const guides: Guide[] = [];
   if (hx) guides.push(guide("x", hx.at, placed, hx.other));
@@ -86,7 +88,8 @@ export function snapResize(
     const hit = nearest([value], others, axis === "x" ? linesX : linesY, threshold);
     if (!hit) return snap(value);
     guides.push(guide(axis, hit.at, rect, hit.other));
-    return hit.at;
+    // A neighbour's own centre line is fractional when its side is odd; round to decimetres.
+    return Math.round(hit.at);
   };
   if (edges.includes("left")) {
     const left = stick(x, "x");

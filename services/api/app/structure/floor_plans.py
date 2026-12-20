@@ -92,19 +92,20 @@ def plan_problem(
     plan: FloorPlanIn,
     building_rooms: Collection[uuid.UUID],
     placed_elsewhere: Collection[uuid.UUID],
-) -> str | None:
-    """Why the plan cannot be stored, or None if it can.
+) -> tuple[str, str] | None:
+    """Why the plan cannot be stored (an error code and a message), or None if it can.
 
     `building_rooms`: which of the plan's room ids are rooms of this building (of this
     university: the query runs under RLS). `placed_elsewhere`: room ids on the building's
     other floors' stored plans. The rules follow the demo mock (`apps/web/src/demo/
-    floorPlans.ts`) plus unique shape ids, which the contract promises.
+    floorPlans.ts`) plus unique shape ids, which the contract promises. The code lets the
+    client show the right one of these instead of one message for all of them.
     """
     seen_shapes: set[str] = set()
     seen_rooms: set[uuid.UUID] = set()
     for shape in plan.shapes:
         if shape.id in seen_shapes:
-            return "Two shapes have the same id"
+            return "duplicate_shape_id", "Two shapes have the same id"
         seen_shapes.add(shape.id)
         inside = (
             shape.x >= 0
@@ -115,12 +116,14 @@ def plan_problem(
             and shape.y + shape.h <= plan.height
         )
         if not inside:
-            return "A shape is outside the plan"
+            return "shape_outside_plan", "A shape is outside the plan"
         if shape.room_id is None:
             continue
         if shape.kind not in PLACE_KINDS or shape.room_id not in building_rooms:
-            return "A room of another building or on a non-room shape"
-        if shape.room_id in seen_rooms or shape.room_id in placed_elsewhere:
-            return "A room is placed twice"
+            return "shape_wrong_room", "A room of another building or on a non-room shape"
+        if shape.room_id in placed_elsewhere:
+            return "room_placed_on_another_floor", "A room is already on another floor"
+        if shape.room_id in seen_rooms:
+            return "room_duplicated_here", "A room is placed twice on this floor"
         seen_rooms.add(shape.room_id)
     return None

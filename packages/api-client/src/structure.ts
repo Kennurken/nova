@@ -228,6 +228,12 @@ export function createStructureApi(client: ApiClient) {
       client.get<BuildingOut[]>("/structure/buildings", { query: query(params) }),
     /** Add a building (`map:edit`, the university admin). 409 if the name is taken. */
     createBuilding: (body: BuildingIn) => client.post<BuildingOut>("/structure/buildings", body),
+    /** Rename a building (`map:edit`). 409 if the name is taken. */
+    renameBuilding: (buildingId: string, name: string) =>
+      client.patch<BuildingOut>(`/structure/buildings/${buildingId}`, { name }),
+    /** Remove an empty building (`map:edit`). 409 if it still has rooms. */
+    deleteBuilding: (buildingId: string) =>
+      client.delete<undefined>(`/structure/buildings/${buildingId}`),
     listRooms: (params: { building_id?: string; limit?: number; offset?: number } = {}) =>
       client.get<RoomOut[]>("/structure/rooms", { query: query(params) }),
     /** When rooms are taken in a term, by anyone's class. */

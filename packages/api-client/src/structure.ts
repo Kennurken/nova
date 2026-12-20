@@ -99,6 +99,12 @@ export interface BuildingOut {
   maps_url: string | null;
 }
 
+/** A new building to add (`map:edit`, the university admin); `maps_url`, if given, must be https. */
+export interface BuildingIn {
+  name: string;
+  maps_url?: string | null;
+}
+
 export interface RoomOut {
   id: string;
   building_id: string;
@@ -220,6 +226,8 @@ export function createStructureApi(client: ApiClient) {
     getLesson: (lessonId: string) => client.get<LessonOut>(`/structure/lessons/${lessonId}`),
     listBuildings: (params: { limit?: number; offset?: number } = {}) =>
       client.get<BuildingOut[]>("/structure/buildings", { query: query(params) }),
+    /** Add a building (`map:edit`, the university admin). 409 if the name is taken. */
+    createBuilding: (body: BuildingIn) => client.post<BuildingOut>("/structure/buildings", body),
     listRooms: (params: { building_id?: string; limit?: number; offset?: number } = {}) =>
       client.get<RoomOut[]>("/structure/rooms", { query: query(params) }),
     /** When rooms are taken in a term, by anyone's class. */

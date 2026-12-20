@@ -153,6 +153,8 @@ function newRecoveryCodes(): string[] {
 }
 
 const floorPlans = createFloorPlanStore(() => rooms());
+/** Buildings added through the editor this session; `buildings()` only knows ones with rooms. */
+const extraBuildings: { id: string; name: string; maps_url: string | null }[] = [];
 
 class MockError extends Error {
   constructor(
@@ -408,7 +410,28 @@ const ROUTES: Record<string, Handler> = {
 
   "GET /structure/buildings": (_body, headers) => {
     bearerLogin(headers);
-    return buildings();
+    return [...buildings(), ...extraBuildings];
+  },
+
+  "POST /structure/buildings": (body, headers) => {
+    const actor = bearerLogin(headers);
+    if (actor.role !== "university_admin") {
+      throw new MockError(403, "forbidden", "Only the university admin adds a building");
+    }
+    const name = typeof body["name"] === "string" ? body["name"].trim() : "";
+    if (!name || name.length > 255) {
+      throw new MockError(422, "validation_error", "name must be 1..255 characters");
+    }
+    const mapsUrl = typeof body["maps_url"] === "string" ? body["maps_url"] : null;
+    if (mapsUrl !== null && !mapsUrl.startsWith("https://")) {
+      throw new MockError(422, "validation_error", "maps_url must be an https link");
+    }
+    if ([...buildings(), ...extraBuildings].some((b) => b.name === name)) {
+      throw new MockError(409, "conflict", "A building with this name exists");
+    }
+    const created = { id: crypto.randomUUID(), name, maps_url: mapsUrl };
+    extraBuildings.push(created);
+    return created;
   },
 
   "GET /structure/rooms": (_body, headers, url) => {

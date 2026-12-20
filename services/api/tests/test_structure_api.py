@@ -739,6 +739,45 @@ async def test_building_shows_its_own_map_link(
             await conn.execute(save, {"url": "javascript:alert(1)", "id": w.a.building})
 
 
+async def test_university_admin_adds_a_building(client: httpx.AsyncClient, world: World) -> None:
+    c = world.a
+    admin = await world.h(client, c.admin)
+    created = await client.post(
+        "/structure/buildings",
+        headers=admin,
+        json={"name": "New Wing", "maps_url": "https://2gis.kz/x"},
+    )
+    assert created.status_code == 201
+    out = created.json()
+    assert out["name"] == "New Wing"
+    assert out["maps_url"] == "https://2gis.kz/x"
+    assert uuid.UUID(out["id"])
+
+    listed = (await get(client, admin, "/structure/buildings")).json()
+    assert {"id": out["id"], "name": "New Wing", "maps_url": "https://2gis.kz/x"} in listed
+
+    # The same name twice, even for another university, is a conflict only within one's own.
+    dup = await client.post("/structure/buildings", headers=admin, json={"name": "New Wing"})
+    assert dup.status_code == 409
+    assert dup.json()["code"] == "conflict"
+
+    # http (not https) is a plain 422, never a raw database error.
+    bad = await client.post(
+        "/structure/buildings", headers=admin, json={"name": "Other", "maps_url": "http://x"}
+    )
+    assert bad.status_code == 422
+
+
+@pytest.mark.parametrize("who", ["rector", "dean_a", "curator_a", "teacher_x", "student_a1"])
+async def test_only_the_admin_adds_a_building(
+    client: httpx.AsyncClient, world: World, who: str
+) -> None:
+    headers = await world.h(client, getattr(world.a, who))
+    response = await client.post("/structure/buildings", headers=headers, json={"name": "X"})
+    assert response.status_code == 403
+    assert response.json()["code"] == "forbidden"
+
+
 @pytest.mark.parametrize("who", ["student_a1", "teacher_x", "curator_a", "admin"])
 async def test_room_occupancy_is_whole_and_anonymous(
     client: httpx.AsyncClient, world: World, who: str

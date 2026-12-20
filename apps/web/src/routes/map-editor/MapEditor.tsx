@@ -10,7 +10,7 @@ import { Link } from "@tanstack/react-router";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { structureApi } from "../../lib/authStore";
 import { cx } from "../../lib/cx";
-import { useLocale } from "../../lib/i18n";
+import { useLocale, useT } from "../../lib/i18n";
 import { animate } from "../../lib/motion";
 import { autoLayout } from "../../lib/plan/geometry";
 import { floorOf } from "../../lib/roomStatus";
@@ -18,7 +18,7 @@ import { buttonClass } from "../../ui/Button";
 import { CheckIcon, SpinnerIcon } from "../../ui/icons";
 import { PageHeader } from "../../ui/PageHeader";
 import { EditorSkeleton } from "../../ui/PageSkeletons";
-import { ErrorState } from "../../ui/States";
+import { EmptyState, ErrorState } from "../../ui/States";
 import { toast } from "../../ui/Toast";
 import { FloorSwitcher } from "../map/FloorSwitcher";
 import type { PlaceInfo } from "../map/PlanShapes";
@@ -96,6 +96,10 @@ export function MapEditor() {
   const [tool, setTool] = useState<Tool>("select");
   const [save, setSave] = useState<SaveState>("idle");
   const born = useRef<string | null>(null);
+  const [addingBuilding, setAddingBuilding] = useState(false);
+  const [newBuildingName, setNewBuildingName] = useState("");
+  const [addBuildingBusy, setAddBuildingBusy] = useState(false);
+  const [addBuildingError, setAddBuildingError] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -348,6 +352,26 @@ export function MapEditor() {
     setSave("idle");
   }
 
+  async function addBuilding() {
+    const name = newBuildingName.trim();
+    if (!name || addBuildingBusy) return;
+    setAddBuildingBusy(true);
+    setAddBuildingError(null);
+    try {
+      const created = await structureApi.createBuilding({ name });
+      setBuildings((all) => [...(all ?? []), created].sort((a, b) => a.name.localeCompare(b.name)));
+      setBuildingId(created.id);
+      setFloor(1);
+      setAddingBuilding(false);
+      setNewBuildingName("");
+    } catch (error) {
+      const status = error instanceof ApiError ? error.status : 0;
+      setAddBuildingError(status === 409 ? t("editor.addBuildingTaken") : t("error.generic"));
+    } finally {
+      setAddBuildingBusy(false);
+    }
+  }
+
   function leaveGuard(event: React.MouseEvent) {
     if (dirty && !window.confirm(t("editor.leave"))) event.preventDefault();
   }
@@ -403,6 +427,33 @@ export function MapEditor() {
       </>
     );
   }
+  if (buildings && buildings.length === 0) {
+    return (
+      <>
+        {header}
+        <EmptyState
+          title={t("editor.noBuildings")}
+          text={t("editor.noBuildingsText")}
+          action={
+            <AddBuildingForm
+              open={addingBuilding}
+              name={newBuildingName}
+              busy={addBuildingBusy}
+              error={addBuildingError}
+              onOpen={() => setAddingBuilding(true)}
+              onNameChange={setNewBuildingName}
+              onSubmit={addBuilding}
+              onCancel={() => {
+                setAddingBuilding(false);
+                setAddBuildingError(null);
+                setNewBuildingName("");
+              }}
+            />
+          }
+        />
+      </>
+    );
+  }
   if (!buildings || !draft) {
     return (
       <>
@@ -440,6 +491,21 @@ export function MapEditor() {
             </select>
           </label>
         ) : null}
+        <AddBuildingForm
+          open={addingBuilding}
+          name={newBuildingName}
+          busy={addBuildingBusy}
+          error={addBuildingError}
+          onOpen={() => setAddingBuilding(true)}
+          onNameChange={setNewBuildingName}
+          onSubmit={addBuilding}
+          onCancel={() => {
+            setAddingBuilding(false);
+            setAddBuildingError(null);
+            setNewBuildingName("");
+          }}
+        />
+        <span className="mx-4 h-24 w-px bg-line" aria-hidden="true" />
         <FloorSwitcher floors={floors} value={floor} onChange={setFloor} />
         <button
           type="button"
@@ -616,5 +682,74 @@ export function MapEditor() {
         </aside>
       </div>
     </div>
+  );
+}
+
+interface AddBuildingFormProps {
+  open: boolean;
+  name: string;
+  busy: boolean;
+  error: string | null;
+  onOpen: () => void;
+  onNameChange: (name: string) => void;
+  onSubmit: () => void;
+  onCancel: () => void;
+}
+
+/** The "add corpus" toolbar control: a button, or (open) a name field with Create/Cancel. */
+function AddBuildingForm({
+  open,
+  name,
+  busy,
+  error,
+  onOpen,
+  onNameChange,
+  onSubmit,
+  onCancel,
+}: AddBuildingFormProps) {
+  const t = useT();
+  if (!open) {
+    return (
+      <button type="button" onClick={onOpen} className={buttonClass("secondary")}>
+        {t("editor.addBuilding")}
+      </button>
+    );
+  }
+  return (
+    <form
+      className="flex flex-wrap items-center gap-8"
+      onSubmit={(event) => {
+        event.preventDefault();
+        onSubmit();
+      }}
+    >
+      <label className="flex items-center gap-8 text-small font-medium text-sub">
+        <span className="sr-only">{t("editor.addBuildingName")}</span>
+        <input
+          autoFocus
+          value={name}
+          onChange={(event) => onNameChange(event.target.value)}
+          placeholder={t("editor.addBuildingName")}
+          maxLength={255}
+          className="h-control w-[15rem] rounded-md border border-field bg-surface px-8 text-body text-ink focus-visible:outline-2 focus-visible:outline-signal"
+        />
+      </label>
+      <button
+        type="submit"
+        disabled={busy || name.trim().length === 0}
+        className={buttonClass("primary")}
+      >
+        {busy ? <SpinnerIcon className="animate-spin" /> : null}
+        {t("editor.addBuildingCreate")}
+      </button>
+      <button type="button" onClick={onCancel} className={buttonClass("quiet")}>
+        {t("action.cancel")}
+      </button>
+      {error ? (
+        <p role="alert" className="w-full text-small font-medium text-busy">
+          {error}
+        </p>
+      ) : null}
+    </form>
   );
 }

@@ -10,8 +10,9 @@ from datetime import UTC, date, datetime, time
 from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends, Query, Request, status
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import Row, Select, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth.deps import Principal, TenantSession
@@ -58,6 +59,7 @@ SubjectsReader = Annotated[Principal, Depends(permit(Permission.SUBJECTS_READ))]
 LessonsReader = Annotated[Principal, Depends(permit(Permission.LESSONS_READ))]
 CuratorAssigner = Annotated[Principal, Depends(permit(Permission.GROUP_CURATOR_ASSIGN))]
 LessonDeleter = Annotated[Principal, Depends(permit(Permission.LESSONS_DELETE))]
+MapEditor = Annotated[Principal, Depends(permit(Permission.MAP_EDIT))]
 
 
 def _hhmm(value: time) -> str:
@@ -84,6 +86,14 @@ class BuildingOut(BaseModel):
     id: uuid.UUID
     name: str
     maps_url: str | None = None  # https link to its point on a public map; null when not set
+
+
+class BuildingIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    name: Annotated[str, Field(min_length=1, max_length=255)]
+    # The DB only accepts an https link (`maps_url_https`); checked here too, for a plain 422.
+    maps_url: Annotated[str, Field(max_length=512, pattern=r"^https://")] | None = None
 
 
 class RoomOut(BaseModel):
@@ -132,6 +142,36 @@ async def list_buildings(
         .offset(offset)
     )
     return [BuildingOut(id=r.id, name=r.name, maps_url=r.maps_url) for r in rows]
+
+
+@router.post(
+    "/buildings",
+    status_code=status.HTTP_201_CREATED,
+    responses={409: {"model": ErrorBody}, 422: {"model": ErrorBody}},
+    summary="Add a campus building (university admin, audited)",
+)
+async def create_building(
+    body: BuildingIn, user: MapEditor, db: TenantSession, request: Request
+) -> BuildingOut:
+    """An empty building, ready for rooms and a floor plan; its own university only."""
+    building = Building(name=body.name, maps_url=body.maps_url)
+    try:
+        async with db.begin_nested():
+            db.add(building)
+            await db.flush()
+    except IntegrityError as exc:
+        raise ApiError(409, "conflict", "A building with this name exists") from exc
+    audit(
+        db,
+        USERS,
+        "building_created",
+        ClientInfo.of(request),
+        actor_id=user.account_id,
+        actor_kind="user",
+        building_id=str(building.id),
+        name=building.name,
+    )
+    return BuildingOut(id=building.id, name=building.name, maps_url=building.maps_url)
 
 
 @router.get("/rooms", summary="Rooms, optionally of one building")

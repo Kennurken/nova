@@ -151,3 +151,17 @@ export function StatusBusyIcon(props: IconProps) {
     </svg>
   );
 }
+
+export function MapPinIcon(props: IconProps) {
+  return (
+    <svg {...base} {...props}>
+      <path
+        d="M8 14s4.5-4.37 4.5-7.75A4.5 4.5 0 0 0 3.5 6.25C3.5 9.63 8 14 8 14Z"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinejoin="round"
+      />
+      <circle cx="8" cy="6.25" r="1.5" stroke="currentColor" strokeWidth="1.5" />
+    </svg>
+  );
+}

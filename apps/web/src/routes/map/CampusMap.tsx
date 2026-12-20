@@ -28,7 +28,7 @@ import { PageHeader } from "../../ui/PageHeader";
 import { RoomPlate } from "../../ui/RoomPlate";
 import { PlanSkeleton } from "../../ui/PageSkeletons";
 import { EmptyState, ErrorState } from "../../ui/States";
-import { ChevronDownIcon } from "../../ui/icons";
+import { ChevronDownIcon, MapPinIcon } from "../../ui/icons";
 import { StatusChip } from "../../ui/StatusChip";
 import { TextField } from "../../ui/TextField";
 import { buildCampus } from "./campus";
@@ -318,6 +318,8 @@ export function CampusMap() {
   }
 
   const buildingName = (id: string) => data?.buildings.find((b) => b.id === id)?.name ?? "";
+  const buildingMapsUrl = (id: string | null) =>
+    data?.buildings.find((b) => b.id === id)?.maps_url ?? null;
 
   if (failed) {
     return (
@@ -370,11 +372,24 @@ export function CampusMap() {
         title={buildingName(buildingId ?? "")}
         lede={<span className="hidden stack:inline">{t("map.lede")}</span>}
         actions={
-          canEdit ? (
-            <Link to="/map/edit" className={buttonClass("secondary", "hidden lg:inline-flex")}>
-              {t("editor.open")}
-            </Link>
-          ) : undefined
+          <>
+            {buildingMapsUrl(buildingId) ? (
+              <a
+                href={buildingMapsUrl(buildingId) ?? ""}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-4 rounded-md px-8 text-small font-medium text-signal transition-colors duration-state hover:text-signal-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal"
+              >
+                <MapPinIcon />
+                {t("map.exactAddress")}
+              </a>
+            ) : null}
+            {canEdit ? (
+              <Link to="/map/edit" className={buttonClass("secondary", "hidden lg:inline-flex")}>
+                {t("editor.open")}
+              </Link>
+            ) : undefined}
+          </>
         }
       />
       <div className="mb-12 grid gap-12 stack:grid-cols-[minmax(0,22rem)_minmax(0,1fr)] stack:items-end">

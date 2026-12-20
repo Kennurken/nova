@@ -25,6 +25,10 @@ export function TotpStep({ challengeToken, onDone, onBack, renderCodeHint }: Tot
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
+    if (!value.trim()) {
+      setError(t("signIn.required"));
+      return;
+    }
     setLoading(true);
     setError(null);
     try {
@@ -38,7 +42,7 @@ export function TotpStep({ challengeToken, onDone, onBack, renderCodeHint }: Tot
   }
 
   return (
-    <form onSubmit={handleSubmit} className="grid gap-20" aria-labelledby={titleId}>
+    <form onSubmit={handleSubmit} noValidate className="grid gap-20" aria-labelledby={titleId}>
       <div>
         <h1 id={titleId} className="text-login-title font-bold text-ink">
           {t("signIn.totp.title")}

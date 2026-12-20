@@ -35,7 +35,7 @@ fi
 cd android
 # Expo raises CMake's path limit to 1024; under 260 CMake shortens long object names itself.
 ./gradlew ":app:assemble${variant^}" "-PreactNativeArchitectures=$abis" \
-  -Pexpo.android.cmakeObjectPathMax=240 --console=plain </dev/null
+  -Pexpo.android.cmakeObjectPathMax=256 --console=plain </dev/null
 mkdir -p "$repo/apps/mobile/build"
 cp "app/build/outputs/apk/$variant/app-$variant.apk" "$repo/apps/mobile/build/nova-$variant.apk"
 ls -la "$repo/apps/mobile/build/nova-$variant.apk"

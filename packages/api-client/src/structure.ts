@@ -238,6 +238,10 @@ export function createStructureApi(client: ApiClient) {
     /** Rename a building (`map:edit`). 409 if the name is taken. */
     renameBuilding: (buildingId: string, name: string) =>
       client.patch<BuildingOut>(`/structure/buildings/${buildingId}`, { name }),
+    /** Set a building's link to its point on a public map (`map:edit`); `null` removes it.
+     * 422 unless it starts with https://. */
+    setBuildingMapsUrl: (buildingId: string, mapsUrl: string | null) =>
+      client.patch<BuildingOut>(`/structure/buildings/${buildingId}`, { maps_url: mapsUrl }),
     /** Remove an empty building (`map:edit`). 409 if it still has rooms. */
     deleteBuilding: (buildingId: string) =>
       client.delete<undefined>(`/structure/buildings/${buildingId}`),

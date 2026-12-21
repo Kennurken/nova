@@ -10,7 +10,7 @@ from datetime import UTC, date, datetime, time
 from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends, Query, Request, status
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 from sqlalchemy import Row, Select, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -186,42 +186,71 @@ async def _locked_building(db: AsyncSession, building_id: uuid.UUID) -> Building
     return building
 
 
-class BuildingRename(BaseModel):
+class BuildingUpdate(BaseModel):
+    """Only the fields sent change. `maps_url: null` takes the link away."""
+
     model_config = ConfigDict(extra="forbid")
 
-    name: Annotated[str, Field(min_length=1, max_length=255)]
+    name: Annotated[str, Field(min_length=1, max_length=255)] | None = None
+    maps_url: Annotated[str, Field(max_length=512, pattern=r"^https://")] | None = None
+
+    @model_validator(mode="after")
+    def _something(self) -> "BuildingUpdate":
+        if not self.model_fields_set & {"name", "maps_url"}:
+            raise ValueError("send name, maps_url or both")
+        if "name" in self.model_fields_set and self.name is None:
+            raise ValueError("a building always has a name")
+        return self
 
 
 @router.patch(
     "/buildings/{building_id}",
     responses={404: {"model": ErrorBody}, 409: {"model": ErrorBody}},
-    summary="Rename a building (university admin, audited)",
+    summary="Rename a building or set its map link (university admin, audited)",
 )
-async def rename_building(
+async def update_building(
     building_id: uuid.UUID,
-    body: BuildingRename,
+    body: BuildingUpdate,
     user: MapEditor,
     db: TenantSession,
     request: Request,
 ) -> BuildingOut:
     building = await _locked_building(db, building_id)
-    previous_name = building.name
-    building.name = body.name
-    try:
+    client = ClientInfo.of(request)
+    if body.name is not None and body.name != building.name:
+        previous_name = building.name
+        building.name = body.name
+        try:
+            async with db.begin_nested():
+                await db.flush()
+        except IntegrityError as exc:
+            raise ApiError(409, "conflict", "A building with this name exists") from exc
+        audit(
+            db,
+            USERS,
+            "building_renamed",
+            client,
+            actor_id=user.account_id,
+            actor_kind="user",
+            building_id=str(building.id),
+            name=building.name,
+            previous_name=previous_name,
+        )
+    if "maps_url" in body.model_fields_set and body.maps_url != building.maps_url:
+        previous_url = building.maps_url
+        building.maps_url = body.maps_url
         await db.flush()
-    except IntegrityError as exc:
-        raise ApiError(409, "conflict", "A building with this name exists") from exc
-    audit(
-        db,
-        USERS,
-        "building_renamed",
-        ClientInfo.of(request),
-        actor_id=user.account_id,
-        actor_kind="user",
-        building_id=str(building.id),
-        name=building.name,
-        previous_name=previous_name,
-    )
+        audit(
+            db,
+            USERS,
+            "building_map_link_changed",
+            client,
+            actor_id=user.account_id,
+            actor_kind="user",
+            building_id=str(building.id),
+            maps_url=building.maps_url,
+            previous_maps_url=previous_url,
+        )
     return BuildingOut(id=building.id, name=building.name, maps_url=building.maps_url)
 
 

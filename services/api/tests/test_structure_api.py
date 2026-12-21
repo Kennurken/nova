@@ -806,6 +806,36 @@ async def test_university_admin_renames_a_building(client: httpx.AsyncClient, wo
     assert missing.status_code == 404
 
 
+async def test_university_admin_sets_and_clears_a_building_map_link(
+    client: httpx.AsyncClient, fresh: World
+) -> None:
+    c = fresh.a
+    admin = await fresh.h(client, c.admin)
+    path = f"/structure/buildings/{c.building}"
+    link = "https://2gis.kz/kyzylorda/geo/70000001062457313"
+
+    linked = await client.patch(path, headers=admin, json={"maps_url": link})
+    assert linked.status_code == 200
+    assert linked.json() == {"id": str(c.building), "name": "Main A", "maps_url": link}
+    listed = (await get(client, admin, "/structure/buildings")).json()
+    assert listed[0]["maps_url"] == link
+
+    # A name alone leaves the link as it was; null takes it away.
+    renamed = await client.patch(path, headers=admin, json={"name": "Main A2"})
+    assert renamed.json()["maps_url"] == link
+    cleared = await client.patch(path, headers=admin, json={"maps_url": None})
+    assert cleared.json() == {"id": str(c.building), "name": "Main A2", "maps_url": None}
+
+    for body in (
+        {"maps_url": "javascript:alert(1)"},
+        {"maps_url": "http://2gis.kz/x"},
+        {},
+        {"name": None},
+    ):
+        refused = await client.patch(path, headers=admin, json=body)
+        assert refused.status_code == 422, body
+
+
 @pytest.mark.parametrize("who", ["rector", "dean_a", "curator_a", "teacher_x", "student_a1"])
 async def test_only_the_admin_renames_a_building(
     client: httpx.AsyncClient, world: World, who: str

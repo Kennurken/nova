@@ -165,12 +165,18 @@ function allRooms(): Room[] {
 const floorPlans = createFloorPlanStore(() => allRooms());
 /** Buildings added through the editor this session; `buildings()` only knows ones with rooms. */
 const extraBuildings: { id: string; name: string; maps_url: string | null }[] = [];
+/** Map links this session gave a building of `buildings()` (ones in `extraBuildings` keep their own). */
+const linkedBuildings = new Map<string, string | null>();
 /** Renames this session gave a building `buildings()` or `extraBuildings` already had. */
 const renamedBuildings = new Map<string, string>();
 
 function allBuildings(): { id: string; name: string; maps_url: string | null }[] {
   return [
-    ...buildings().map((b) => ({ ...b, name: renamedBuildings.get(b.id) ?? b.name })),
+    ...buildings().map((b) => ({
+      ...b,
+      name: renamedBuildings.get(b.id) ?? b.name,
+      maps_url: linkedBuildings.has(b.id) ? (linkedBuildings.get(b.id) ?? null) : b.maps_url,
+    })),
     ...extraBuildings,
   ];
 }
@@ -909,17 +915,32 @@ const DYNAMIC_ROUTES: readonly DynamicRoute[] = [
     const id = params["building_id"] ?? "";
     const current = allBuildings().find((b) => b.id === id);
     if (!current) notFound();
-    const name = typeof body["name"] === "string" ? body["name"].trim() : "";
+    const hasName = "name" in body;
+    const hasLink = "maps_url" in body;
+    if (!hasName && !hasLink) throw new MockError(422, "validation_error", "send name or maps_url");
+    const name = hasName && typeof body["name"] === "string" ? body["name"].trim() : current.name;
     if (!name || name.length > 255) {
       throw new MockError(422, "validation_error", "name must be 1..255 characters");
+    }
+    const link = hasLink ? body["maps_url"] : current.maps_url;
+    if (
+      link !== null &&
+      (typeof link !== "string" || !link.startsWith("https://") || link.length > 512)
+    ) {
+      throw new MockError(422, "validation_error", "maps_url must be an https link");
     }
     if (allBuildings().some((b) => b.id !== id && b.name === name)) {
       throw new MockError(409, "conflict", "A building with this name exists");
     }
     const extra = extraBuildings.find((b) => b.id === id);
-    if (extra) extra.name = name;
-    else renamedBuildings.set(id, name);
-    return { id, name, maps_url: current.maps_url };
+    if (extra) {
+      extra.name = name;
+      extra.maps_url = link;
+    } else {
+      renamedBuildings.set(id, name);
+      linkedBuildings.set(id, link);
+    }
+    return { id, name, maps_url: link };
   }),
   route("DELETE", "/structure/buildings/:building_id", (params, _body, headers) => {
     const actor = bearerLogin(headers);

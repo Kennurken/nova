@@ -823,7 +823,14 @@
     "canvas": "Canvas: {building}, floor {floor}",
     "canvasHint": "Drag shapes, pull a handle to stretch one. Space, the hand or the middle button move the canvas; Ctrl and the wheel zoom. Arrow keys move the selection by 0.5 m, with Shift by 2.5 m, with Ctrl or Cmd they resize. Delete removes, Ctrl+D duplicates, Ctrl+Z undoes. Alt turns snapping off.",
     "size": "{w} × {h} m",
-    "shortcut": "{name} ({key})"
+    "shortcut": "{name} ({key})",
+    "mapLinkAdd": "Map address",
+    "mapLinkEdit": "Change address",
+    "mapLinkLabel": "Link to “{name}” on 2GIS",
+    "mapLinkHint": "Open the building in 2GIS, press Share and paste the link. An empty field removes the address.",
+    "mapLinkInvalid": "The link must start with https://",
+    "mapLinkSaved": "Building address saved",
+    "mapLinkRemoved": "Building address removed"
   },
   "toast": {
     "region": "Notifications",

@@ -116,6 +116,10 @@ export function MapEditor() {
   const [renameValue, setRenameValue] = useState("");
   const [renameBusy, setRenameBusy] = useState(false);
   const [renameError, setRenameError] = useState<string | null>(null);
+  const [linkingBuilding, setLinkingBuilding] = useState(false);
+  const [linkValue, setLinkValue] = useState("");
+  const [linkBusy, setLinkBusy] = useState(false);
+  const [linkError, setLinkError] = useState<string | null>(null);
   const [deleteBusy, setDeleteBusy] = useState(false);
   const [newRoomName, setNewRoomName] = useState("");
   const [createRoomBusy, setCreateRoomBusy] = useState(false);
@@ -422,6 +426,29 @@ export function MapEditor() {
     }
   }
 
+  /** Sets or (empty field) removes the building's link to its point on 2GIS or another map. */
+  async function saveBuildingLink() {
+    const link = linkValue.trim();
+    if (!building || linkBusy) return;
+    if (link && !/^https:\/\/\S+$/.test(link)) {
+      setLinkError(t("editor.mapLinkInvalid"));
+      return;
+    }
+    setLinkBusy(true);
+    setLinkError(null);
+    try {
+      const updated = await structureApi.setBuildingMapsUrl(building, link || null);
+      setBuildings((all) => (all ?? []).map((b) => (b.id === updated.id ? updated : b)));
+      setLinkingBuilding(false);
+      toast(t(link ? "editor.mapLinkSaved" : "editor.mapLinkRemoved"), { key: "building-link" });
+    } catch (error) {
+      const status = error instanceof ApiError ? error.status : 0;
+      setLinkError(status === 422 ? t("editor.mapLinkInvalid") : t("error.generic"));
+    } finally {
+      setLinkBusy(false);
+    }
+  }
+
   async function deleteCurrentBuilding() {
     if (!building || deleteBusy) return;
     if (!window.confirm(t("editor.deleteBuildingConfirm"))) return;
@@ -579,6 +606,7 @@ export function MapEditor() {
   }
 
   const buildingName = buildings.find((b) => b.id === building)?.name ?? "";
+  const buildingLink = buildings.find((b) => b.id === building)?.maps_url ?? null;
   const iconButton =
     "grid min-h-control min-w-control place-items-center rounded-md px-10 text-small font-semibold text-ink inset-ring inset-ring-line transition-[background-color,scale] duration-state hover:bg-paper focus-visible:outline-2 focus-visible:outline-signal active:scale-[0.96] disabled:cursor-not-allowed disabled:opacity-45 disabled:active:scale-100";
   const total = change.added + change.changed + change.removed;
@@ -616,7 +644,25 @@ export function MapEditor() {
             deleteBusy={deleteBusy}
             onRename={() => {
               setRenameValue(buildingName);
+              setLinkingBuilding(false);
               setRenamingBuilding(true);
+            }}
+            hasLink={Boolean(buildingLink)}
+            linking={linkingBuilding}
+            linkValue={linkValue}
+            linkBusy={linkBusy}
+            linkError={linkError}
+            onLink={() => {
+              setLinkValue(buildingLink ?? "");
+              setLinkError(null);
+              setRenamingBuilding(false);
+              setLinkingBuilding(true);
+            }}
+            onLinkValueChange={setLinkValue}
+            onLinkSubmit={saveBuildingLink}
+            onLinkCancel={() => {
+              setLinkingBuilding(false);
+              setLinkError(null);
             }}
             onRenameValueChange={setRenameValue}
             onRenameSubmit={renameCurrentBuilding}
@@ -908,9 +954,18 @@ interface BuildingActionsProps {
   onRenameSubmit: () => void;
   onRenameCancel: () => void;
   onDelete: () => void;
+  hasLink: boolean;
+  linking: boolean;
+  linkValue: string;
+  linkBusy: boolean;
+  linkError: string | null;
+  onLink: () => void;
+  onLinkValueChange: (link: string) => void;
+  onLinkSubmit: () => void;
+  onLinkCancel: () => void;
 }
 
-/** Rename and delete for the selected building: two quiet buttons, or (renaming) a name field. */
+/** Rename, map link and delete for the selected building: quiet buttons, or the field being edited. */
 function BuildingActions({
   name,
   renaming,
@@ -923,8 +978,57 @@ function BuildingActions({
   onRenameSubmit,
   onRenameCancel,
   onDelete,
+  hasLink,
+  linking,
+  linkValue,
+  linkBusy,
+  linkError,
+  onLink,
+  onLinkValueChange,
+  onLinkSubmit,
+  onLinkCancel,
 }: BuildingActionsProps) {
   const t = useT();
+  if (linking) {
+    return (
+      <form
+        noValidate
+        className="flex flex-wrap items-center gap-8"
+        onSubmit={(event) => {
+          event.preventDefault();
+          onLinkSubmit();
+        }}
+      >
+        <label className="flex items-center gap-8 text-small font-medium text-sub">
+          <span className="sr-only">{t("editor.mapLinkLabel", { name })}</span>
+          <input
+            autoFocus
+            type="url"
+            inputMode="url"
+            value={linkValue}
+            onChange={(event) => onLinkValueChange(event.target.value)}
+            maxLength={512}
+            placeholder="https://2gis.kz/…"
+            aria-invalid={linkError ? true : undefined}
+            className="h-control w-[22rem] max-w-full rounded-md border border-field bg-surface px-8 text-body text-ink focus-visible:outline-2 focus-visible:outline-signal"
+          />
+        </label>
+        <button type="submit" disabled={linkBusy} className={buttonClass("primary")}>
+          {linkBusy ? <SpinnerIcon className="animate-spin" /> : null}
+          {t("editor.renameBuildingSave")}
+        </button>
+        <button type="button" onClick={onLinkCancel} className={buttonClass("quiet")}>
+          {t("action.cancel")}
+        </button>
+        <p
+          className={cx("w-full text-small", linkError ? "font-medium text-busy" : "text-sub")}
+          role={linkError ? "alert" : undefined}
+        >
+          {linkError ?? t("editor.mapLinkHint")}
+        </p>
+      </form>
+    );
+  }
   if (renaming) {
     return (
       <form
@@ -972,6 +1076,14 @@ function BuildingActions({
         className={buttonClass("quiet")}
       >
         {t("editor.renameBuilding")}
+      </button>
+      <button
+        type="button"
+        onClick={onLink}
+        title={t("editor.mapLinkLabel", { name })}
+        className={buttonClass("quiet")}
+      >
+        {t(hasLink ? "editor.mapLinkEdit" : "editor.mapLinkAdd")}
       </button>
       <button
         type="button"
